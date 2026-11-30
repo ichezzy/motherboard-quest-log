@@ -17,7 +17,9 @@
     "scripts/main.mjs"
   ],
   "styles": [
-    "styles/quest-log.css"
+    "styles/quest-log.css",
+    "styles/board.css",
+    "styles/skin-white-signal.css"
   ],
   "languages": [
     {

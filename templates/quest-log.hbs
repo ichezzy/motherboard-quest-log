@@ -28,7 +28,7 @@
     <ol class="mql-list-items">
       {{#each quests}}
       <li>
-        <button type="button" class="mql-item {{#if selected}}active{{/if}}" data-action="select" data-uuid="{{uuid}}">
+        <button type="button" class="mql-item {{#if selected}}active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
           {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-item-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
           <span class="mql-item-name">{{name}}</span>
           {{#if urgent}}<span class="mql-urgent" data-tooltip="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
