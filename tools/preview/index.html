@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quest Log Look Preview</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+  /* Foundry's own fonts (copied from the server into ./fonts, not in git) */
+  @font-face { font-family: "Signika"; src: url("fonts/signika-regular.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Signika"; src: url("fonts/signika-bold.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Bruno Ace"; src: url("fonts/bruno-ace.woff2") format("woff2"); }
+  @font-face { font-family: "Bruno Ace SC"; src: url("fonts/bruno-ace-sc.woff2") format("woff2"); }
+
+  /* A rough stand-in for Foundry's dark theme - only so the module styles have something to sit on. */
+  :root {
+    --font-sans: "Signika", ui-sans-serif, sans-serif;
+    --font-size-11: 11px; --font-size-12: 12px; --font-size-13: 13px;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: #e6e3dc;
+    background: radial-gradient(ellipse at 30% 20%, #1d2a2c, #0a0d0f 70%);
+  }
+  button, select {
+    font: inherit;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid #4a4a55;
+    border-radius: 4px;
+    min-height: 1.9rem;
+    padding: 0 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    cursor: pointer;
+  }
+  select { background: #24242c; }
+  a { color: inherit; }
+  h2, h4 { margin: 0; }
+  .hint { color: #9a9aa5; font-size: 12px; }
+
+  /* Preview controls */
+  .pv-bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem;
+    padding: 0.6rem 1rem;
+    background: #050607; border-bottom: 1px solid #2a2f33;
+  }
+  .pv-bar .pv-group { display: flex; align-items: center; gap: 0.3rem; }
+  .pv-bar .pv-label { color: #9a9aa5; font-size: 12px; margin-right: 0.2rem; }
+  .pv-bar button[aria-pressed="true"] { border-color: #e3a33f; color: #e3a33f; background: rgba(227, 163, 63, 0.12); }
+  .pv-stage { padding: 1.2rem 1rem 3rem; display: flex; justify-content: center; }
+
+  /* Window frame like an ApplicationV2 window */
+  .pv-window {
+    width: min(1000px, 100%);
+    height: 820px;
+    display: flex; flex-direction: column;
+    background: rgba(14, 14, 21, 0.97);
+    border: 1px solid #2a2a33; border-radius: 6px;
+    box-shadow: 0 0 24px #000;
+    overflow: hidden;
+    resize: both;
+  }
+  .pv-window.pv-narrow { width: 520px; }
+  .pv-window > header {
+    display: flex; align-items: center; gap: 0.5rem;
+    padding: 0.45rem 0.8rem;
+    font-weight: bold;
+    border-bottom: 1px solid #24242c;
+  }
+  .pv-window > header .pv-spacer { flex: 1; }
+  .pv-window .window-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+</style>
+<link rel="stylesheet" href="../../styles/quest-log.css">
+<link rel="stylesheet" href="../../styles/board.css">
+<link rel="stylesheet" href="../../styles/skin-white-signal.css">
+</head>
+<body class="mql-skin-ws mql-board-ferrond">
+
+<div class="pv-bar">
+  <div class="pv-group" data-group="look">
+    <span class="pv-label">Look</span>
+    <button type="button" data-value="ws" aria-pressed="true">White Signal</button>
+    <button type="button" data-value="plain" aria-pressed="false">Plain</button>
+  </div>
+  <div class="pv-group" data-group="board">
+    <span class="pv-label">Board</span>
+    <button type="button" data-value="ferrond" aria-pressed="true">A · Ferrond</button>
+    <button type="button" data-value="classic" aria-pressed="false">B · Classic</button>
+    <button type="button" data-value="plain" aria-pressed="false">Plain</button>
+  </div>
+  <div class="pv-group" data-group="view">
+    <span class="pv-label">View</span>
+    <button type="button" data-value="gm" aria-pressed="true">GM</button>
+    <button type="button" data-value="player" aria-pressed="false">Player</button>
+  </div>
+  <div class="pv-group" data-group="width">
+    <span class="pv-label">Window</span>
+    <button type="button" data-value="wide" aria-pressed="true">Wide</button>
+    <button type="button" data-value="narrow" aria-pressed="false">Narrow</button>
+  </div>
+  <button type="button" id="pv-glow"><i class="fa-solid fa-wand-magic-sparkles"></i> New clue glow</button>
+  <span class="hint">Example data only. The window can be resized at its bottom right corner.</span>
+</div>
+
+<div class="pv-stage">
+  <div class="pv-window application mql-quest-log">
+    <header><i class="fa-solid fa-list-check"></i> Quest Log <span class="pv-spacer"></span><i class="fa-solid fa-xmark"></i></header>
+    <div class="window-content" id="pv-content"></div>
+  </div>
+</div>
+
+<script type="module">
+import { showBoards, tiltFor } from "../../scripts/board.mjs";
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const portrait = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#3a3f44"/><circle cx="32" cy="25" r="12" fill="#6c737a"/><path d="M10 64c2-15 11-22 22-22s20 7 22 22z" fill="#6c737a"/><path d="M0 0h64v6H0z" fill="#9c4a22" opacity=".6"/></svg>`);
+
+const STATUS = {
+  hidden: { label: "Hidden", icon: "fa-solid fa-eye-slash" },
+  active: { label: "Active", icon: "fa-solid fa-circle-dot" },
+  completed: { label: "Completed", icon: "fa-solid fa-circle-check" },
+  failed: { label: "Failed", icon: "fa-solid fa-circle-xmark" },
+  abandoned: { label: "Abandoned", icon: "fa-solid fa-ban" }
+};
+
+const quest = {
+  name: "Die stumme Bake", status: "active", urgent: true,
+  giver: "Rook", location: "Rostgrund, Südtor",
+  description: "Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.",
+  objectives: [
+    { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true },
+    { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false },
+    { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
+    { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false }
+  ],
+  conclusions: [
+    { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", clues: [
+      { id: "k1", found: true, text: "Das Logbuch bricht mitten in Grims Schicht ab.", link: { icon: "fa-solid fa-compact-disc", name: "Logbuch der Bake" } },
+      { id: "k2", found: true, text: "Frische Ölspuren am Kabelschacht – Werkstattöl, kein Maschinenöl." },
+      { id: "k3", found: false, text: "Grim trägt neue Stiefel, die er sich nicht leisten kann.", link: { icon: "fa-solid fa-user", name: "Grim" } }
+    ] },
+    { id: "c2", text: "Die Spule wurde nach Nodport verkauft", clues: [
+      { id: "k4", found: true, text: "Eine Quittung über 40 Bytes in Grims Spind.", link: { icon: "fa-solid fa-suitcase", name: "Zerknitterte Quittung" } },
+      { id: "k5", found: false, text: "Ein Händler in Nodport bietet eine Anthanen-Spule an." }
+    ] }
+  ],
+  rewards: { items: ["Health Stim ×2"], currency: "12 Bytes", text: "Rook schuldet euch einen Gefallen." },
+  followUps: [
+    { text: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 5 · due", due: true },
+    { text: "Grims Bruder will Rache", tag: "Session 7" }
+  ],
+  brief: [["Hook", "Rook bittet um Hilfe, weil die Wache abwinkt."], ["The twist", "Grim hat nicht für sich gestohlen, sondern für seine Schulden bei Grimm."]]
+};
+
+const list = [
+  { name: quest.name, status: "active", urgent: true, progress: "1/2", img: portrait, selected: true },
+  { name: "Ersatzteile für Kipton", status: "active", progress: "0/2" },
+  { name: "Ein Schrei aus dem Schacht", status: "active", progress: "2/4" },
+  { name: "Schulden bei Grimm", status: "failed" }
+];
+
+function questView(gm) {
+  const s = STATUS[quest.status];
+  const objectives = quest.objectives.filter(o => gm || o.revealed);
+  const progress = objectives.filter(o => !o.optional && o.revealed);
+  const box = (on, cls) => `<i class="${cls ?? ""} ${on ? "fa-solid fa-square-check" : "fa-regular fa-square"}" inert></i>`;
+
+  const objectiveRows = objectives.map(o => `
+    <li class="mql-objective ${o.done ? "mql-done" : ""} ${o.revealed ? "" : "mql-unrevealed"}">
+      ${gm ? `<button type="button" class="mql-icon-button">${box(o.done)}</button>` : box(o.done, "mql-check")}
+      <span class="mql-objective-text">${esc(o.text)}</span>
+      ${o.optional ? `<span class="mql-tag">Optional</span>` : ""}
+      ${gm ? `<button type="button" class="mql-icon-button mql-reveal-toggle"><i class="fa-solid ${o.revealed ? "fa-eye" : "fa-eye-slash"}" inert></i></button>` : ""}
+    </li>`).join("");
+
+  const link = l => l ? `<a class="mql-link"><i class="${l.icon}" inert></i> ${esc(l.name)}</a>` : "";
+  const sets = quest.conclusions.map(c => {
+    const clues = c.clues.filter(k => gm || k.found);
+    if (!gm && !clues.length) return "";
+    const found = c.clues.filter(k => k.found).length;
+    const few = c.clues.length < 3;
+    const cards = clues.map(k => `
+      <li class="mql-card mql-card-clue ${k.found ? "" : "mql-unfound"}" data-id="${k.id}" style="--tilt: ${tiltFor(k.id)}deg">
+        <span class="mql-pin" aria-hidden="true"></span>
+        ${gm ? `<button type="button" class="mql-card-check" data-tooltip="Found">${box(k.found)}</button>` : ""}
+        <span class="mql-clue-text">${esc(k.text)}</span>
+        ${link(k.link)}
+      </li>`).join("");
+    const head = gm
+      ? `<span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> Conclusion</span>
+         <p class="mql-card-text">${esc(c.text)}</p>
+         <span class="mql-found-count ${few ? "mql-few" : ""}">${found} of ${c.clues.length} found</span>`
+      : `<p class="mql-card-text mql-unknown">?</p>`;
+    return `
+      <div class="mql-board-set" data-id="${c.id}">
+        <svg class="mql-board-strings" aria-hidden="true"></svg>
+        <div class="mql-card mql-card-conclusion" style="--tilt: ${tiltFor(c.id) / 2}deg">
+          <span class="mql-pin" aria-hidden="true"></span>
+          ${head}
+        </div>
+        <ul class="mql-board-clues">${cards}</ul>
+      </div>`;
+  }).join("");
+
+  const r = quest.rewards;
+  return `
+  <article class="mql-quest" data-status="${quest.status}">
+    <header class="mql-quest-head">
+      <img class="mql-portrait" src="${portrait}" alt="">
+      <div class="mql-quest-titles">
+        <h2 class="mql-quest-name">${esc(quest.name)}</h2>
+        <div class="mql-meta">
+          <span class="mql-status" data-status="${quest.status}"><i class="${s.icon}" inert></i> ${s.label}</span>
+          ${quest.urgent ? `<span class="mql-urgent"><i class="fa-solid fa-fire" inert></i> Urgent</span>` : ""}
+          <span class="mql-giver"><i class="fa-solid fa-user" inert></i> <a class="mql-giver-link">${esc(quest.giver)}</a></span>
+          <span class="mql-location"><i class="fa-solid fa-location-dot" inert></i> <span>${esc(quest.location)}</span></span>
+          <span class="mql-progress"><i class="fa-solid fa-list-check" inert></i> ${progress.filter(o => o.done).length}/${progress.length}</span>
+        </div>
+      </div>
+    </header>
+    ${gm ? `
+    <div class="mql-gm-bar">
+      <button type="button"><i class="fa-solid fa-eye-slash" inert></i> Hide from players</button>
+      <label>Status <select><option>Active</option></select></label>
+      <button type="button" class="mql-urgent-on"><i class="fa-solid fa-fire" inert></i> Not urgent</button>
+      <button type="button"><i class="fa-solid fa-pen-to-square" inert></i> Edit</button>
+    </div>` : ""}
+    <section class="mql-description"><p>${esc(quest.description)}</p></section>
+    <section class="mql-objectives"><h4>Objectives</h4><ul>${objectiveRows}</ul></section>
+    ${sets ? `<section class="mql-board"><h4><i class="fa-solid fa-magnifying-glass" inert></i> Clues</h4>${sets}</section>` : ""}
+    ${gm ? `
+    <section class="mql-rewards mql-gm-only">
+      <h4><i class="fa-solid fa-gift" inert></i> Rewards</h4>
+      <ul class="mql-reward-list">
+        ${r.items.map(i => `<li><i class="fa-solid fa-syringe" inert></i> ${esc(i)}</li>`).join("")}
+        <li><i class="fa-solid fa-coins" inert></i> ${esc(r.currency)}</li>
+      </ul>
+      <p class="mql-reward-note">${esc(r.text)}</p>
+      <div class="mql-reward-actions"><button type="button"><i class="fa-solid fa-gift" inert></i> Hand out rewards</button>
+        <span class="hint">Only you see this until it is handed out.</span></div>
+    </section>
+    <section class="mql-follow-ups mql-gm-only">
+      <h4><i class="fa-solid fa-bell" inert></i> Follow-ups</h4>
+      <ul>${quest.followUps.map(f => `
+        <li class="mql-follow-up ${f.due ? "mql-due" : ""}">
+          <button type="button" class="mql-icon-button"><i class="fa-regular fa-square" inert></i></button>
+          <span class="mql-follow-up-text">${esc(f.text)}</span>
+          <span class="mql-tag">${esc(f.tag)}</span>
+        </li>`).join("")}</ul>
+    </section>
+    <details class="mql-brief">
+      <summary><i class="fa-solid fa-user-secret" inert></i> GM Brief</summary>
+      <dl>${quest.brief.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    </details>` : ""}
+  </article>`;
+}
+
+function questLog(gm) {
+  const items = list.map(q => `
+    <li><button type="button" class="mql-item ${q.selected ? "active" : ""}" data-status="${q.status}">
+      ${q.img ? `<img src="${q.img}" alt="">` : `<span class="mql-item-icon"><i class="fa-solid fa-scroll" inert></i></span>`}
+      <span class="mql-item-name">${esc(q.name)}</span>
+      ${q.urgent ? `<span class="mql-urgent"><i class="fa-solid fa-fire" inert></i></span>` : ""}
+      ${q.progress ? `<span class="mql-item-progress">${q.progress}</span>` : ""}
+      <span class="mql-status" data-status="${q.status}"><i class="${STATUS[q.status].icon}" inert></i></span>
+    </button></li>`).join("");
+  return `
+  <div class="mql-log">
+    <nav class="mql-tabs">
+      <button type="button" class="mql-tab active">Active <span class="mql-count">3</span></button>
+      <button type="button" class="mql-tab">Closed <span class="mql-count">1</span></button>
+      ${gm ? `<button type="button" class="mql-tab">Hidden <span class="mql-count">2</span></button>
+      <span class="mql-gm-tools">
+        <button type="button" class="mql-session-button"><i class="fa-solid fa-calendar-day" inert></i> Session 5</button>
+        <button type="button" class="mql-due-button mql-has-due"><i class="fa-solid fa-bell" inert></i> 1</button>
+        <button type="button" class="mql-new"><i class="fa-solid fa-plus" inert></i> New quest</button>
+      </span>` : ""}
+    </nav>
+    <div class="mql-body">
+      <ol class="mql-list-items">${items}</ol>
+      <section class="mql-detail">${questView(gm)}</section>
+    </div>
+  </div>`;
+}
+
+const state = { look: "ws", board: "ferrond", view: "gm", width: "wide" };
+const content = document.getElementById("pv-content");
+const win = document.querySelector(".pv-window");
+
+function render() {
+  document.body.classList.toggle("mql-skin-ws", state.look === "ws");
+  document.body.classList.toggle("mql-board-ferrond", state.board === "ferrond");
+  document.body.classList.toggle("mql-board-classic", state.board === "classic");
+  win.classList.toggle("pv-narrow", state.width === "narrow");
+  content.innerHTML = questLog(state.view === "gm");
+  showBoards(content);
+}
+
+for (const group of document.querySelectorAll(".pv-group")) {
+  group.addEventListener("click", event => {
+    const button = event.target.closest("button[data-value]");
+    if (!button) return;
+    state[group.dataset.group] = button.dataset.value;
+    for (const b of group.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === button));
+    render();
+  });
+}
+document.getElementById("pv-glow").addEventListener("click", () => {
+  const card = content.querySelector(".mql-card-clue[data-id='k2']");
+  if (!card) return;
+  card.classList.remove("mql-new");
+  void card.offsetWidth; // restart the animation
+  card.classList.add("mql-new");
+});
+
+render();
+</script>
+</body>
+</html>

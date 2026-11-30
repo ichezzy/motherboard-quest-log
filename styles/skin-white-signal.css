@@ -1,0 +1,248 @@
+/* Motherboard: Quest Log - "White Signal" look (setting "Look").
+   Active while <body> has the class "mql-skin-ws": dark gunmetal, rust and amber,
+   status as a stamp, urgent with hazard stripes. Fonts come with Foundry (Bruno Ace, Signika). */
+
+.mql-skin-ws .mql-quest,
+.mql-skin-ws .mql-log,
+.mql-skin-ws .mql-fu,
+.mql-skin-ws .mql-hand-out,
+.mql-skin-ws .mql-chat-rewards {
+  --mql-accent: #e3a33f;
+  --mql-ok: #4fc1a6;
+  --mql-bad: #d4573b;
+  --ws-hot: #e8743a;
+  --ws-panel: #1c2124;
+  --ws-panel-2: #23292d;
+  --ws-edge: #39424a;
+  --ws-text: #d9ddd6;
+  --ws-dim: #8e989d;
+  --ws-head: "Bruno Ace SC", "Bruno Ace", var(--font-sans, sans-serif);
+  --ws-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+/* ---------- Quest view ---------- */
+
+.mql-skin-ws .mql-quest .mql-quest-name {
+  font-family: var(--ws-head);
+  letter-spacing: 0.04em;
+}
+.mql-skin-ws .mql-quest .mql-portrait {
+  border: 2px solid var(--ws-edge);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #000, 0 0 14px rgba(227, 163, 63, 0.14);
+}
+
+/* Status as a stamp */
+.mql-skin-ws .mql-quest .mql-meta .mql-status {
+  align-items: center;
+  padding: 0.05rem 0.45rem;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  font-family: var(--ws-head);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-2.5deg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
+}
+.mql-skin-ws .mql-quest .mql-meta .mql-status i { color: inherit; }
+
+/* Urgent: hazard stripes */
+.mql-skin-ws .mql-quest .mql-meta .mql-urgent {
+  align-items: center;
+  padding: 0.05rem 0.5rem;
+  border: 3px solid;
+  border-image: repeating-linear-gradient(135deg, var(--mql-accent) 0 5px, #121517 5px 10px) 3;
+  background: #121517;
+  color: var(--mql-accent);
+  font-family: var(--ws-head);
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mql-skin-ws .mql-quest .mql-meta .mql-urgent i { color: var(--ws-hot); }
+
+/* Section headings: a label with a fading rule */
+.mql-skin-ws .mql-quest section > h4,
+.mql-skin-ws .mql-fu h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--mql-accent);
+  font-family: var(--ws-head);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+.mql-skin-ws .mql-quest section > h4::after,
+.mql-skin-ws .mql-fu h4::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mql-accent) 55%, transparent), transparent);
+}
+
+.mql-skin-ws .mql-quest .mql-gm-bar {
+  border-color: color-mix(in srgb, var(--mql-accent) 40%, transparent);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* Objectives: plates with a status light */
+.mql-skin-ws .mql-quest .mql-objective {
+  border: 1px solid var(--ws-edge);
+  border-left: 3px solid var(--ws-edge);
+  border-radius: 2px;
+  background: var(--ws-panel);
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-quest .mql-objective.mql-done { border-left-color: var(--mql-ok); }
+.mql-skin-ws .mql-quest .mql-objective.mql-done .mql-check,
+.mql-skin-ws .mql-quest .mql-objective.mql-done .mql-icon-button:first-child {
+  color: var(--mql-ok);
+  text-shadow: 0 0 7px color-mix(in srgb, var(--mql-ok) 70%, transparent);
+}
+.mql-skin-ws .mql-quest .mql-objective.mql-unrevealed {
+  background: transparent;
+  border-style: dashed;
+}
+.mql-skin-ws .mql-quest .mql-tag,
+.mql-skin-ws .mql-fu .mql-tag {
+  border-radius: 2px;
+  font-family: var(--ws-mono);
+  font-size: 10px;
+}
+
+/* Boxes: outcome, rewards, follow-ups */
+.mql-skin-ws .mql-quest .mql-outcome,
+.mql-skin-ws .mql-quest .mql-rewards,
+.mql-skin-ws .mql-quest .mql-follow-ups {
+  border: 1px solid var(--ws-edge);
+  border-left: 3px solid var(--mql-accent);
+  border-radius: 2px;
+  background: var(--ws-panel);
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-quest .mql-rewards { border-left-color: var(--mql-ok); }
+.mql-skin-ws .mql-quest .mql-rewards.mql-gm-only,
+.mql-skin-ws .mql-quest .mql-follow-ups {
+  border-style: dashed;
+  border-left-style: solid;
+  border-left-color: var(--ws-edge);
+}
+.mql-skin-ws .mql-quest .mql-outcome h4,
+.mql-skin-ws .mql-quest .mql-rewards h4,
+.mql-skin-ws .mql-quest .mql-follow-ups h4 { color: var(--ws-dim); }
+
+/* GM brief: a classified folder */
+.mql-skin-ws .mql-quest .mql-brief {
+  border: 1px solid color-mix(in srgb, var(--mql-accent) 50%, transparent);
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(135deg, rgba(227, 163, 63, 0.05) 0 10px, transparent 10px 20px),
+    var(--ws-panel);
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-quest .mql-brief summary {
+  color: var(--mql-accent);
+  font-family: var(--ws-head);
+  font-size: 12px;
+  font-weight: normal;
+  letter-spacing: 0.14em;
+}
+.mql-skin-ws .mql-quest .mql-brief dt {
+  color: var(--ws-dim);
+  font-family: var(--ws-mono);
+  font-size: 11px;
+  font-weight: normal;
+  text-transform: uppercase;
+}
+
+/* ---------- Quest Log window ---------- */
+
+.mql-skin-ws .mql-log {
+  color: var(--ws-text);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #171b1e, #101315);
+}
+.mql-skin-ws .mql-log .mql-tabs { border-bottom-color: var(--ws-edge); }
+.mql-skin-ws .mql-log .mql-tab,
+.mql-skin-ws .mql-log .mql-gm-tools button {
+  border: 1px solid var(--ws-edge);
+  border-radius: 2px;
+  background: var(--ws-panel);
+  color: var(--ws-dim);
+  font-family: var(--ws-head);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.mql-skin-ws .mql-log .mql-tab.active {
+  border-color: var(--mql-accent);
+  color: var(--mql-accent);
+  box-shadow: inset 0 -2px 0 var(--mql-accent), 0 0 10px rgba(227, 163, 63, 0.18);
+}
+.mql-skin-ws .mql-log .mql-tab:hover,
+.mql-skin-ws .mql-log .mql-gm-tools button:hover { color: var(--ws-text); }
+.mql-skin-ws .mql-log .mql-due-button.mql-has-due {
+  border-color: var(--ws-hot);
+  color: var(--ws-hot);
+}
+.mql-skin-ws .mql-log .mql-count { font-family: var(--ws-mono); }
+.mql-skin-ws .mql-log .mql-threads-hint {
+  border-left: 4px solid;
+  border-image: repeating-linear-gradient(135deg, var(--mql-accent) 0 4px, #121517 4px 8px) 4;
+  border-bottom: 1px solid var(--ws-edge);
+  color: var(--mql-accent);
+}
+.mql-skin-ws .mql-log .mql-list-items { border-right-color: var(--ws-edge); }
+.mql-skin-ws .mql-log .mql-item {
+  --ws-status: var(--ws-edge);
+  border: 1px solid #2c3338;
+  border-left: 3px solid var(--ws-status);
+  border-radius: 2px;
+  background: #1a1f22;
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-log .mql-item[data-status="active"] { --ws-status: var(--mql-accent); }
+.mql-skin-ws .mql-log .mql-item[data-status="completed"] { --ws-status: var(--mql-ok); }
+.mql-skin-ws .mql-log .mql-item[data-status="failed"] { --ws-status: var(--mql-bad); }
+.mql-skin-ws .mql-log .mql-item:hover { background: #20262a; }
+.mql-skin-ws .mql-log .mql-item.active {
+  border-color: color-mix(in srgb, var(--mql-accent) 70%, transparent);
+  border-left-color: var(--ws-status);
+  background: linear-gradient(90deg, rgba(227, 163, 63, 0.15), transparent 75%), #1a1f22;
+  box-shadow: 0 0 12px rgba(227, 163, 63, 0.12);
+}
+.mql-skin-ws .mql-log .mql-item img,
+.mql-skin-ws .mql-log .mql-item-icon {
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #000;
+}
+.mql-skin-ws .mql-log .mql-item-progress { font-family: var(--ws-mono); }
+
+/* ---------- Follow-ups window, hand-out dialog, chat ---------- */
+
+.mql-skin-ws .mql-fu .mql-fu-quest {
+  border-color: var(--ws-edge);
+  border-left: 3px solid var(--mql-accent);
+  border-radius: 2px;
+  background: var(--ws-panel);
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-fu .mql-fu-session {
+  font-family: var(--ws-head);
+  font-weight: normal;
+  letter-spacing: 0.08em;
+}
+.mql-skin-ws .mql-hand-out .mql-hand-out-summary {
+  border-radius: 0 2px 2px 0;
+  background: var(--ws-panel);
+  color: var(--ws-text);
+}
+.mql-skin-ws .mql-chat-rewards h3 {
+  font-family: var(--ws-head);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--mql-accent);
+}
