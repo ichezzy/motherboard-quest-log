@@ -27,7 +27,11 @@ For quick tests without a release:
 
 1. Once: create `tools\target.txt` (not in git) with the target, e.g. `myserver:/srv/foundry/Data/modules/motherboard-quest-log`.
 2. From the repo folder: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1` - runs the tests and copies only the module files via `scp`.
-3. A new module needs a Foundry restart. Updates: F5 in the world is usually enough.
+3. A new module needs a Foundry restart. Updates: F5 in the world is usually enough; a changed `module.json` (e.g. new style files) needs *Return to Setup* and launching the world again.
+
+## Previewing the look
+
+`tools/preview/index.html` shows the Quest Log with example data - White Signal or Plain, GM or player, wide or narrow - without Foundry, using the real styles and `scripts/board.mjs`. Once, copy Foundry's fonts (`bruno-ace.woff2`, `bruno-ace-sc.woff2`, `signika-regular.woff2`, `signika-bold.woff2` from Foundry's `public/fonts`) into `tools/preview/fonts/` (not in git). Then run `node tools/preview/serve.mjs` in the repo folder and open http://localhost:5178/tools/preview/.
 
 ## Using it
 
@@ -49,10 +53,10 @@ For quick tests without a release:
 - **Paste quest profile** - paste a profile from your notes (Markdown, e.g. Obsidian) and the eight fields are filled in; the heading becomes the quest name. German labels (`**Aufhänger:**`, `**Wer will was:**`, `**Die Wendung:**` …) and English ones (`**Hook:**` …) both work; wikilinks, bold and vault markers become plain text.
 - **Follow-ups** - consequences that come back later: a text and "session 7" (new rows default to the next session). GM only.
 
-**View** (journal page and Quest Log): portrait, status, quest giver, location, progress, description, objectives, found clues, received rewards. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
+**View** (journal page and Quest Log): portrait, status, quest giver, location, progress, description, objectives, clues, received rewards. **Clues** sit on a detective board: players see the clues they found as loose cards - which ones belong together is for them to work out - and a clue they haven't seen yet lights up briefly. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
 - **Reveal to players** / **Hide from players**, a status picker and **Mark urgent**
 - a checkbox and an eye per objective: mark done, reveal one by one
-- all conclusions with their clues and a checkbox per clue
+- the whole board: each conclusion as a card with its clues hanging below on strings; clues not found yet are faded, tick them right on the card
 - the planned rewards and **Hand out rewards**
 - the follow-ups with a checkbox each
 - the GM brief in a collapsible box
@@ -66,6 +70,8 @@ For quick tests without a release:
 
 **Announcements:** Everyone who can see the quest gets a short notice when the GM reveals a quest, reveals an objective, ticks a revealed objective done, a clue is found, the quest becomes urgent, or it closes (completed / failed / abandoned). Editing text stays silent, and so does everything while a quest is hidden.
 
+**Look:** *Settings → Motherboard: Quest Log → Look* (for the whole world). **White Signal** (default): dark metal, rust and amber, status as a stamp, urgent with hazard stripes, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. **Plain**: Foundry's own style, the board with simple cards and strings.
+
 ## Secret mode
 
 Foundry 14 sends every journal page to every client - hiding a page doesn't stop someone who opens the browser console. In **secret mode** the GM's parts of a quest - the brief, the conclusions and the follow-up texts - are only stored encrypted, as one package per quest (AES-GCM 256, key via PBKDF2 from the GM's secret word; same scheme as the Data Carrier module). The word stays in the GM's browser; the world only holds salt and a check value.
@@ -77,7 +83,8 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 ## Roadmap
 
-- **Phase 3 - style and extras:** White Signal skin, on-screen tracker, player notes, "Open in Obsidian" button.
+- **Phase 3b - the group's own board:** one shared board for the players (and the GM) in its own window: found clues, their own notes, NPCs and documents, connected by strings; stored in a journal the players own, so it works between sessions too.
+- **Phase 3c - extras:** on-screen tracker, "Open in Obsidian" button.
 
 ## Files
 
@@ -98,4 +105,8 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 | `scripts/follow-ups.mjs` | Follow-ups window (reminders) |
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
 | `scripts/directory.mjs` | Button in the Journal sidebar |
+| `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
+| `scripts/look.mjs` | Setting "Look": White Signal or Plain |
 | `scripts/logic.mjs` | Pure helpers (tested) |
+| `styles/quest-log.css`, `styles/board.css`, `styles/skin-white-signal.css` | Base styles, the clue board, the White Signal look |
+| `tools/preview/` | Look preview without Foundry |
