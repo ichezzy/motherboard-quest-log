@@ -28,7 +28,32 @@ export function stringPath(a, b) {
   return `M ${n(a.x)} ${n(a.y)} Q ${n((a.x + b.x) / 2)} ${n((a.y + b.y) / 2 + sag)} ${n(b.x)} ${n(b.y)}`;
 }
 
-/** Draw the strings of one conclusion. */
+/**
+ * A circuit trace: straight down, along a bus line, straight down to the pin - with 45° corners.
+ * @param {{x: number, y: number}} a
+ * @param {{x: number, y: number}} b
+ * @param {number} busY   height of the shared bus line between a and b
+ */
+export function tracePath(a, b, busY) {
+  const n = v => Math.round(v * 10) / 10;
+  const dx = b.x - a.x;
+  const corner = Math.min(8, Math.abs(dx) / 2, busY - a.y, b.y - busY);
+  if (Math.abs(dx) < 1 || corner <= 0) return `M ${n(a.x)} ${n(a.y)} L ${n(a.x)} ${n(busY)} L ${n(b.x)} ${n(busY)} L ${n(b.x)} ${n(b.y)}`;
+  const s = Math.sign(dx);
+  return [
+    `M ${n(a.x)} ${n(a.y)}`,
+    `L ${n(a.x)} ${n(busY - corner)}`,
+    `L ${n(a.x + s * corner)} ${n(busY)}`,
+    `L ${n(b.x - s * corner)} ${n(busY)}`,
+    `L ${n(b.x)} ${n(busY + corner)}`,
+    `L ${n(b.x)} ${n(b.y)}`
+  ].join(" ");
+}
+
+/**
+ * Draw the strings of one conclusion. The board style decides their shape with the CSS property
+ * `--mql-route` on the set: "trace" for circuit traces, anything else for hanging strings.
+ */
 export function drawStrings(set) {
   const svg = set.querySelector(":scope > .mql-board-strings");
   const from = set.querySelector(":scope > .mql-card-conclusion");
@@ -47,9 +72,13 @@ export function drawStrings(set) {
   svg.setAttribute("viewBox", `0 0 ${set.offsetWidth} ${set.offsetHeight}`);
   svg.setAttribute("width", set.offsetWidth);
   svg.setAttribute("height", set.offsetHeight);
+  const ends = [...set.querySelectorAll(".mql-card-clue > .mql-pin")]
+    .map(pin => ({ pin, at: point(pin.getBoundingClientRect(), 0.5) }));
+  const traces = getComputedStyle(set).getPropertyValue("--mql-route").trim() === "trace";
+  const busY = start.y + (Math.min(...ends.map(e => e.at.y)) - start.y) / 2;
   const paths = [];
-  for (const pin of set.querySelectorAll(".mql-card-clue > .mql-pin")) {
-    const d = stringPath(start, point(pin.getBoundingClientRect(), 0.5));
+  for (const { pin, at } of ends) {
+    const d = traces ? tracePath(start, at, busY) : stringPath(start, at);
     const unfound = pin.parentElement.classList.contains("mql-unfound");
     for (const part of ["mql-string", "mql-string-shine"]) {
       const path = document.createElementNS(SVG, "path");
