@@ -9,6 +9,7 @@ import {
 } from "./logic.mjs";
 import { openSecrets } from "./secret.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
+import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
@@ -87,13 +88,20 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     }
   }
 
-  const clue = async c => ({ ...c, html: c.text?.trim() ? await enrich(plainToHtml(c.text), page) : "", link: linkInfo(c) });
-  // GM: every conclusion with all its clues. Players: found clues only, never the conclusion.
+  const clue = async c => ({
+    ...c,
+    html: c.text?.trim() ? await enrich(plainToHtml(c.text), page) : "",
+    link: linkInfo(c),
+    tilt: tiltFor(c.id)
+  });
+  // Detective board. GM: every conclusion with all its clues. Players: found clues only, as loose
+  // cards - never the conclusion, and not which clues belong together.
   const clueSets = isGM
     ? await Promise.all(clueGroups(secrets?.conclusions ?? system.conclusions, system.clues).map(async group => ({
       ...group,
       html: group.text?.trim() ? await enrich(plainToHtml(group.text), page) : "",
       countLabel: F("MQL.View.FoundCount", { found: group.found, total: group.total }),
+      tilt: tiltFor(group.id) / 2,
       clues: await Promise.all(group.clues.map(clue))
     })))
     : [];
@@ -197,6 +205,10 @@ export function activateQuestView(root, page) {
   });
   on("open-giver", () => openGiver(page));
   on("open-link", button => openLink(button.dataset.uuid));
+
+  // The board: strings between the cards, and a short glow for clues this browser hasn't seen yet.
+  showBoards(root);
+  markNewClues(root, page.uuid);
 
   if (!game.user.isGM) return;
 

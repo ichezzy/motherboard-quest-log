@@ -88,21 +88,24 @@
   {{/if}}
 
   {{#if clueSets.length}}
-  <section class="mql-clues mql-clues-gm">
-    <h4>{{localize "MQL.View.Clues"}}</h4>
+  <section class="mql-board">
+    <h4><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "MQL.View.Clues"}}</h4>
     {{#each clueSets}}
-    <div class="mql-conclusion">
-      <div class="mql-conclusion-head">
-        <i class="fa-solid fa-lightbulb" inert></i>
-        <span class="mql-conclusion-text">{{#if html}}{{{html}}}{{else}}<em>{{localize "MQL.View.ConclusionHidden"}}</em>{{/if}}</span>
+    <div class="mql-board-set" data-id="{{id}}">
+      <svg class="mql-board-strings" aria-hidden="true"></svg>
+      <div class="mql-card mql-card-conclusion" style="--tilt: {{tilt}}deg">
+        <span class="mql-pin" aria-hidden="true"></span>
+        <span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> {{localize "MQL.View.Conclusion"}}</span>
+        <div class="mql-card-text">{{#if html}}{{{html}}}{{else}}<em>{{localize "MQL.View.ConclusionHidden"}}</em>{{/if}}</div>
         <span class="mql-found-count {{#if few}}mql-few{{/if}}"
               {{#if few}}data-tooltip="{{localize "MQL.Edit.FewClues"}}"{{/if}}>{{countLabel}}</span>
       </div>
       {{#if clues.length}}
-      <ul>
+      <ul class="mql-board-clues">
         {{#each clues}}
-        <li class="mql-clue {{#unless found}}mql-unrevealed{{/unless}}">
-          <button type="button" class="mql-icon-button" data-mql-action="toggle-found" data-id="{{id}}"
+        <li class="mql-card mql-card-clue {{#unless found}}mql-unfound{{/unless}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+          <span class="mql-pin" aria-hidden="true"></span>
+          <button type="button" class="mql-card-check" data-mql-action="toggle-found" data-id="{{id}}"
                   data-tooltip="{{localize "MQL.View.ToggleFound"}}" aria-label="{{localize "MQL.View.ToggleFound"}}">
             <i class="{{#if found}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
           </button>
@@ -116,17 +119,20 @@
   </section>
   {{/if}}
 
+  {{!-- Players: their found clues as loose cards - how they fit together is theirs to work out. --}}
   {{#if clues.length}}
-  <section class="mql-clues">
-    <h4>{{localize "MQL.View.Clues"}}</h4>
-    <ul>
-      {{#each clues}}
-      <li class="mql-clue">
-        <i class="mql-check fa-solid fa-magnifying-glass" inert></i>
-        {{> clueBody}}
-      </li>
-      {{/each}}
-    </ul>
+  <section class="mql-board">
+    <h4><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "MQL.View.Clues"}}</h4>
+    <div class="mql-board-set mql-board-loose">
+      <ul class="mql-board-clues">
+        {{#each clues}}
+        <li class="mql-card mql-card-clue" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+          <span class="mql-pin" aria-hidden="true"></span>
+          {{> clueBody}}
+        </li>
+        {{/each}}
+      </ul>
+    </div>
   </section>
   {{/if}}
 

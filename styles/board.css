@@ -1,6 +1,6 @@
 /* Motherboard: Quest Log - detective board (clues in the quest view).
-   Plain board by default; ".mql-board-ferrond" (circuit board, screens, glowing traces) or
-   ".mql-board-classic" (cork, push pins, red thread) on any ancestor switch the style. */
+   Plain board by default; ".mql-board-ferrond" on any ancestor (the White Signal look) turns it
+   into a circuit board: screens, solder pads, glowing traces. */
 
 .mql-quest .mql-board {
   display: flex;
@@ -91,11 +91,8 @@
   letter-spacing: 0.08em;
   opacity: 0.7;
 }
-.mql-board .mql-card-conclusion .mql-unknown {
-  font-family: "Bruno Ace", var(--font-sans, sans-serif);
-  font-size: 2rem;
-  line-height: 1;
-}
+
+.mql-board .mql-board-loose { padding-top: 1.4rem; }
 
 .mql-board .mql-board-clues {
   list-style: none;
@@ -318,10 +315,6 @@
   box-shadow: inset 0 -1px 0 #3a4146;
 }
 .mql-board-ferrond .mql-card-conclusion .mql-card-label { color: #8e989d; }
-.mql-board-ferrond .mql-card-conclusion .mql-unknown {
-  color: #e3a33f;
-  text-shadow: 0 0 10px rgba(227, 163, 63, 0.7);
-}
 .mql-board-ferrond .mql-card-conclusion .mql-found-count {
   border-color: rgba(227, 163, 63, 0.5);
   color: #e3a33f;
@@ -332,57 +325,3 @@
   color: #e8743a;
 }
 .mql-board-ferrond .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }
-
-/* ---------- B: classic - cork, push pins, red thread ---------- */
-
-.mql-board-classic .mql-board-set {
-  --mql-string: #b3202a;
-  border: 6px solid #5b3e23;
-  border-radius: 3px;
-  background-color: #b48a58;
-  background-image:
-    radial-gradient(rgba(92, 56, 24, 0.38) 1px, transparent 1.6px),
-    radial-gradient(rgba(255, 236, 205, 0.22) 1px, transparent 1.6px),
-    radial-gradient(rgba(70, 40, 14, 0.25) 1.5px, transparent 2.1px);
-  background-size: 7px 7px, 11px 11px, 17px 17px;
-  background-position: 0 0, 3px 5px, 8px 2px;
-  box-shadow: inset 0 0 20px rgba(60, 30, 10, 0.55);
-}
-.mql-board-classic .mql-board-strings .mql-string {
-  stroke: #a8121d;
-  stroke-width: 2;
-}
-.mql-board-classic .mql-card {
-  border: none;
-  border-radius: 1px;
-  color: #23201c;
-  background:
-    linear-gradient(#e46d6d, #e46d6d) 0 0.5rem / 100% 1px no-repeat,
-    repeating-linear-gradient(transparent 0 17px, rgba(70, 120, 190, 0.22) 17px 18px) 0 calc(0.85rem + 1px),
-    #fbf8ef;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), 0 8px 12px -6px rgba(0, 0, 0, 0.5);
-}
-.mql-board-classic .mql-card-conclusion {
-  background: linear-gradient(180deg, #f7e98a, #efd965);
-}
-.mql-board-classic .mql-card-conclusion .mql-found-count {
-  border-color: rgba(0, 0, 0, 0.35);
-  color: #23201c;
-}
-.mql-board-classic .mql-card-conclusion .mql-found-count.mql-few {
-  border-color: #9a2410;
-  color: #9a2410;
-  font-weight: bold;
-}
-.mql-board-classic .mql-pin {
-  top: -7px;
-  width: 14px;
-  height: 14px;
-  margin-left: -7px;
-  background: radial-gradient(circle at 35% 30%, #ff8a8a, #c8151f 58%, #6d0a10);
-  box-shadow: 1px 3px 3px rgba(0, 0, 0, 0.5);
-}
-.mql-board-classic .mql-card-clue.mql-unfound {
-  outline: 1px dashed rgba(35, 32, 28, 0.6);
-  outline-offset: 2px;
-}

@@ -91,12 +91,6 @@
     <button type="button" data-value="ws" aria-pressed="true">White Signal</button>
     <button type="button" data-value="plain" aria-pressed="false">Plain</button>
   </div>
-  <div class="pv-group" data-group="board">
-    <span class="pv-label">Board</span>
-    <button type="button" data-value="ferrond" aria-pressed="true">A · Ferrond</button>
-    <button type="button" data-value="classic" aria-pressed="false">B · Classic</button>
-    <button type="button" data-value="plain" aria-pressed="false">Plain</button>
-  </div>
   <div class="pv-group" data-group="view">
     <span class="pv-label">View</span>
     <button type="button" data-value="gm" aria-pressed="true">GM</button>
@@ -183,23 +177,26 @@ function questView(gm) {
     </li>`).join("");
 
   const link = l => l ? `<a class="mql-link"><i class="${l.icon}" inert></i> ${esc(l.name)}</a>` : "";
-  const sets = quest.conclusions.map(c => {
-    const clues = c.clues.filter(k => gm || k.found);
-    if (!gm && !clues.length) return "";
-    const found = c.clues.filter(k => k.found).length;
-    const few = c.clues.length < 3;
-    const cards = clues.map(k => `
+  const card = k => `
       <li class="mql-card mql-card-clue ${k.found ? "" : "mql-unfound"}" data-id="${k.id}" style="--tilt: ${tiltFor(k.id)}deg">
         <span class="mql-pin" aria-hidden="true"></span>
         ${gm ? `<button type="button" class="mql-card-check" data-tooltip="Found">${box(k.found)}</button>` : ""}
         <span class="mql-clue-text">${esc(k.text)}</span>
         ${link(k.link)}
-      </li>`).join("");
-    const head = gm
-      ? `<span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> Conclusion</span>
-         <p class="mql-card-text">${esc(c.text)}</p>
-         <span class="mql-found-count ${few ? "mql-few" : ""}">${found} of ${c.clues.length} found</span>`
-      : `<p class="mql-card-text mql-unknown">?</p>`;
+      </li>`;
+  // Players: found clues as loose cards, no conclusions.
+  const loose = quest.conclusions.flatMap(c => c.clues).filter(k => k.found).map(card).join("");
+  const sets = !gm
+    ? `<div class="mql-board-set mql-board-loose"><ul class="mql-board-clues">${loose}</ul></div>`
+    : quest.conclusions.map(c => {
+    const clues = c.clues.filter(k => gm || k.found);
+    if (!gm && !clues.length) return "";
+    const found = c.clues.filter(k => k.found).length;
+    const few = c.clues.length < 3;
+    const cards = clues.map(card).join("");
+    const head = `<span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> Conclusion</span>
+         <div class="mql-card-text">${esc(c.text)}</div>
+         <span class="mql-found-count ${few ? "mql-few" : ""}">${found} of ${c.clues.length} found</span>`;
     return `
       <div class="mql-board-set" data-id="${c.id}">
         <svg class="mql-board-strings" aria-hidden="true"></svg>
@@ -292,14 +289,13 @@ function questLog(gm) {
   </div>`;
 }
 
-const state = { look: "ws", board: "ferrond", view: "gm", width: "wide" };
+const state = { look: "ws", view: "gm", width: "wide" };
 const content = document.getElementById("pv-content");
 const win = document.querySelector(".pv-window");
 
 function render() {
   document.body.classList.toggle("mql-skin-ws", state.look === "ws");
-  document.body.classList.toggle("mql-board-ferrond", state.board === "ferrond");
-  document.body.classList.toggle("mql-board-classic", state.board === "classic");
+  document.body.classList.toggle("mql-board-ferrond", state.look === "ws");
   win.classList.toggle("pv-narrow", state.width === "narrow");
   content.innerHTML = questLog(state.view === "gm");
   showBoards(content);

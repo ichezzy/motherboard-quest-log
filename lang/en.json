@@ -225,6 +225,7 @@
       "OpenGiver": "Open actor",
       "GiverNoAccess": "You don't have access to this actor.",
       "Clues": "Clues",
+      "Conclusion": "Conclusion",
       "ConclusionHidden": "Conclusion encrypted",
       "FoundCount": "{found} of {total} found",
       "ToggleFound": "Mark found / not found",
@@ -275,6 +276,14 @@
       "Already": "These rewards were handed out already.",
       "Nothing": "This quest has no rewards.",
       "NoRecipients": "No party and no player characters to hand rewards to."
+    },
+    "Settings": {
+      "Look": {
+        "Name": "Look",
+        "Hint": "White Signal: dark metal and amber, clues on a circuit board. Plain: Foundry's own style. For everyone in this world.",
+        "WhiteSignal": "White Signal",
+        "Plain": "Plain"
+      }
     },
     "Log": {
       "Open": "Quest Log",
