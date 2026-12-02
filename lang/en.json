@@ -99,6 +99,7 @@
       }
     },
     "Edit": {
+      "WindowTitle": "Quest: {name}",
       "Giver": "Quest giver",
       "GiverDrop": "Drop an actor here",
       "GiverHint": "Drag an actor from the sidebar onto the portrait: name and image are filled in.",
@@ -211,6 +212,9 @@
       "Reveal": "Reveal to players",
       "Hide": "Hide from players",
       "Edit": "Edit",
+      "Delete": "Delete",
+      "DeleteTitle": "Delete quest",
+      "DeleteConfirm": "Delete the quest <strong>{name}</strong>? This can't be undone.",
       "Objectives": "Objectives",
       "Outcome": "The group's decision",
       "Optional": "optional",
@@ -283,6 +287,10 @@
         "Hint": "White Signal: dark metal and amber, clues on a circuit board. Plain: Foundry's own style. For everyone in this world.",
         "WhiteSignal": "White Signal",
         "Plain": "Plain"
+      },
+      "ShowJournals": {
+        "Name": "Show quest journals",
+        "Hint": "Quests live in the Quest Log - journals that only hold quests stay out of the Journal sidebar. Turn this on to see them again, e.g. to tidy up."
       }
     },
     "Log": {

@@ -1,7 +1,7 @@
 /**
  * Pure helpers without Foundry globals, so `node --test` can check them.
  */
-import { CLOSED_STATUSES, OWNERSHIP, MIN_CLUES } from "./constants.mjs";
+import { CLOSED_STATUSES, OWNERSHIP, MIN_CLUES, PAGE_TYPE } from "./constants.mjs";
 
 /* -------------------------------------------- */
 /*  Status and visibility                       */
@@ -9,6 +9,16 @@ import { CLOSED_STATUSES, OWNERSHIP, MIN_CLUES } from "./constants.mjs";
 
 export function isClosed(status) {
   return CLOSED_STATUSES.has(status);
+}
+
+/**
+ * Does a journal only hold quests? Then it stays out of the Journal sidebar - quests live in the
+ * Quest Log. The module's own journal counts even while it is empty.
+ * @param {string[]} pageTypes  the types of its pages
+ * @param {boolean} [own]       the journal the module created for new quests
+ */
+export function isQuestJournal(pageTypes, own = false) {
+  return own || (pageTypes.length > 0 && pageTypes.every(type => type === PAGE_TYPE));
 }
 
 /** Which tab of the Quest Log a status belongs to. */

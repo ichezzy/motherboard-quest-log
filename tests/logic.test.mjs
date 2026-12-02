@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, visibleObjectives, progress, sortQuests, isUrgent,
+  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -200,6 +200,14 @@ test("follow-ups: due once their session has come, until done", () => {
   assert.deepEqual(upcomingFollowUps(list, 7).map(x => x.id), ["c", "d"], "without a number last");
   assert.deepEqual(dueFollowUps(list, 0), []);
   assert.deepEqual(upcomingFollowUps(list, 0).map(x => x.id), ["b", "a", "c", "d"]);
+});
+
+test("journals that only hold quests stay out of the sidebar", () => {
+  const quest = "motherboard-quest-log.quest";
+  assert.equal(isQuestJournal([quest, quest]), true);
+  assert.equal(isQuestJournal([quest, "text"]), false, "mixed journals stay visible");
+  assert.equal(isQuestJournal([]), false, "an empty journal of the GM stays visible");
+  assert.equal(isQuestJournal([], true), true, "the module's own journal, even when empty");
 });
 
 test("text helpers", () => {

@@ -1,11 +1,52 @@
 /**
- * "Quest Log" button at the top of the Journal sidebar - for GM and players.
+ * Journal sidebar: the "Quest Log" button at the top (GM and players), and journals that only
+ * hold quests stay out of the list - quests live in the Quest Log, the journals are just where
+ * Foundry keeps them. Setting "Show quest journals" brings them back (e.g. to tidy up).
  */
+import { MODULE_ID, PAGE_TYPE } from "./constants.mjs";
+import { isQuestJournal } from "./logic.mjs";
 import { openQuestLog } from "./quest-log.mjs";
 
-export function addDirectoryButton(app, element) {
+export function registerDirectorySetting() {
+  game.settings.register(MODULE_ID, "showQuestJournals", {
+    name: "MQL.Settings.ShowJournals.Name",
+    hint: "MQL.Settings.ShowJournals.Hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => ui.journal?.render()
+  });
+}
+
+/** Is this journal only a store for quests? */
+export function holdsOnlyQuests(journal) {
+  const types = journal.pages.contents.map(page => page.type);
+  return isQuestJournal(types, Boolean(journal.flags?.[MODULE_ID]?.questLog));
+}
+
+/** Hook "renderJournalDirectory" */
+export function onRenderJournalDirectory(app, element) {
   const root = element instanceof HTMLElement ? element : element?.[0];
-  if (!root || root.querySelector(".mql-open-log")) return;
+  if (!root) return;
+  addDirectoryButton(root);
+  if (!game.settings.get(MODULE_ID, "showQuestJournals")) hideQuestJournals(root);
+}
+
+function hideQuestJournals(root) {
+  for (const journal of game.journal) {
+    if (!holdsOnlyQuests(journal)) continue;
+    root.querySelector(`.directory-item[data-entry-id="${journal.id}"]`)?.remove();
+  }
+}
+
+/** Redraw the Journal sidebar when pages come or go - a journal may hold only quests now. */
+export const refreshDirectory = foundry.utils.debounce(() => {
+  if (ui.journal?.rendered) ui.journal.render();
+}, 100);
+
+function addDirectoryButton(root) {
+  if (root.querySelector(".mql-open-log")) return;
   const actions = root.querySelector(".header-actions");
   const header = root.querySelector(".directory-header");
   if (!actions && !header) return;
@@ -29,4 +70,17 @@ export function addDirectoryButton(app, element) {
 
   if (actions) actions.after(row);
   else header.prepend(row);
+}
+
+/**
+ * A link to a quest (e.g. @UUID in a note or the chat) opens the Quest Log at that quest
+ * instead of the journal it is stored in. Everything else opens as before.
+ */
+export function openQuestLinksInQuestLog() {
+  const cls = CONFIG.JournalEntryPage.documentClass;
+  const original = cls.prototype._onClickDocumentLink;
+  cls.prototype._onClickDocumentLink = function (event) {
+    if (this.type === PAGE_TYPE) return openQuestLog(this.uuid);
+    return original.call(this, event);
+  };
 }

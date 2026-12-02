@@ -5,7 +5,7 @@ import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
-import { addDirectoryButton } from "./directory.mjs";
+import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
 import { registerNotifications } from "./notify.mjs";
 import { registerSecretSettings, loadKey, SECRET_CHANGED } from "./secret.mjs";
 import { SecretConfig } from "./secret-config.mjs";
@@ -28,6 +28,8 @@ Hooks.once("init", () => {
 
   registerJournalSetting();
   registerLookSetting();
+  registerDirectorySetting();
+  openQuestLinksInQuestLog();
   registerSecretSettings(SecretConfig);
   registerSessionSettings();
   registerVisibility();
@@ -84,6 +86,8 @@ Hooks.on(SESSION_CHANGED, () => {
 
 for (const event of ["create", "update", "delete"]) {
   Hooks.on(`${event}JournalEntryPage`, page => {
+    // A journal may hold only quests now (or not any more): the sidebar shows or hides it.
+    if (event !== "update") refreshDirectory();
     if (page.type !== PAGE_TYPE) return;
     refreshQuestLog();
     refreshFollowUps();
@@ -95,4 +99,5 @@ Hooks.on("updateActor", (actor, changes) => {
   if ("ownership" in changes) refreshQuestLog();
 });
 
-Hooks.on("renderJournalDirectory", addDirectoryButton);
+// Journal sidebar: the Quest Log button, and journals that only hold quests stay out of the list.
+Hooks.on("renderJournalDirectory", onRenderJournalDirectory);
