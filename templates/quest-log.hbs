@@ -1,7 +1,7 @@
 <div class="mql-log">
   <nav class="mql-tabs">
     {{#each tabs}}
-    <button type="button" class="mql-tab {{#if active}}active{{/if}}" data-action="tab" data-tab="{{id}}"
+    <button type="button" class="mql-tab {{#if active}}active{{/if}}" data-action="switchTab" data-tab="{{id}}"
             aria-pressed="{{#if active}}true{{else}}false{{/if}}">
       {{label}} <span class="mql-count">{{count}}</span>
     </button>

@@ -23,7 +23,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: "MQL.Title", icon: "fa-solid fa-list-check", resizable: true },
     position: { width: 860, height: 640 },
     actions: {
-      tab: QuestLog.#onTab,
+      switchTab: QuestLog.#onTab,
       select: QuestLog.#onSelect,
       create: QuestLog.#onCreate,
       session: () => editSession(),
