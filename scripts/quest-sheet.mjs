@@ -55,6 +55,11 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     content: { template: VIEW_TEMPLATE }
   };
 
+  /** The edit window says "Quest: …" - nothing about the journal it is stored in. */
+  get title() {
+    return this.isView ? super.title : game.i18n.format("MQL.Edit.WindowTitle", { name: this.document.name });
+  }
+
   /** Field that gets the focus after the next render (a freshly added row). */
   #focus = null;
 

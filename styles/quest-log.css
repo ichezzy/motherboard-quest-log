@@ -456,6 +456,12 @@
   gap: 0.35rem;
 }
 .mql-quest .mql-gm-bar select { width: auto; }
+.mql-quest .mql-gm-bar .mql-delete { margin-left: auto; }
+.mql-quest .mql-gm-bar .mql-delete:hover,
+.mql-quest .mql-gm-bar .mql-delete:focus-visible {
+  border-color: var(--mql-bad);
+  color: var(--mql-bad);
+}
 
 .mql-quest .mql-description > :first-child { margin-top: 0; }
 .mql-quest .mql-description > :last-child { margin-bottom: 0; }

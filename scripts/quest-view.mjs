@@ -5,7 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, currencyLabel, isDue
+  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml
 } from "./logic.mjs";
 import { openSecrets } from "./secret.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
@@ -175,6 +175,17 @@ export function setStatus(page, status) {
   return page.update({ "system.status": status });
 }
 
+/** GM: delete a quest after asking - its edit window closes by itself. */
+async function deleteQuest(page) {
+  if (!game.user.isGM) return;
+  const ok = await foundry.applications.api.DialogV2.confirm({
+    window: { title: L("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash" },
+    content: `<p>${F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) })}</p>`,
+    rejectClose: false
+  });
+  if (ok) await page.delete();
+}
+
 function toggle(page, id, key) {
   if (!game.user.isGM) return;
   const list = foundry.utils.deepClone(page._source.system.objectives);
@@ -224,6 +235,7 @@ export function activateQuestView(root, page) {
   on("reveal", () => setStatus(page, "active"));
   on("hide", () => setStatus(page, "hidden"));
   on("edit", () => page.sheet.render({ force: true }));
+  on("delete", () => deleteQuest(page));
   on("toggle-urgent", () => page.update({ "system.urgent": !page.system.urgent }));
   on("toggle-done", button => toggle(page, button.dataset.id, "done"));
   on("toggle-reveal", button => toggle(page, button.dataset.id, "revealed"));
