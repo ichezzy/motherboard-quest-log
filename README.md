@@ -37,7 +37,9 @@ For quick tests without a release:
 
 **Open the Quest Log:** Journal sidebar → **Quest Log** button at the top (GM and players). With the module *Motherboard: Ferrond* there is a **Quest Log** button in its group (gear) on the left as well - players see that group only while a shop is open. Optional keybinding under *Configure Controls → Motherboard: Quest Log*.
 
-**New quest:** In the Quest Log → **New quest**. The quest lands in the journal "Quest Log" (created on first use) and starts **hidden**. You can also add a page of type **Quest** to any journal - the Quest Log finds it anyway.
+**New quest:** In the Quest Log → **New quest**. The quest starts **hidden**. Everything happens in the Quest Log - creating, editing, deleting; nobody needs the journals.
+
+**Where quests are kept:** underneath, every quest is a journal page of type **Quest** (that is how Foundry stores things each player may or may not see). New quests go into a journal "Quest Log" the module creates. Journals that only hold quests - that one and any you made yourself - stay out of the Journal sidebar for everyone; *Settings → Motherboard: Quest Log → Show quest journals* brings them back, e.g. to tidy up. A journal with other pages as well stays visible, and its quests still show up in the Quest Log. A link to a quest (`@UUID[…]` in a note or the chat) opens the Quest Log at that quest.
 
 **Edit window:**
 - **Status** - Hidden · Active · Completed · Failed · Abandoned. Hidden quests are invisible to players; any other status shows the quest to everyone (the page's default ownership follows the status).
@@ -60,7 +62,7 @@ For quick tests without a release:
 - the planned rewards and **Hand out rewards**
 - the follow-ups with a checkbox each
 - the GM brief in a collapsible box
-- **Edit**
+- **Edit** (opens the edit window "Quest: …") and **Delete** (asks first; can't be undone)
 
 **Handing out rewards:** setting a quest with rewards to *Completed* opens the hand-out (also via **Hand out rewards**). Each item goes to the party (Daggerheart's active party) or a character; each currency to the party, a character, or split evenly among the characters - the option says what that means ("Split: 2 Bits each, 1 to Party") and only shows up if every character gets at least one. Below the pickers the dialog shows who gets what before you hand it out. Items land in the inventory - stacked if the actor has the same one - and currency in the purse. A chat message tells everyone, and players see "Received" in the quest. Each quest pays out once; "Allow handing out again" in the edit window resets that (nothing is taken back).
 
@@ -83,8 +85,8 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 ## Roadmap
 
-- **Phase 3b - the group's own board:** one shared board for the players (and the GM) in its own window: found clues, their own notes, NPCs and documents, connected by strings; stored in a journal the players own, so it works between sessions too.
-- **Phase 3c - extras:** on-screen tracker, "Open in Obsidian" button.
+- **Phase 3c - the group's own board:** one shared board for the players (and the GM) in its own window: found clues, their own notes, NPCs and documents, connected by strings; stored in a journal the players own, so it works between sessions too.
+- **Phase 3d - extras:** on-screen tracker, "Open in Obsidian" button.
 
 ## Files
 
@@ -104,7 +106,7 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 | `scripts/controls.mjs` | Quest Log and Start session buttons in the Ferrond group |
 | `scripts/follow-ups.mjs` | Follow-ups window (reminders) |
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
-| `scripts/directory.mjs` | Button in the Journal sidebar |
+| `scripts/directory.mjs` | Button in the Journal sidebar, quest journals out of the list, quest links → Quest Log |
 | `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
 | `scripts/look.mjs` | Setting "Look": White Signal or Plain |
 | `scripts/logic.mjs` | Pure helpers (tested) |
