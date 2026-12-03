@@ -22,8 +22,23 @@ export const STATUS_ICONS = {
   abandoned: "fa-solid fa-hourglass-end"
 };
 
+/** A status as a small stamp (Motherboard UI): the kit's colours, a neutral one for the rest. */
+export const STATUS_STAMPS = {
+  hidden: "mql-stamp-muted",
+  active: "is-active",
+  completed: "is-ok",
+  failed: "is-failed",
+  abandoned: "mql-stamp-muted"
+};
+
 /** Tabs of the Quest Log window. "hidden" is GM only. */
 export const TABS = ["active", "closed", "hidden"];
+
+export const TAB_ICONS = {
+  active: "fa-solid fa-circle-dot",
+  closed: "fa-solid fa-box-archive",
+  hidden: "fa-solid fa-eye-slash"
+};
 
 /**
  * The GM brief: the eight fields of the quest profile from the Quest Guide

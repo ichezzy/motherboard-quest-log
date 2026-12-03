@@ -194,7 +194,7 @@ export async function handOutRewards(page) {
   const text = rewards.text?.trim() ? `<p>${escapeHtml(rewards.text)}</p>` : "";
   await ChatMessage.implementation.create({
     speaker: { alias: L("MQL.Title") },
-    content: `<div class="mql-chat-rewards"><h3><i class="fa-solid fa-gift" inert></i> ${escapeHtml(F("MQL.HandOut.Chat", { quest: page.name }))}</h3>${lines ? `<ul>${lines}</ul>` : ""}${text}</div>`
+    content: `<div class="mql-chat-rewards mql-ui"><h3><i class="fa-solid fa-gift" inert></i> ${escapeHtml(F("MQL.HandOut.Chat", { quest: page.name }))}</h3>${lines ? `<ul>${lines}</ul>` : ""}${text}</div>`
   });
 }
 

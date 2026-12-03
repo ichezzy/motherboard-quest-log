@@ -238,7 +238,8 @@
       "Received": "Received",
       "HandOut": "Hand out rewards",
       "RewardsGMOnly": "Only you see this until it is handed out.",
-      "FollowUps": "Follow-ups"
+      "FollowUps": "Follow-ups",
+      "GMOnly": "GM only"
     },
     "Session": {
       "Title": "Session",
@@ -282,12 +283,6 @@
       "NoRecipients": "No party and no player characters to hand rewards to."
     },
     "Settings": {
-      "Look": {
-        "Name": "Look",
-        "Hint": "White Signal: dark metal and amber, clues on a circuit board. Plain: Foundry's own style. For everyone in this world.",
-        "WhiteSignal": "White Signal",
-        "Plain": "Plain"
-      },
       "ShowJournals": {
         "Name": "Show quest journals",
         "Hint": "Quests live in the Quest Log - journals that only hold quests stay out of the Journal sidebar. Turn this on to see them again, e.g. to tidy up."
@@ -304,6 +299,13 @@
         "active": "No active quests.",
         "closed": "No closed quests yet.",
         "hidden": "No hidden quests."
+      },
+      "Threads": "{n} threads",
+      "Progress": "{done}/{total} objectives",
+      "TabHint": {
+        "active": "Quests the group is on.",
+        "closed": "Completed, failed and abandoned quests.",
+        "hidden": "Prepared quests. Players don't see them."
       }
     },
     "Notify": {

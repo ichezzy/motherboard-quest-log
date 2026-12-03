@@ -8,7 +8,14 @@
 {{/if}}
 {{/if}}
 {{/inline}}
-<article class="mql-quest" data-status="{{status}}">
+{{#*inline "sectionHead"}}
+<div class="mb-section-head">
+  <span class="mb-pill">{{title}}</span>
+  {{#if gmOnly}}<span class="mb-chip">{{localize "MQL.View.GMOnly"}}</span>{{/if}}
+  {{#if help}}<span class="mb-help" data-tooltip="{{help}}" aria-label="{{help}}">?</span>{{/if}}
+</div>
+{{/inline}}
+<article class="mql-quest mql-ui" data-status="{{status}}">
   <header class="mql-quest-head">
     {{#if giver.img}}
     {{#if giver.canOpen}}
@@ -21,15 +28,15 @@
     <div class="mql-quest-titles">
       {{#if showTitle}}<h{{headingLevel}} class="mql-quest-name">{{name}}</h{{headingLevel}}>{{/if}}
       <div class="mql-meta">
-        <span class="mql-status" data-status="{{status}}"><i class="{{statusIcon}}" inert></i> {{statusLabel}}</span>
-        {{#if urgent}}<span class="mql-urgent"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</span>{{/if}}
+        <span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>
+        {{#if urgent}}<span class="mb-hazard mql-urgent"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</span>{{/if}}
         {{#if giver.name}}
-        <span class="mql-giver"><i class="fa-solid fa-user" inert></i>
+        <span class="mql-fact mql-giver"><i class="fa-solid fa-user" inert></i>
           {{#if giver.canOpen}}<a class="mql-giver-link" data-mql-action="open-giver" data-tooltip="{{localize "MQL.View.OpenGiver"}}">{{giver.name}}</a>{{else}}{{giver.name}}{{/if}}
         </span>
         {{/if}}
-        {{#if location}}<span class="mql-location"><i class="fa-solid fa-location-dot" inert></i> <span>{{{location}}}</span></span>{{/if}}
-        {{#if progress.total}}<span class="mql-progress"><i class="fa-solid fa-list-check" inert></i> {{progress.done}}/{{progress.total}}</span>{{/if}}
+        {{#if location}}<span class="mql-fact mql-location"><i class="fa-solid fa-location-dot" inert></i> <span>{{{location}}}</span></span>{{/if}}
+        {{#if progress.total}}<span class="mql-fact mql-progress"><i class="fa-solid fa-list-check" inert></i> {{progress.done}}/{{progress.total}}</span>{{/if}}
       </div>
     </div>
   </header>
@@ -37,24 +44,24 @@
   {{#if isGM}}
   <div class="mql-gm-bar">
     {{#if hidden}}
-    <button type="button" data-mql-action="reveal"><i class="fa-solid fa-eye" inert></i> {{localize "MQL.View.Reveal"}}</button>
+    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="reveal"><i class="fa-solid fa-eye" inert></i> {{localize "MQL.View.Reveal"}}</button>
     {{else}}
-    <button type="button" data-mql-action="hide"><i class="fa-solid fa-eye-slash" inert></i> {{localize "MQL.View.Hide"}}</button>
+    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="hide"><i class="fa-solid fa-eye-slash" inert></i> {{localize "MQL.View.Hide"}}</button>
     {{/if}}
-    <label>
-      {{localize "MQL.Quest.FIELDS.status.label"}}
+    <label class="mql-status-pick">
+      <span class="mb-caps">{{localize "MQL.Quest.FIELDS.status.label"}}</span>
       <select data-mql-status>
         {{#each statuses}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
       </select>
     </label>
     {{#unless closed}}
-    <button type="button" data-mql-action="toggle-urgent" aria-pressed="{{#if urgent}}true{{else}}false{{/if}}"
-            class="{{#if urgent}}mql-urgent-on{{/if}}">
+    <button type="button" class="mb-btn is-ghost is-small {{#if urgent}}mql-on{{/if}}" data-mql-action="toggle-urgent"
+            aria-pressed="{{#if urgent}}true{{else}}false{{/if}}">
       <i class="fa-solid fa-fire" inert></i> {{#if urgent}}{{localize "MQL.View.NotUrgent"}}{{else}}{{localize "MQL.View.MarkUrgent"}}{{/if}}
     </button>
     {{/unless}}
-    <button type="button" data-mql-action="edit"><i class="fa-solid fa-pen-to-square" inert></i> {{localize "MQL.View.Edit"}}</button>
-    <button type="button" class="mql-delete" data-mql-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "MQL.View.Delete"}}</button>
+    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="edit"><i class="fa-solid fa-pen-to-square" inert></i> {{localize "MQL.View.Edit"}}</button>
+    <button type="button" class="mb-btn is-ghost is-small mql-delete" data-mql-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "MQL.View.Delete"}}</button>
   </div>
   {{/if}}
 
@@ -62,12 +69,12 @@
 
   {{#if objectives.length}}
   <section class="mql-objectives">
-    <h4>{{localize "MQL.View.Objectives"}}</h4>
-    <ul>
+    {{> sectionHead title=(localize "MQL.View.Objectives")}}
+    <ul class="mb-stack">
       {{#each objectives}}
-      <li class="mql-objective {{#if done}}mql-done{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}">
+      <li class="mql-plate mql-objective {{#if done}}mql-done{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}">
         {{#if gm}}
-        <button type="button" class="mql-icon-button" data-mql-action="toggle-done" data-id="{{id}}"
+        <button type="button" class="mql-icon-button mql-check" data-mql-action="toggle-done" data-id="{{id}}"
                 data-tooltip="{{localize "MQL.View.ToggleDone"}}" aria-label="{{localize "MQL.View.ToggleDone"}}">
           <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
         </button>
@@ -75,7 +82,7 @@
         <i class="mql-check {{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
         {{/if}}
         <span class="mql-objective-text">{{{html}}}</span>
-        {{#if optional}}<span class="mql-tag">{{localize "MQL.View.Optional"}}</span>{{/if}}
+        {{#if optional}}<span class="mb-chip">{{localize "MQL.View.Optional"}}</span>{{/if}}
         {{#if gm}}
         <button type="button" class="mql-icon-button mql-reveal-toggle" data-mql-action="toggle-reveal" data-id="{{id}}"
                 data-tooltip="{{revealLabel}}" aria-label="{{revealLabel}}">
@@ -90,7 +97,7 @@
 
   {{#if clueSets.length}}
   <section class="mql-board">
-    <h4><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "MQL.View.Clues"}}</h4>
+    {{> sectionHead title=(localize "MQL.View.Clues")}}
     {{#each clueSets}}
     <div class="mql-board-set" data-id="{{id}}">
       <svg class="mql-board-strings" aria-hidden="true"></svg>
@@ -123,7 +130,7 @@
   {{!-- Players: their found clues as loose cards - how they fit together is theirs to work out. --}}
   {{#if clues.length}}
   <section class="mql-board">
-    <h4><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "MQL.View.Clues"}}</h4>
+    {{> sectionHead title=(localize "MQL.View.Clues")}}
     <div class="mql-board-set mql-board-loose">
       <ul class="mql-board-clues">
         {{#each clues}}
@@ -139,54 +146,58 @@
 
   {{#if outcome}}
   <section class="mql-outcome">
-    <h4><i class="fa-solid fa-code-branch" inert></i> {{localize "MQL.View.Outcome"}}</h4>
-    <p>{{{outcome}}}</p>
+    {{> sectionHead title=(localize "MQL.View.Outcome")}}
+    <div class="mb-card is-column"><p class="mb-desc">{{{outcome}}}</p></div>
   </section>
   {{/if}}
 
   {{#if rewards.show}}
   <section class="mql-rewards {{#unless rewards.handedOut}}mql-gm-only{{/unless}}">
-    <h4><i class="fa-solid fa-gift" inert></i>
-      {{#if rewards.handedOut}}{{localize "MQL.View.Received"}}{{else}}{{localize "MQL.View.Rewards"}}{{/if}}</h4>
     {{#if rewards.handedOut}}
-    {{#if rewards.received.length}}
-    <ul class="mql-received">{{#each rewards.received}}<li><strong>{{actor}}:</strong> {{text}}</li>{{/each}}</ul>
-    {{/if}}
+    {{> sectionHead title=(localize "MQL.View.Received")}}
     {{else}}
-    <ul class="mql-reward-list">
-      {{#each rewards.items}}<li><img src="{{img}}" alt=""> {{label}}</li>{{/each}}
-      {{#if rewards.currency}}<li><i class="fa-solid fa-coins" inert></i> {{rewards.currency}}</li>{{/if}}
-    </ul>
+    {{> sectionHead title=(localize "MQL.View.Rewards") gmOnly=true help=(localize "MQL.View.RewardsGMOnly")}}
     {{/if}}
-    {{#if rewards.text}}<p class="mql-reward-note">{{{rewards.text}}}</p>{{/if}}
-    {{#if rewards.canHandOut}}
-    <div class="mql-reward-actions">
-      <button type="button" data-mql-action="hand-out"><i class="fa-solid fa-gift" inert></i> {{localize "MQL.View.HandOut"}}</button>
-      <span class="hint">{{localize "MQL.View.RewardsGMOnly"}}</span>
+    <div class="mb-card is-column mql-reward-card">
+      {{#if rewards.handedOut}}
+      {{#if rewards.received.length}}
+      <ul class="mql-received">{{#each rewards.received}}<li><strong>{{actor}}:</strong> {{text}}</li>{{/each}}</ul>
+      {{/if}}
+      {{else}}
+      <div class="mb-parts mql-reward-list">
+        {{#each rewards.items}}<span class="mb-part"><img src="{{img}}" alt=""> {{label}}</span>{{/each}}
+        {{#if rewards.currency}}<span class="mb-part"><i class="fa-solid fa-coins" inert></i> {{rewards.currency}}</span>{{/if}}
+      </div>
+      {{/if}}
+      {{#if rewards.text}}<p class="mb-desc mql-reward-note">{{{rewards.text}}}</p>{{/if}}
+      {{#if rewards.canHandOut}}
+      <div class="mql-reward-actions">
+        <button type="button" class="mb-btn is-small" data-mql-action="hand-out"><i class="fa-solid fa-gift" inert></i> {{localize "MQL.View.HandOut"}}</button>
+      </div>
+      {{/if}}
     </div>
-    {{/if}}
   </section>
   {{/if}}
 
   {{#if followUps.length}}
   <section class="mql-follow-ups mql-gm-only">
-    <h4><i class="fa-solid fa-bell" inert></i> {{localize "MQL.View.FollowUps"}}</h4>
-    <ul>
+    {{> sectionHead title=(localize "MQL.View.FollowUps") gmOnly=true}}
+    <ul class="mb-stack">
       {{#each followUps}}
-      <li class="mql-follow-up {{#if done}}mql-done{{/if}} {{#if due}}mql-due{{/if}}">
-        <button type="button" class="mql-icon-button" data-mql-action="toggle-follow-up" data-id="{{id}}"
+      <li class="mql-plate mql-follow-up {{#if done}}mql-done{{/if}} {{#if due}}mql-due{{/if}}">
+        <button type="button" class="mql-icon-button mql-check" data-mql-action="toggle-follow-up" data-id="{{id}}"
                 data-tooltip="{{localize "MQL.View.ToggleDone"}}" aria-label="{{localize "MQL.View.ToggleDone"}}">
           <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
         </button>
         <span class="mql-follow-up-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}</span>
-        <span class="mql-tag">{{tag}}</span>
+        <span class="mb-chip {{#if due}}is-warn{{/if}}">{{tag}}</span>
       </li>
       {{/each}}
     </ul>
   </section>
   {{/if}}
 
-  {{#unless hasContent}}<p class="mql-empty">{{localize "MQL.View.Empty"}}</p>{{/unless}}
+  {{#unless hasContent}}<p class="mb-lead">{{localize "MQL.View.Empty"}}</p>{{/unless}}
 
   {{#if briefLocked}}
   <p class="mql-brief mql-brief-locked"><i class="fa-solid fa-key" inert></i> {{localize "MQL.View.Brief"}}: {{briefLocked}}</p>

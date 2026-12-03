@@ -2,7 +2,7 @@
  * The Quest Log window: tabs, a list of quests, the selected quest on the right.
  * Everyone can open it. Players see what they may see, the GM sees everything.
  */
-import { MODULE_ID, TABS, STATUS_ICONS, MAX_THREADS } from "./constants.mjs";
+import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
 import { tabOf, progress, sortQuests, isUrgent } from "./logic.mjs";
 import { allQuests, canSee } from "./visibility.mjs";
 import { questContext, activateQuestView } from "./quest-view.mjs";
@@ -19,7 +19,7 @@ const APP_ID = "mql-quest-log";
 export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
-    classes: ["mql-quest-log"],
+    classes: ["mql-quest-log", "mql-ui"],
     window: { title: "MQL.Title", icon: "fa-solid fa-list-check", resizable: true },
     position: { width: 860, height: 640 },
     actions: {
@@ -78,10 +78,15 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     const open = groups.active.length;
     return Object.assign(context, {
       isGM,
+      world: game.world.title,
       sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
       due: isGM ? dueCount(session) : 0,
-      threadsHint: isGM && this.#tab === "active" && open > MAX_THREADS ? F("MQL.Log.TooManyThreads", { n: open, max: MAX_THREADS }) : "",
-      tabs: tabs.map(id => ({ id, label: L(`MQL.Tab.${id}`), count: groups[id].length, active: id === this.#tab })),
+      threads: isGM && this.#tab === "active" && open > MAX_THREADS
+        ? { label: F("MQL.Log.Threads", { n: open }), hint: F("MQL.Log.TooManyThreads", { n: open, max: MAX_THREADS }) } : null,
+      tabs: tabs.map(id => ({
+        id, label: L(`MQL.Tab.${id}`), hint: L(`MQL.Log.TabHint.${id}`), icon: TAB_ICONS[id], count: groups[id].length, active: id === this.#tab
+      })),
+      showStamps: this.#tab === "closed",
       quests: list.map(page => {
         const { done, total } = progress(page.system.objectives, isGM);
         const status = page.system.status;
@@ -92,7 +97,9 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           status,
           statusLabel: L(`MQL.Status.${status}`),
           statusIcon: STATUS_ICONS[status],
+          stamp: STATUS_STAMPS[status],
           progress: total ? `${done}/${total}` : "",
+          subLine: [page.system.giver.name, total ? F("MQL.Log.Progress", { done, total }) : ""].filter(Boolean).join(" · "),
           urgent: isUrgent(page),
           selected: page.uuid === this.#selected
         };

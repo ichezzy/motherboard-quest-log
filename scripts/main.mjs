@@ -13,7 +13,6 @@ import { registerClues } from "./clues.mjs";
 import { registerRewards } from "./rewards.mjs";
 import { registerSessionSettings, SESSION_CHANGED } from "./session.mjs";
 import { addFerrondTools } from "./controls.mjs";
-import { registerLookSetting, applyLook } from "./look.mjs";
 import { openFollowUps, refreshFollowUps, onSessionChanged } from "./follow-ups.mjs";
 
 Hooks.once("init", () => {
@@ -27,7 +26,6 @@ Hooks.once("init", () => {
   );
 
   registerJournalSetting();
-  registerLookSetting();
   registerDirectorySetting();
   openQuestLinksInQuestLog();
   registerSecretSettings(SecretConfig);
@@ -53,9 +51,6 @@ Hooks.once("init", () => {
   // For macros: game.modules.get("motherboard-quest-log").api.openQuestLog()
   game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps };
 });
-
-// The look (White Signal or Plain) as early as the settings can be read.
-Hooks.once("setup", () => applyLook());
 
 Hooks.once("ready", () => {
   registerNotifications();

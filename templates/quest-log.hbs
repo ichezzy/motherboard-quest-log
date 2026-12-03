@@ -1,51 +1,64 @@
-<div class="mql-log">
-  <nav class="mql-tabs">
-    {{#each tabs}}
-    <button type="button" class="mql-tab {{#if active}}active{{/if}}" data-action="switchTab" data-tab="{{id}}"
-            aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-      {{label}} <span class="mql-count">{{count}}</span>
-    </button>
-    {{/each}}
-    {{#if isGM}}
-    <span class="mql-gm-tools">
-      <button type="button" class="mql-session-button" data-action="session" data-tooltip="{{localize "MQL.Session.Change"}}">
+<div class="mb-app mql-log">
+  <header class="mb-head">
+    <div>
+      <h2 class="mb-title">{{localize "MQL.Title"}}</h2>
+      <div class="mb-sub">{{world}}</div>
+    </div>
+    <div class="mb-head-side">
+      {{#if isGM}}
+      <button type="button" class="mb-btn is-ghost is-small" data-action="session" data-tooltip="{{localize "MQL.Session.Change"}}">
         <i class="fa-solid fa-calendar-day" inert></i> {{sessionLabel}}
       </button>
-      <button type="button" class="mql-due-button {{#if due}}mql-has-due{{/if}}" data-action="followUps"
+      <button type="button" class="mb-btn is-ghost is-small mql-due-button {{#if due}}mql-has-due{{/if}}" data-action="followUps"
               data-tooltip="{{localize "MQL.FollowUp.Title"}}" aria-label="{{localize "MQL.FollowUp.Title"}}">
-        <i class="fa-solid fa-bell" inert></i>{{#if due}} {{due}}{{/if}}
+        <i class="fa-solid fa-bell" inert></i>{{#if due}}<span class="mql-badge">{{due}}</span>{{/if}}
       </button>
-      <button type="button" class="mql-new" data-action="create">
+      <button type="button" class="mb-btn is-small" data-action="create">
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
+      {{/if}}
+      <span class="mb-brand">MOTHERBOARD</span>
+    </div>
+  </header>
+
+  <nav class="mb-tabs" aria-label="{{localize "MQL.Title"}}">
+    {{#each tabs}}
+    <button type="button" class="mb-tab {{#if active}}is-active{{/if}}" data-action="switchTab" data-tab="{{id}}"
+            data-tooltip="{{hint}}" {{#if active}}aria-current="page"{{/if}}>
+      <i class="{{icon}}" inert></i> {{label}} <span class="mql-count">{{count}}</span>
+    </button>
+    {{/each}}
+    {{#if threads}}
+    <span class="mb-hazard mql-threads" data-tooltip="{{threads.hint}}" aria-label="{{threads.hint}}">
+      <i class="fa-solid fa-triangle-exclamation" inert></i> {{threads.label}}
     </span>
     {{/if}}
   </nav>
 
-  {{#if threadsHint}}<p class="mql-threads-hint"><i class="fa-solid fa-circle-info" inert></i> {{threadsHint}}</p>{{/if}}
-
-  <div class="mql-body">
+  <div class="mb-body">
     <ol class="mql-list-items">
       {{#each quests}}
       <li>
-        <button type="button" class="mql-item {{#if selected}}active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
-          {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-item-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
-          <span class="mql-item-name">{{name}}</span>
-          {{#if urgent}}<span class="mql-urgent" data-tooltip="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
-          {{#if progress}}<span class="mql-item-progress">{{progress}}</span>{{/if}}
-          <span class="mql-status" data-status="{{status}}" data-tooltip="{{statusLabel}}"><i class="{{statusIcon}}" inert></i></span>
+        <button type="button" class="mb-pick mql-edge {{#if selected}}is-active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
+          {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-pick-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
+          <span class="mb-pick-text">
+            <span class="mb-name">{{name}}</span>
+            {{#if subLine}}<span class="mb-sub-line">{{subLine}}</span>{{/if}}
+            {{#if ../showStamps}}<span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>{{/if}}
+          </span>
+          {{#if urgent}}<span class="mb-hazard" data-tooltip="{{localize "MQL.View.Urgent"}}" aria-label="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
         </button>
       </li>
       {{else}}
-      <li class="mql-empty">{{empty}}</li>
+      <li class="mb-lead">{{empty}}</li>
       {{/each}}
     </ol>
 
-    <section class="mql-detail">
+    <section class="mb-main mql-detail">
       {{#if quest}}
       {{> "modules/motherboard-quest-log/templates/quest-view.hbs" quest}}
       {{else}}
-      <p class="mql-empty">{{localize "MQL.Log.Select"}}</p>
+      <p class="mb-lead">{{localize "MQL.Log.Select"}}</p>
       {{/if}}
     </section>
   </div>

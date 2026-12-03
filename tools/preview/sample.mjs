@@ -46,7 +46,7 @@ export function questView(isGM) {
   return {
     uuid: "JournalEntry.q.JournalEntryPage.bake", name: "Die stumme Bake", showTitle: true, headingLevel: 2, isGM,
     status: "active", hidden: false, closed: false, urgent: true,
-    statusLabel: STATUS.active.label, statusIcon: STATUS.active.icon,
+    statusLabel: STATUS.active.label, statusIcon: STATUS.active.icon, stamp: "is-active",
     statuses: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, selected: value === "active" })),
     giver: { name: "Rook", img: PORTRAIT, canOpen: true },
     location: "Rostgrund, Südtor",
@@ -74,26 +74,46 @@ export function questView(isGM) {
 }
 
 const LIST = [
-  { name: "Die stumme Bake", status: "active", urgent: true, progress: "1/2", img: PORTRAIT, selected: true },
-  { name: "Ersatzteile für Kipton", status: "active", progress: "0/2" },
-  { name: "Ein Lied für Nachglut", status: "active", progress: "2/3", img: PORTRAIT },
-  { name: "Das Gewicht des Zahnrads", status: "active" }
+  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Rook · 1/2 objectives", img: PORTRAIT, selected: true },
+  { name: "Ersatzteile für Kipton", status: "active", subLine: "Kipton · 0/2 objectives" },
+  { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
+  { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
 ];
+const STAMPS = { hidden: "mql-stamp-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "mql-stamp-muted" };
 
 /** The Quest Log window (quest-log.hbs). */
 export function questLog(isGM) {
   const tabs = [
-    { id: "active", label: "Active", count: 4, active: true },
-    { id: "closed", label: "Closed", count: 2, active: false },
-    ...(isGM ? [{ id: "hidden", label: "Hidden", count: 1, active: false }] : [])
+    { id: "active", label: "Active", hint: "Quests the group is on.", icon: "fa-solid fa-circle-dot", count: 4, active: true },
+    { id: "closed", label: "Closed", hint: "Completed, failed and abandoned quests.", icon: "fa-solid fa-box-archive", count: 2, active: false },
+    ...(isGM ? [{ id: "hidden", label: "Hidden", hint: "Prepared quests. Players don't see them.", icon: "fa-solid fa-eye-slash", count: 1, active: false }] : [])
   ];
   return {
-    isGM, tabs,
-    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon })),
+    isGM, tabs, world: "White Signal",
+    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
+    showStamps: false,
     empty: "No active quests.",
     quest: questView(isGM),
     sessionLabel: "Session 5", due: isGM ? 1 : 0,
-    threadsHint: ""
+    threads: isGM ? { label: "4 threads", hint: "4 active quests - the Quest Guide suggests two to 3 threads at a time, only one of them urgent." } : null
+  };
+}
+
+/** The Closed tab, to see the stamps. */
+export function questLogClosed(isGM) {
+  const closed = [
+    { name: "Der Funkturm von Halde", status: "completed", subLine: "Rook · 3/3 objectives", img: PORTRAIT },
+    { name: "Ein Schiff namens Hoffnung", status: "failed", subLine: "Kapitänin Ysolde · 1/3 objectives" },
+    { name: "Grims Schulden", status: "abandoned", subLine: "Grim" }
+  ];
+  const log = questLog(isGM);
+  return {
+    ...log, threads: null, showStamps: true,
+    tabs: log.tabs.map(t => ({ ...t, active: t.id === "closed" })),
+    quests: closed.map((q, i) => ({ uuid: `c${i}`, ...q, selected: i === 0, statusLabel: STATUS[q.status].label, stamp: STAMPS[q.status] })),
+    quest: { ...questView(isGM), name: "Der Funkturm von Halde", status: "completed", statusLabel: "Completed", stamp: "is-ok", urgent: false, closed: true,
+      statuses: Object.entries(STATUS).map(([value, st]) => ({ value, label: st.label, selected: value === "completed" })),
+      outcome: "Sie haben den Turm repariert und Rook den Schlüssel gelassen." }
   };
 }
 

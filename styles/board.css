@@ -1,19 +1,11 @@
 /* Motherboard: Quest Log - detective board (clues in the quest view).
-   Plain board by default; ".mql-board-ferrond" on any ancestor (the White Signal look) turns it
-   into a circuit board: screens, solder pads, glowing traces. */
+   The base rules lay out a plain pinboard; inside .mql-ui (always, since Motherboard UI) the
+   second half turns it into a circuit board: screens, solder pads, glowing traces. */
 
 .mql-quest .mql-board {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-}
-.mql-quest .mql-board > h4 {
-  margin: 0;
-  border: none;
-  font-size: var(--font-size-12, 12px);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mql-muted);
+  gap: 0.9rem;
 }
 
 .mql-board-set {
@@ -170,9 +162,9 @@
   }
 }
 
-/* ---------- A: Ferrond - a circuit board in a rusty frame: screens, solder pads, traces ---------- */
+/* ---------- The circuit board in a rusty frame: screens, solder pads, traces ---------- */
 
-.mql-board-ferrond .mql-board-set {
+.mql-ui .mql-board-set {
   --mql-route: trace;
   gap: 2.4rem;
   --ws-trace: #4fc1a6;
@@ -196,13 +188,13 @@
 }
 
 /* Traces: glowing lines, found ones carry a running signal */
-.mql-board-ferrond .mql-board-strings .mql-string {
+.mql-ui .mql-board-strings .mql-string {
   stroke: #2b8a75;
   stroke-width: 2.2;
   stroke-linejoin: round;
   filter: drop-shadow(0 0 3px rgba(79, 193, 166, 0.75));
 }
-.mql-board-ferrond .mql-board-strings .mql-string-shine {
+.mql-ui .mql-board-strings .mql-string-shine {
   display: inline;
   fill: none;
   stroke: #c9fff0;
@@ -212,23 +204,23 @@
   filter: drop-shadow(0 0 4px #4fc1a6);
   animation: mql-signal 2.6s linear infinite;
 }
-.mql-board-ferrond .mql-board-strings .mql-string.mql-string-unfound {
+.mql-ui .mql-board-strings .mql-string.mql-string-unfound {
   stroke: #3b4a47;
   filter: none;
   stroke-dasharray: 2 5;
   opacity: 1;
 }
-.mql-board-ferrond .mql-board-strings .mql-string-shine.mql-string-unfound { display: none; }
+.mql-ui .mql-board-strings .mql-string-shine.mql-string-unfound { display: none; }
 @keyframes mql-signal {
   from { stroke-dashoffset: 0; }
   to { stroke-dashoffset: -73; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mql-board-ferrond .mql-board-strings .mql-string-shine { display: none; }
+  .mql-ui .mql-board-strings .mql-string-shine { display: none; }
 }
 
 /* Clues: small screens with scanlines and corner marks - straight, not pinned */
-.mql-board-ferrond .mql-card {
+.mql-ui .mql-card {
   transform: none;
   border: 1px solid rgba(79, 193, 166, 0.5);
   border-radius: 3px;
@@ -238,7 +230,7 @@
     linear-gradient(180deg, rgba(19, 38, 35, 0.97), rgba(9, 19, 18, 0.97));
   box-shadow: 0 0 0 1px #000, 0 0 12px rgba(79, 193, 166, 0.16), inset 0 0 16px rgba(79, 193, 166, 0.07);
 }
-.mql-board-ferrond .mql-card-clue::before {
+.mql-ui .mql-card-clue::before {
   content: "";
   position: absolute;
   inset: -4px;
@@ -254,22 +246,22 @@
     linear-gradient(var(--c), var(--c)) bottom right / 9px 2px no-repeat,
     linear-gradient(var(--c), var(--c)) bottom right / 2px 9px no-repeat;
 }
-.mql-board-ferrond .mql-card-clue .mql-link {
+.mql-ui .mql-card-clue .mql-link {
   border-color: rgba(79, 193, 166, 0.55);
   color: #8fe3cd;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--mb-font-mono);
   opacity: 1;
 }
-.mql-board-ferrond .mql-card-check { color: #8fe3cd; }
-.mql-board-ferrond .mql-card-clue.mql-unfound {
+.mql-ui .mql-card-check { color: #8fe3cd; }
+.mql-ui .mql-card-clue.mql-unfound {
   border-style: dashed;
   border-color: #3b4a47;
   box-shadow: none;
 }
-.mql-board-ferrond .mql-card-clue.mql-unfound::before { --c: rgba(120, 140, 135, 0.6); }
+.mql-ui .mql-card-clue.mql-unfound::before { --c: rgba(120, 140, 135, 0.6); }
 
 /* Pins: solder pads */
-.mql-board-ferrond .mql-card-clue .mql-pin {
+.mql-ui .mql-card-clue .mql-pin {
   top: -7px;
   width: 13px;
   height: 13px;
@@ -279,7 +271,7 @@
 }
 
 /* The conclusion: a chip with legs */
-.mql-board-ferrond .mql-card-conclusion {
+.mql-ui .mql-card-conclusion {
   transform: none;
   margin-inline: 12px;
   padding: 0.75rem 1.2rem 0.6rem;
@@ -290,12 +282,12 @@
     radial-gradient(ellipse at 50% 120%, rgba(227, 163, 63, 0.12), transparent 60%),
     linear-gradient(180deg, #24292c, #141719);
   box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 18px rgba(227, 163, 63, 0.12);
-  font-family: "Bruno Ace SC", "Bruno Ace", var(--font-sans, sans-serif);
-  font-weight: normal;
-  letter-spacing: 0.03em;
+  font: 700 15px/1.25 var(--mb-font-head);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
 }
-.mql-board-ferrond .mql-card-conclusion::before,
-.mql-board-ferrond .mql-card-conclusion::after {
+.mql-ui .mql-card-conclusion::before,
+.mql-ui .mql-card-conclusion::after {
   content: "";
   position: absolute;
   top: 9px;
@@ -303,9 +295,9 @@
   width: 10px;
   background: repeating-linear-gradient(180deg, #aeb4b8 0 3px, transparent 3px 8px);
 }
-.mql-board-ferrond .mql-card-conclusion::before { left: -11px; }
-.mql-board-ferrond .mql-card-conclusion::after { right: -11px; }
-.mql-board-ferrond .mql-card-conclusion .mql-pin {
+.mql-ui .mql-card-conclusion::before { left: -11px; }
+.mql-ui .mql-card-conclusion::after { right: -11px; }
+.mql-ui .mql-card-conclusion .mql-pin {
   top: 0;
   width: 16px;
   height: 8px;
@@ -314,14 +306,14 @@
   background: #0b0d0e;
   box-shadow: inset 0 -1px 0 #3a4146;
 }
-.mql-board-ferrond .mql-card-conclusion .mql-card-label { color: #8e989d; }
-.mql-board-ferrond .mql-card-conclusion .mql-found-count {
+.mql-ui .mql-card-conclusion .mql-card-label { color: var(--mb-muted); }
+.mql-ui .mql-card-conclusion .mql-found-count {
   border-color: rgba(227, 163, 63, 0.5);
   color: #e3a33f;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-family: var(--mb-font-mono);
 }
-.mql-board-ferrond .mql-card-conclusion .mql-found-count.mql-few {
+.mql-ui .mql-card-conclusion .mql-found-count.mql-few {
   border-color: #e8743a;
   color: #e8743a;
 }
-.mql-board-ferrond .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }
+.mql-ui .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }

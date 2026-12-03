@@ -2,7 +2,7 @@
  * The quest as players and GM read it - on the journal page and in the Quest Log window.
  * Both use the same template, the same context and the same buttons.
  */
-import { MODULE_ID, STATUSES, STATUS_ICONS, BRIEF_FIELDS } from "./constants.mjs";
+import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
   hasRewards, itemLabel, currencyLabel, isDue, escapeHtml
@@ -148,6 +148,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     urgent: isUrgent(page),
     statusLabel: L(`MQL.Status.${status}`),
     statusIcon: STATUS_ICONS[status],
+    stamp: STATUS_STAMPS[status],
     statuses: isGM ? STATUSES.map(value => ({ value, label: L(`MQL.Status.${value}`), selected: value === status })) : [],
     giver: { name: system.giver.name, img: system.giver.img, canOpen: canOpenGiver(system.giver.uuid) },
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
