@@ -1,0 +1,184 @@
+/**
+ * Example data for the look preview: the same shapes the windows' _prepareContext() hands to the
+ * templates. Nothing here talks to Foundry.
+ */
+import { tiltFor } from "../../scripts/board.mjs";
+
+const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`);
+export const PORTRAIT = svg(`<rect width="64" height="64" fill="#3a3f44"/><circle cx="32" cy="25" r="12" fill="#6c737a"/><path d="M10 64c2-15 11-22 22-22s20 7 22 22z" fill="#6c737a"/><path d="M0 0h64v6H0z" fill="#9c4a22" opacity=".6"/>`);
+export const ITEM = svg(`<rect width="64" height="64" rx="8" fill="#26302f"/><rect x="24" y="10" width="16" height="44" rx="6" fill="#4fc3bd"/><rect x="20" y="26" width="24" height="8" fill="#e9e6e0"/>`);
+
+export const STATUS = {
+  hidden: { label: "Hidden", icon: "fa-solid fa-eye-slash" },
+  active: { label: "Active", icon: "fa-solid fa-circle-dot" },
+  completed: { label: "Completed", icon: "fa-solid fa-circle-check" },
+  failed: { label: "Failed", icon: "fa-solid fa-circle-xmark" },
+  abandoned: { label: "Abandoned", icon: "fa-solid fa-ban" }
+};
+
+const link = (icon, name, canOpen = true) => ({ uuid: "JournalEntry.x", icon, name, canOpen });
+
+/** The selected quest, as questContext() builds it. */
+export function questView(isGM) {
+  const clues = [
+    { id: "k1", conclusion: "c1", found: true, html: "Das Logbuch bricht mitten in Grims Schicht ab.", link: link("fa-solid fa-compact-disc", "Logbuch der Bake") },
+    { id: "k2", conclusion: "c1", found: true, html: "Frische Ölspuren am Kabelschacht – Werkstattöl, kein Maschinenöl." },
+    { id: "k3", conclusion: "c1", found: false, html: "Grim trägt neue Stiefel, die er sich nicht leisten kann.", link: link("fa-solid fa-user", "Grim", false) },
+    { id: "k4", conclusion: "c2", found: true, html: "Eine Quittung über 40 Bytes in Grims Spind.", link: link("fa-solid fa-suitcase", "Zerknitterte Quittung") },
+    { id: "k5", conclusion: "c2", found: false, html: "Ein Händler in Nodport bietet eine Anthanen-Spule an." }
+  ].map(c => ({ ...c, tilt: tiltFor(c.id) }));
+  const conclusions = [
+    { id: "c1", html: "Jemand aus der Wartungscrew hat die Bake sabotiert" },
+    { id: "c2", html: "Die Spule wurde nach Nodport verkauft" }
+  ];
+  const clueSets = conclusions.map(c => {
+    const own = clues.filter(k => k.conclusion === c.id);
+    const found = own.filter(k => k.found).length;
+    return { ...c, clues: own, few: own.length < 3, countLabel: `${found} of ${own.length} found`, tilt: tiltFor(c.id) / 2 };
+  });
+  const objectives = [
+    { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
+    { id: "o2", html: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false },
+    { id: "o3", html: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
+    { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false }
+  ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
+
+  return {
+    uuid: "JournalEntry.q.JournalEntryPage.bake", name: "Die stumme Bake", showTitle: true, headingLevel: 2, isGM,
+    status: "active", hidden: false, closed: false, urgent: true,
+    statusLabel: STATUS.active.label, statusIcon: STATUS.active.icon,
+    statuses: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, selected: value === "active" })),
+    giver: { name: "Rook", img: PORTRAIT, canOpen: true },
+    location: "Rostgrund, Südtor",
+    description: "<p>Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.</p>",
+    objectives,
+    progress: { done: 1, total: isGM ? 2 : 2 },
+    clueSets: isGM ? clueSets : [],
+    clues: isGM ? [] : clues.filter(c => c.found),
+    outcome: "",
+    rewards: isGM
+      ? { show: true, handedOut: false, received: [], items: [{ img: ITEM, label: "Health Stim ×2" }], currency: "12 Bytes",
+        text: "Rook schuldet euch einen Gefallen.", canHandOut: true }
+      : { show: false },
+    followUps: isGM ? [
+      { id: "f1", html: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 5 · due", due: true, done: false },
+      { id: "f2", html: "Grims Bruder will Rache", tag: "Session 7", due: false, done: false }
+    ] : [],
+    hasContent: true,
+    brief: isGM ? [
+      { key: "hook", label: "Hook", html: "Rook bittet um Hilfe, weil die Wache abwinkt." },
+      { key: "twist", label: "The twist", html: "Grim hat nicht für sich gestohlen, sondern für seine Schulden." }
+    ] : [],
+    briefLocked: "", briefOpen: false
+  };
+}
+
+const LIST = [
+  { name: "Die stumme Bake", status: "active", urgent: true, progress: "1/2", img: PORTRAIT, selected: true },
+  { name: "Ersatzteile für Kipton", status: "active", progress: "0/2" },
+  { name: "Ein Lied für Nachglut", status: "active", progress: "2/3", img: PORTRAIT },
+  { name: "Das Gewicht des Zahnrads", status: "active" }
+];
+
+/** The Quest Log window (quest-log.hbs). */
+export function questLog(isGM) {
+  const tabs = [
+    { id: "active", label: "Active", count: 4, active: true },
+    { id: "closed", label: "Closed", count: 2, active: false },
+    ...(isGM ? [{ id: "hidden", label: "Hidden", count: 1, active: false }] : [])
+  ];
+  return {
+    isGM, tabs,
+    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon })),
+    empty: "No active quests.",
+    quest: questView(isGM),
+    sessionLabel: "Session 5", due: isGM ? 1 : 0,
+    threadsHint: ""
+  };
+}
+
+/* The edit window: Foundry's form fields as the formField helper gets them. */
+const field = (name, label, type = "text", extra = {}) => ({ name, label, type, ...extra });
+export function questEdit() {
+  return {
+    systemFields: {
+      status: field("system.status", "Status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
+      urgent: field("system.urgent", "Urgent", "checkbox", { hint: "Shown first in the Quest Log, with a fire icon." }),
+      location: field("system.location", "Location"),
+      outcome: field("system.outcome", "Outcome", "textarea", { hint: "What came of it - players see it once the quest is closed." }),
+      giver: { fields: { name: field("system.giver.name", "Name"), img: field("system.giver.img", "Image", "file") } },
+      rewards: { fields: { text: field("system.rewards.text", "Also tell the players", "textarea") } }
+    },
+    source: { system: { status: "active", urgent: true, location: "Rostgrund, Südtor", description: "", outcome: "" } },
+    document: { uuid: "JournalEntry.q.JournalEntryPage.bake" },
+    giver: { name: "Rook", img: PORTRAIT }, hasGiver: true,
+    objectives: [
+      { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false },
+      { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false },
+      { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
+      { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false }
+    ],
+    clueGroups: [
+      { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", clues: [
+        { id: "k1", text: "Das Logbuch bricht mitten in Grims Schicht ab.", uuid: "J.x", name: "Logbuch der Bake", found: true,
+          link: { uuid: "J.x", name: "Logbuch der Bake", icon: "fa-solid fa-compact-disc" } },
+        { id: "k2", text: "Frische Ölspuren am Kabelschacht.", uuid: "", name: "", found: true, link: null },
+        { id: "k3", text: "Grim trägt neue Stiefel.", uuid: "A.g", name: "Grim", found: false, link: { uuid: "A.g", name: "Grim", icon: "fa-solid fa-user" } }
+      ] },
+      { id: "c2", text: "Die Spule wurde nach Nodport verkauft", few: true, countLabel: "1 of 2 found", clues: [
+        { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null },
+        { id: "k5", text: "", uuid: "", name: "", found: false, link: null }
+      ] }
+    ],
+    rewards: {
+      items: [{ id: "r1", uuid: "Item.s", name: "Health Stim", img: ITEM, quantity: 2 }],
+      currency: [
+        { key: "coins", label: "Bits", icon: "", name: "system.rewards.currency.coins", value: 0 },
+        { key: "handfuls", label: "Bytes", icon: "", name: "system.rewards.currency.handfuls", value: 12 },
+        { key: "bags", label: "Chunks", icon: "", name: "system.rewards.currency.bags", value: 0 }
+      ],
+      text: "Rook schuldet euch einen Gefallen.", handedOut: false, received: []
+    },
+    secretOn: false, briefLocked: "",
+    briefFields: [
+      { field: field("system.brief.hook", "Hook", "textarea"), value: "Rook bittet um Hilfe, weil die Wache abwinkt." },
+      { field: field("system.brief.twist", "The twist", "textarea"), value: "Grim hat für seine Schulden gestohlen." }
+    ],
+    followUps: [
+      { id: "f1", text: "Die Karawane kommt durch – Dank oder Vorwurf", session: 5, done: false, due: true },
+      { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }
+    ],
+    sessionHint: "Current session: 5."
+  };
+}
+
+export function followUps() {
+  return {
+    sessionLabel: "Session 5", locked: "",
+    due: [{ uuid: "q0", name: "Die stumme Bake", items: [
+      { id: "f1", html: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 4 · 1 late", overdue: true },
+      { id: "f3", html: "Rook bringt die Ersatzspule", tag: "Session 5" }
+    ] }],
+    upcoming: [{ uuid: "q0", name: "Die stumme Bake", items: [{ id: "f2", html: "Grims Bruder will Rache", tag: "Session 7" }] }],
+    upcomingCount: 1
+  };
+}
+
+export function secret() {
+  return { crypto: true, on: false, ready: false, status: { encrypted: 0, total: 5, open: 5 } };
+}
+
+export function handOut() {
+  const actors = [{ value: "party", label: "Party", selected: true }, { value: "a1", label: "Vanya" }, { value: "a2", label: "Kasimir" }, { value: "a3", label: "Mara" }];
+  return {
+    rows: [
+      { name: "item.r1", img: ITEM, label: "Health Stim ×2", options: actors },
+      { name: "currency.handfuls", label: "12 Bytes", options: [actors[0], { value: "split", label: "Split: 4 Bytes each" }, ...actors.slice(1)] }
+    ],
+    text: "Rook schuldet euch einen Gefallen."
+  };
+}
+
+export function session() {
+  return { hint: "Start session 6? (Last session: 5.) Follow-ups due by then show up in the reminder.", value: 6 };
+}

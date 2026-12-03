@@ -7,6 +7,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 
+const SESSION_TEMPLATE = `modules/${MODULE_ID}/templates/session.hbs`;
 export const SESSION_CHANGED = `${MODULE_ID}.sessionChanged`;
 
 const L = key => game.i18n.localize(key);
@@ -42,11 +43,7 @@ async function askNumber({ title, hint, value, ok, icon }) {
     window: { title, icon: "fa-solid fa-calendar-day" },
     position: { width: 380 },
     classes: ["mql-session-dialog"],
-    content: `<p>${hint}</p>
-      <div class="form-group">
-        <label>${L("MQL.Session.Number")}</label>
-        <div class="form-fields"><input type="number" name="session" value="${value}" min="1" step="1" autofocus></div>
-      </div>`,
+    content: await foundry.applications.handlebars.renderTemplate(SESSION_TEMPLATE, { hint, value }),
     buttons: [
       { action: "ok", label: ok, icon, default: true, callback: (event, button) => button.form.elements.session.valueAsNumber },
       { action: "cancel", label: L("Cancel"), icon: "fa-solid fa-xmark" }

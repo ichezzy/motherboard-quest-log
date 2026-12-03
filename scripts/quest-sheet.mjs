@@ -13,6 +13,7 @@ import { currencies, resetHandOut } from "./rewards.mjs";
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
 export const EDIT_TEMPLATE = `modules/${MODULE_ID}/templates/quest-edit.hbs`;
+const PASTE_TEMPLATE = `modules/${MODULE_ID}/templates/paste.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -404,8 +405,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         window: { title: L("MQL.Paste.Title"), icon: "fa-solid fa-paste" },
         position: { width: 620 },
         classes: ["mql-paste-dialog"],
-        content: `<p class="hint">${L("MQL.Paste.Hint")}</p>
-          <textarea name="profile" class="mql-paste-text" rows="16" autofocus></textarea>`,
+        content: await foundry.applications.handlebars.renderTemplate(PASTE_TEMPLATE, {}),
         ok: { label: L("MQL.Paste.Apply"), icon: "fa-solid fa-paste" },
         rejectClose: false
       });

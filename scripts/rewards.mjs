@@ -6,13 +6,14 @@
  * that is all players ever see of the rewards. A chat message tells the table.
  * Opens by itself when the GM sets a quest with rewards to "completed".
  */
-import { PAGE_TYPE, CURRENCY_KEYS } from "./constants.mjs";
+import { MODULE_ID, PAGE_TYPE, CURRENCY_KEYS } from "./constants.mjs";
 import { hasRewards, rewardPlan, itemLabel, currencyLabel, splitAmount, canSplit, planLines, escapeHtml } from "./logic.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
-const DEFAULT_LABELS = { coins: "Coins", handfuls: "Handfuls", bags: "Bags", chests: "Chests" };
+const HAND_OUT_TEMPLATE = `modules/${MODULE_ID}/templates/hand-out.hbs`;
+const DEFAULT_LABELS ={ coins: "Coins", handfuls: "Handfuls", bags: "Bags", chests: "Chests" };
 
 /**
  * The currency slots switched on in Daggerheart's Homebrew setting, with their names.
@@ -61,43 +62,37 @@ async function giveItem(actor, source, quantity) {
   return actor.createEmbeddedDocuments("Item", Array.from({ length: quantity }, () => foundry.utils.deepClone(data)));
 }
 
-/** The dialog's form: one picker per item and per currency. */
-function dialogContent(rewards, money, { party, characters }) {
-  const option = (value, label, selected) =>
-    `<option value="${escapeHtml(value)}" ${selected ? "selected" : ""}>${escapeHtml(label)}</option>`;
-  const actorOptions = fallback => [party, ...characters].filter(Boolean)
-    .map(actor => option(actor.id, actor.name, actor.id === fallback)).join("");
+/** The dialog's form (templates/hand-out.hbs): one picker per item and per currency. */
+function dialogData(rewards, money, { party, characters }) {
+  const option = (value, label, selected = false) => ({ value, label, selected });
   const first = party?.id ?? characters[0]?.id;
+  const actorOptions = [party, ...characters].filter(Boolean).map(actor => option(actor.id, actor.name, actor.id === first));
 
   const rows = [];
   for (const item of rewards.items) {
-    rows.push(`<div class="form-group">
-      <label><img class="mql-reward-img" src="${escapeHtml(item.img || "icons/svg/item-bag.svg")}" alt=""> ${escapeHtml(itemLabel(item))}</label>
-      <select name="item.${item.id}">${actorOptions(first)}</select>
-    </div>`);
+    rows.push({ name: `item.${item.id}`, img: item.img || "icons/svg/item-bag.svg", label: itemLabel(item), options: actorOptions });
   }
   for (const c of money) {
     const amount = rewards.currency[c.key];
     if (!(amount > 0)) continue;
-    rows.push(`<div class="form-group">
-      <label>${c.icon ? `<i class="${escapeHtml(c.icon)}" inert></i> ` : ""}${amount} ${escapeHtml(c.label)}</label>
-      <select name="currency.${c.key}">${party ? option(party.id, party.name, true) : ""}${splitOption(amount, c.label, party, characters)}${characters.map(a => option(a.id, a.name, false)).join("")}</select>
-    </div>`);
+    const options = [];
+    if (party) options.push(option(party.id, party.name, true));
+    const split = splitOption(amount, c.label, party, characters);
+    if (split) options.push(split);
+    for (const actor of characters) options.push(option(actor.id, actor.name));
+    rows.push({ name: `currency.${c.key}`, icon: c.icon, label: `${amount} ${c.label}`, options });
   }
-  const text = rewards.text?.trim()
-    ? `<p class="mql-hand-out-text"><strong>${L("MQL.HandOut.AlsoTell")}</strong> ${escapeHtml(rewards.text)}</p>` : "";
-  const summary = `<div class="mql-hand-out-summary"><strong>${L("MQL.HandOut.Summary")}</strong><ul></ul></div>`;
-  return `<p class="hint">${L("MQL.HandOut.Hint")}</p>${rows.join("")}${text}${summary}`;
+  return { rows, text: rewards.text?.trim() ?? "" };
 }
 
 /** "Split: 2 Bits each, 1 to Party" - only offered if every character gets at least one. */
 function splitOption(amount, label, party, characters) {
-  if (!canSplit(amount, characters.length)) return "";
+  if (!canSplit(amount, characters.length)) return null;
   const { each, rest } = splitAmount(amount, characters.length);
   const text = rest
     ? F("MQL.HandOut.SplitRest", { each, label, rest, name: (party ?? characters[0]).name })
     : F("MQL.HandOut.SplitEven", { each, label });
-  return `<option value="split" ${party ? "" : "selected"}>${escapeHtml(text)}</option>`;
+  return { value: "split", label: text, selected: !party };
 }
 
 /** Who gets what, as the dialog's pickers stand right now. */
@@ -147,7 +142,7 @@ export async function handOutRewards(page) {
       window: { title: F("MQL.HandOut.Title", { quest: page.name }), icon: "fa-solid fa-gift" },
       position: { width: 460 },
       classes: ["mql-hand-out"],
-      content: dialogContent(rewards, money, who),
+      content: await foundry.applications.handlebars.renderTemplate(HAND_OUT_TEMPLATE, dialogData(rewards, money, who)),
       ok: { label: L("MQL.HandOut.Give"), icon: "fa-solid fa-gift" },
       render: (event, dialog) => {
         const form = dialog.element.querySelector("form");

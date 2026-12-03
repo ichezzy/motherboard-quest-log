@@ -1,0 +1,9 @@
+<p class="hint">{{localize "MQL.HandOut.Hint"}}</p>
+{{#each rows}}
+<div class="form-group">
+  <label>{{#if img}}<img class="mql-reward-img" src="{{img}}" alt="">{{/if}}{{#if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}</label>
+  <select name="{{name}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+</div>
+{{/each}}
+{{#if text}}<p class="mql-hand-out-text"><strong>{{localize "MQL.HandOut.AlsoTell"}}</strong> {{text}}</p>{{/if}}
+<div class="mql-hand-out-summary"><strong>{{localize "MQL.HandOut.Summary"}}</strong><ul></ul></div>
