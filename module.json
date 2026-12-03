@@ -17,6 +17,7 @@
     "scripts/main.mjs"
   ],
   "styles": [
+    "styles/motherboard-ui.css",
     "styles/quest-log.css",
     "styles/board.css",
     "styles/skin-white-signal.css"
