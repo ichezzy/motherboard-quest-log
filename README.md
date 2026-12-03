@@ -31,7 +31,11 @@ For quick tests without a release:
 
 ## Previewing the look
 
-`tools/preview/index.html` shows the Quest Log with example data - White Signal or Plain, GM or player, wide or narrow - without Foundry, using the real styles and `scripts/board.mjs`. Once, copy Foundry's fonts (`bruno-ace.woff2`, `bruno-ace-sc.woff2`, `signika-regular.woff2`, `signika-bold.woff2` from Foundry's `public/fonts`) into `tools/preview/fonts/` (not in git). Then run `node tools/preview/serve.mjs` in the repo folder and open http://localhost:5178/tools/preview/.
+`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window, follow-ups, hand-out, paste, session, secret mode and the delete confirm, as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the board. Once, copy these files from a Foundry install (not in git):
+- into `tools/preview/foundry/`: `public/css/foundry2.css` and `node_modules/handlebars/dist/handlebars.min.js` from Foundry's app folder
+- into `tools/preview/fonts/`: `signika-regular.woff2`, `signika-bold.woff2`, `bruno-ace.woff2`, `bruno-ace-sc.woff2` from Foundry's `public/fonts`, and the Daggerheart system's `assets/fonts/Montserrat-VariableFont_wght.ttf` as `montserrat.ttf`
+
+Then run `node tools/preview/serve.mjs` in the repo folder and open http://localhost:5178/tools/preview/. Checkboxes are native in the preview (Foundry draws them with Font Awesome Pro).
 
 ## Using it
 
@@ -72,7 +76,7 @@ For quick tests without a release:
 
 **Announcements:** Everyone who can see the quest gets a short notice when the GM reveals a quest, reveals an objective, ticks a revealed objective done, a clue is found, the quest becomes urgent, or it closes (completed / failed / abandoned). Editing text stays silent, and so does everything while a quest is hidden.
 
-**Look:** *Settings → Motherboard: Quest Log → Look* (for the whole world). **White Signal** (default): dark metal, rust and amber, status as a stamp, urgent with hazard stripes, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. **Plain**: Foundry's own style, the board with simple cards and strings.
+**Look:** *Motherboard UI*, the shared look of the Motherboard modules - dark panels, left-aligned tabs and lists, the Quest Log's accent is amber. Its own parts: status as a stamp, urgent with hazard stripes, plates with a status edge, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. Explanations sit behind the **?** buttons. (The *Look* setting of 0.5 is gone; a stored value does nothing.)
 
 ## Secret mode
 
@@ -108,7 +112,10 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
 | `scripts/directory.mjs` | Button in the Journal sidebar, quest journals out of the list, quest links → Quest Log |
 | `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
-| `scripts/look.mjs` | Setting "Look": White Signal or Plain |
 | `scripts/logic.mjs` | Pure helpers (tested) |
-| `styles/quest-log.css`, `styles/board.css`, `styles/skin-white-signal.css` | Base styles, the clue board, the White Signal look |
-| `tools/preview/` | Look preview without Foundry |
+| `templates/` | Quest Log, quest view, edit window, follow-ups, secret mode, and the hand-out, paste and session dialogs |
+| `styles/motherboard-ui.css` | The Motherboard UI kit, scoped to `.mql-ui` with the amber accent - generated, don't edit |
+| `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes) |
+| `styles/board.css` | The clue board (circuit board) |
+| `tools/kit.mjs` | Builds `styles/motherboard-ui.css` from the kit: `node tools/kit.mjs <bundle.css> <tokens.json>` |
+| `tools/preview/` | Preview of all windows without Foundry |
