@@ -30,7 +30,7 @@ export function sessionTag(followUp, session) {
 export class FollowUps extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
-    classes: ["mql-follow-ups-window"],
+    classes: ["mql-follow-ups-window", "mql-ui", "mb-gm"],
     window: { title: "MQL.FollowUp.Title", icon: "fa-solid fa-bell", resizable: true },
     position: { width: 520, height: 560 },
     actions: {
@@ -42,7 +42,7 @@ export class FollowUps extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/follow-ups.hbs`, scrollable: [""] }
+    body: { template: `modules/${MODULE_ID}/templates/follow-ups.hbs`, scrollable: [".mb-gm-main"] }
   };
 
   /** @inheritDoc */

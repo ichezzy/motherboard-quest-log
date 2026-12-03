@@ -11,7 +11,7 @@ const L = key => game.i18n.localize(key);
 export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: "mql-secret",
-    classes: ["mql-secret"],
+    classes: ["mql-secret", "mql-ui", "mb-gm"],
     window: { title: "MQL.Secret.Name", icon: "fa-solid fa-key", resizable: true },
     position: { width: 520, height: "auto" }
   };
@@ -58,8 +58,9 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     action("forget", () => forget());
     action("turn-off", async () => {
       const yes = await DialogV2.confirm({
-        window: { title: L("MQL.Secret.TurnOffTitle") },
-        content: `<p>${L("MQL.Secret.TurnOffQuestion")}</p>`
+        window: { title: L("MQL.Secret.TurnOffTitle"), icon: "fa-solid fa-lock-open" },
+        classes: ["mql-ui", "mb-gm"],
+        content: `<div class="mb-gm-main"><p class="mb-desc">${L("MQL.Secret.TurnOffQuestion")}</p></div>`
       });
       if (yes) await turnOff();
     });

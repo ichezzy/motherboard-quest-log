@@ -56,6 +56,17 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     content: { template: VIEW_TEMPLATE }
   };
 
+  /**
+   * Motherboard UI for the edit window only: in view mode the page sits inside the journal,
+   * and the quest view brings its own .mql-ui.
+   * @inheritDoc
+   */
+  _initializeApplicationOptions(options) {
+    options = super._initializeApplicationOptions(options);
+    if (options.mode !== "view") options.classes.push("mql-ui", "mb-gm");
+    return options;
+  }
+
   /** The edit window says "Quest: …" - nothing about the journal it is stored in. */
   get title() {
     return this.isView ? super.title : game.i18n.format("MQL.Edit.WindowTitle", { name: this.document.name });
@@ -121,7 +132,9 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const session = currentSession();
     const followUps = this.#secretsOpen ? secrets.followUps : source.followUps;
     context.followUps = followUps.map(f => ({ ...f, text: this.#secretsOpen ? f.text : "", due: isDue(f, session) }));
-    context.sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
+    context.sessionChip = session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet");
+    const sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
+    context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
     return context;
   }
 
@@ -404,7 +417,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       data = await foundry.applications.api.DialogV2.input({
         window: { title: L("MQL.Paste.Title"), icon: "fa-solid fa-paste" },
         position: { width: 620 },
-        classes: ["mql-paste-dialog"],
+        classes: ["mql-paste-dialog", "mql-ui", "mb-gm"],
         content: await foundry.applications.handlebars.renderTemplate(PASTE_TEMPLATE, {}),
         ok: { label: L("MQL.Paste.Apply"), icon: "fa-solid fa-paste" },
         rejectClose: false

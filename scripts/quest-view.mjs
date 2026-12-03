@@ -181,7 +181,8 @@ async function deleteQuest(page) {
   if (!game.user.isGM) return;
   const ok = await foundry.applications.api.DialogV2.confirm({
     window: { title: L("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash" },
-    content: `<p>${F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) })}</p>`,
+    classes: ["mql-ui", "mb-gm"],
+    content: `<div class="mb-gm-main"><p class="mb-desc">${F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) })}</p></div>`,
     rejectClose: false
   });
   if (ok) await page.delete();

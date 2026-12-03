@@ -42,11 +42,11 @@ async function askNumber({ title, hint, value, ok, icon }) {
   const result = await DialogV2.wait({
     window: { title, icon: "fa-solid fa-calendar-day" },
     position: { width: 380 },
-    classes: ["mql-session-dialog"],
+    classes: ["mql-session-dialog", "mql-ui", "mb-gm"],
     content: await foundry.applications.handlebars.renderTemplate(SESSION_TEMPLATE, { hint, value }),
     buttons: [
       { action: "ok", label: ok, icon, default: true, callback: (event, button) => button.form.elements.session.valueAsNumber },
-      { action: "cancel", label: L("Cancel"), icon: "fa-solid fa-xmark" }
+      { action: "cancel", label: L("Cancel"), icon: "fa-solid fa-xmark", type: "button" }
     ],
     rejectClose: false
   });

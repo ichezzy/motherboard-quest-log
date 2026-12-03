@@ -19,8 +19,8 @@ const localize = key => key.split(".").reduce((o, k) => o?.[k], lang) ?? FOUNDRY
 
 Handlebars.registerHelper("localize", key => localize(key));
 Handlebars.registerHelper("checked", v => (v ? "checked" : ""));
-Handlebars.registerHelper("formField", (field, options) => {
-  const { value = "", elementType, stacked, classes = "" } = options.hash;
+/** One input as DataField#toInput builds it. */
+function inputFor(field, { value = "", elementType } = {}) {
   const type = elementType ?? field.type;
   let input;
   if (type === "select") {
@@ -36,9 +36,14 @@ Handlebars.registerHelper("formField", (field, options) => {
   } else {
     input = `<input type="text" name="${field.name}" value="${esc(value)}">`;
   }
+  return input;
+}
+Handlebars.registerHelper("formInput", (field, options) => new Handlebars.SafeString(inputFor(field, options.hash)));
+Handlebars.registerHelper("formField", (field, options) => {
+  const { stacked, classes = "" } = options.hash;
   const cls = ["form-group", stacked ? "stacked" : "", classes].filter(Boolean).join(" ");
   const hint = field.hint ? `<p class="hint">${esc(field.hint)}</p>` : "";
-  return new Handlebars.SafeString(`<div class="${cls}"><label>${esc(field.label)}</label><div class="form-fields">${input}</div>${hint}</div>`);
+  return new Handlebars.SafeString(`<div class="${cls}"><label>${esc(field.label)}</label><div class="form-fields">${inputFor(field, options.hash)}</div>${hint}</div>`);
 });
 
 const templates = {};
@@ -82,7 +87,8 @@ function app({ tag = "div", classes, title, icon, width, height, content }) {
 }
 
 function dialog({ classes, title, icon, width, content, buttons }) {
-  const footer = buttons.map((b, i) => `<button type="${b.type ?? "submit"}" data-action="${b.action}" class="" ${i === 0 ? "autofocus" : ""}>`
+  const main = buttons.findIndex(b => b.default);
+  const footer = buttons.map((b, i) => `<button type="${b.type ?? "submit"}" data-action="${b.action}" class="" ${i === (main < 0 ? 0 : main) ? "autofocus" : ""}>`
     + `${b.icon ? `<i class="${b.icon}"></i>` : ""}<span>${esc(b.label)}</span></button>`).join("");
   return `<dialog open class="application dialog ${classes.join(" ")}" style="width: ${width}px;">${header(title, icon)}
     <div class="window-content"><form class="dialog-form standard-form" autocomplete="off">
@@ -105,10 +111,19 @@ const WINDOWS = {
     content: part(templates["quest-log"](sample.questLogClosed(gm)), "log")
   }),
   edit: () => app({
-    tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet"],
+    tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet", "mql-ui", "mb-gm"],
     title: "Quest: Die stumme Bake", icon: "fa-solid fa-list-check", width: 720, height: 820,
     content: `<header class="journal-header" data-application-part="header">
-        <input type="text" name="name" class="title" value="Die stumme Bake" placeholder="Page Title">
+        <input type="text" name="name" class="title" value="Die stumme Bake" placeholder="Page Title" aria-label="Page Title">
+        <div class="page-metadata flexrow">
+          <div class="heading-level flexrow">
+            <label class="flex0 fa-solid fa-list-tree" data-tooltip aria-label="Heading Level"></label>
+            <select name="title.level"><option value="1" selected>Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option></select>
+          </div>
+          <div class="show-title noflex">
+            <label class="checkbox">Display Title <input type="checkbox" name="title.show" checked></label>
+          </div>
+        </div>
       </header>`
       + part(templates["quest-edit"](sample.questEdit()), "content", ["standard-form", "scrollable"])
       + `<footer class="form-footer journal-footer flexrow" data-application-part="footer">
@@ -116,33 +131,34 @@ const WINDOWS = {
       </footer>`
   }),
   followUps: () => app({
-    classes: ["mql-follow-ups-window"], title: localize("MQL.FollowUp.Title"), icon: "fa-solid fa-bell", width: 520, height: 560,
+    classes: ["mql-follow-ups-window", "mql-ui", "mb-gm"], title: localize("MQL.FollowUp.Title"), icon: "fa-solid fa-bell", width: 520, height: 560,
     content: part(templates["follow-ups"](sample.followUps()), "body")
   }),
   secret: () => app({
-    classes: ["mql-secret"], title: localize("MQL.Secret.Name"), icon: "fa-solid fa-key", width: 520,
+    classes: ["mql-secret", "mql-ui", "mb-gm"], title: localize("MQL.Secret.Name"), icon: "fa-solid fa-key", width: 520,
     content: part(templates.secret(sample.secret()), "content")
   }),
   handOut: () => dialog({
-    classes: ["mql-hand-out"], title: "Hand out rewards: Die stumme Bake", icon: "fa-solid fa-gift", width: 460,
+    classes: ["mql-hand-out", "mql-ui", "mb-gm"], title: "Hand out rewards: Die stumme Bake", icon: "fa-solid fa-gift", width: 460,
     content: templates["hand-out"](sample.handOut()),
     buttons: [{ action: "ok", label: localize("MQL.HandOut.Give"), icon: "fa-solid fa-gift" }]
   }),
   paste: () => dialog({
-    classes: ["mql-paste-dialog"], title: localize("MQL.Paste.Title"), icon: "fa-solid fa-paste", width: 620,
+    classes: ["mql-paste-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Paste.Title"), icon: "fa-solid fa-paste", width: 620,
     content: templates.paste({}),
     buttons: [{ action: "ok", label: localize("MQL.Paste.Apply"), icon: "fa-solid fa-paste" }]
   }),
   session: () => dialog({
-    classes: ["mql-session-dialog"], title: localize("MQL.Session.StartTitle"), icon: "fa-solid fa-calendar-day", width: 380,
+    classes: ["mql-session-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Session.StartTitle"), icon: "fa-solid fa-calendar-day", width: 380,
     content: templates.session(sample.session()),
-    buttons: [{ action: "ok", label: localize("MQL.Session.Start"), icon: "fa-solid fa-play" },
-      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark" }]
+    buttons: [{ action: "ok", label: localize("MQL.Session.Start"), icon: "fa-solid fa-play", default: true },
+      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", type: "button" }]
   }),
   delete: () => dialog({
-    classes: [], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
-    content: `<p>${esc(localize("MQL.View.DeleteConfirm").replace("{name}", "Die stumme Bake"))}</p>`,
-    buttons: [{ action: "yes", label: "Yes", icon: "fa-solid fa-check" }, { action: "no", label: "No", icon: "fa-solid fa-xmark" }]
+    classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
+    content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake"))}</p></div>`,
+    buttons: [{ action: "yes", label: "Yes", icon: "fa-solid fa-check" },
+      { action: "no", label: "No", icon: "fa-solid fa-xmark", type: "button", default: true }]
   })
 };
 

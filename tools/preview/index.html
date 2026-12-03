@@ -17,6 +17,12 @@
   @font-face { font-family: "Bruno Ace SC"; src: url("fonts/bruno-ace-sc.woff2") format("woff2"); }
   @font-face { font-family: "Montserrat"; src: url("fonts/montserrat.ttf") format("truetype"); font-weight: 100 900; }
 
+  /* Foundry draws checkboxes with Font Awesome 7 Pro, which the preview doesn't have:
+     native checkboxes stand in for them. */
+  body.pv input[type="checkbox"] { appearance: auto; width: 16px; height: 16px; }
+  body.pv input[type="checkbox"]::before,
+  body.pv input[type="checkbox"]::after { content: none; }
+
   /* The page around the windows (not part of what Foundry shows) */
   body.pv {
     display: block;

@@ -117,17 +117,22 @@ export function questLogClosed(isGM) {
   };
 }
 
-/* The edit window: Foundry's form fields as the formField helper gets them. */
-const field = (name, label, type = "text", extra = {}) => ({ name, label, type, ...extra });
+/* The edit window: Foundry's form fields, labels and hints from en.json like Foundry localizes them. */
+const lang = await fetch("../../lang/en.json").then(r => r.json());
+const field = (name, type = "text", extra = {}) => {
+  const { label, hint } = name.replace(/^system./, "").split(".").reduce((o, k) => o?.[k], lang.MQL.Quest.FIELDS) ?? {};
+  return { name, label, hint, type, ...extra };
+};
 export function questEdit() {
   return {
     systemFields: {
-      status: field("system.status", "Status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
-      urgent: field("system.urgent", "Urgent", "checkbox", { hint: "Shown first in the Quest Log, with a fire icon." }),
-      location: field("system.location", "Location"),
-      outcome: field("system.outcome", "Outcome", "textarea", { hint: "What came of it - players see it once the quest is closed." }),
-      giver: { fields: { name: field("system.giver.name", "Name"), img: field("system.giver.img", "Image", "file") } },
-      rewards: { fields: { text: field("system.rewards.text", "Also tell the players", "textarea") } }
+      status: field("system.status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
+      urgent: field("system.urgent", "checkbox"),
+      location: field("system.location"),
+      description: field("system.description"),
+      outcome: field("system.outcome", "textarea"),
+      giver: { fields: { name: field("system.giver.name"), img: field("system.giver.img", "file") } },
+      rewards: { fields: { text: field("system.rewards.text", "textarea") } }
     },
     source: { system: { status: "active", urgent: true, location: "Rostgrund, Südtor", description: "", outcome: "" } },
     document: { uuid: "JournalEntry.q.JournalEntryPage.bake" },
@@ -161,14 +166,15 @@ export function questEdit() {
     },
     secretOn: false, briefLocked: "",
     briefFields: [
-      { field: field("system.brief.hook", "Hook", "textarea"), value: "Rook bittet um Hilfe, weil die Wache abwinkt." },
-      { field: field("system.brief.twist", "The twist", "textarea"), value: "Grim hat für seine Schulden gestohlen." }
+      { field: field("system.brief.hook", "textarea"), value: "Rook bittet um Hilfe, weil die Wache abwinkt." },
+      { field: field("system.brief.twist", "textarea"), value: "Grim hat für seine Schulden gestohlen." }
     ],
     followUps: [
       { id: "f1", text: "Die Karawane kommt durch – Dank oder Vorwurf", session: 5, done: false, due: true },
       { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }
     ],
-    sessionHint: "Current session: 5."
+    sessionChip: "Session 5",
+    followUpsHelp: `${lang.MQL.Edit.FollowUpsHint} ${lang.MQL.Edit.SessionNow.replace("{n}", 5)}`
   };
 }
 

@@ -1,9 +1,16 @@
-<p class="hint">{{localize "MQL.HandOut.Hint"}}</p>
-{{#each rows}}
-<div class="form-group">
-  <label>{{#if img}}<img class="mql-reward-img" src="{{img}}" alt="">{{/if}}{{#if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}</label>
-  <select name="{{name}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+<div class="mb-gm-main mql-hand-out-body">
+  <div class="mb-section-head">
+    <span class="mb-pill">{{localize "MQL.Edit.Rewards"}}</span>
+    <span class="mb-help" data-tooltip="{{localize "MQL.HandOut.Hint"}}" aria-label="{{localize "MQL.HandOut.Hint"}}">?</span>
+  </div>
+  {{#each rows}}
+  <div class="form-group">
+    <label>{{#if img}}<img class="mql-reward-img" src="{{img}}" alt="">{{/if}}{{#if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}</label>
+    <div class="form-fields">
+      <select name="{{name}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+  </div>
+  {{/each}}
+  {{#if text}}<p class="mb-desc mql-hand-out-text"><span class="mb-caps">{{localize "MQL.HandOut.AlsoTell"}}</span> {{text}}</p>{{/if}}
+  <div class="mb-card is-column mql-hand-out-summary"><span class="mb-caps">{{localize "MQL.HandOut.Summary"}}</span><ul></ul></div>
 </div>
-{{/each}}
-{{#if text}}<p class="mql-hand-out-text"><strong>{{localize "MQL.HandOut.AlsoTell"}}</strong> {{text}}</p>{{/if}}
-<div class="mql-hand-out-summary"><strong>{{localize "MQL.HandOut.Summary"}}</strong><ul></ul></div>
