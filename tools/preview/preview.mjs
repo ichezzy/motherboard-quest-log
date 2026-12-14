@@ -49,7 +49,7 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
@@ -165,6 +165,13 @@ const WINDOWS = {
     content: (context => part(templates["group-board-head"](context), "head") + part(templates["group-board"](context), "board")
       + part(templates["group-board-drawer"](context), "drawer"))(sample.groupBoard(gm))
   }),
+  // Not a window: the tracker sits in Foundry's right column, next to a stand-in for the sidebar.
+  tracker: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
+    + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker(sample.tracker()), "tracker")}</aside>`
+    + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
+  trackerEmpty: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
+    + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker({ quests: [] }), "tracker")}</aside>`
+    + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
   delete: () => dialog({
     classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
     content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake"))}</p></div>`,

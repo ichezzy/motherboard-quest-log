@@ -75,7 +75,7 @@ export function questView(isGM) {
 
 const LIST = [
   { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Rook · 1/2 objectives", img: PORTRAIT, selected: true },
-  { name: "Ersatzteile für Kipton", status: "active", subLine: "Kipton · 0/2 objectives" },
+  { name: "Ersatzteile für Kipton", status: "active", subLine: "Optional · Kipton · 0/2 objectives" },
   { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
   { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
 ];
@@ -96,6 +96,26 @@ export function questLog(isGM) {
     quest: questView(isGM),
     sessionLabel: "Session 5", due: isGM ? 1 : 0,
     threads: isGM ? { label: "4 threads", hint: "4 active quests - the Quest Guide suggests two to 3 threads at a time, only one of them urgent." } : null
+  };
+}
+
+/** The quest tracker (tracker.hbs), as trackerQuests() builds it - the same for GM and players. */
+export function tracker() {
+  return {
+    quests: [
+      { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, progress: { done: 1, total: 2 }, open: [
+        { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
+        { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
+      ] },
+      { uuid: "q2", name: "Ein Lied für Nachglut", urgent: false, optional: false, progress: { done: 2, total: 3 }, open: [
+        { id: "o1", text: "Mara Venn den letzten Vers bringen", optional: false }
+      ] },
+      { uuid: "q3", name: "Das Gewicht des Zahnrads", urgent: false, optional: false, progress: { done: 0, total: 0 }, open: [] },
+      { uuid: "q1", name: "Ersatzteile für Kipton", urgent: false, optional: true, progress: { done: 0, total: 2 }, open: [
+        { id: "o1", text: "Drei Ventile aus dem Schrottfeld holen", optional: false },
+        { id: "o2", text: "Mit Kipton über den Preis reden", optional: false }
+      ] }
+    ]
   };
 }
 
@@ -128,6 +148,7 @@ export function questEdit() {
     systemFields: {
       status: field("system.status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
       urgent: field("system.urgent", "checkbox"),
+      optional: field("system.optional", "checkbox"),
       location: field("system.location"),
       description: field("system.description"),
       outcome: field("system.outcome", "textarea"),

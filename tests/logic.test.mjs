@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent,
+  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -53,6 +53,44 @@ test("the urgent quest comes first, but not once it is closed", () => {
   assert.deepEqual(sortQuests(list).map(q => q.name), ["Z", "A", "B"]);
   assert.equal(isUrgent({ system: { status: "active", urgent: true } }), true);
   assert.equal(isUrgent({ system: { status: "failed", urgent: true } }), false);
+});
+
+test("optional quests come after the others; an urgent one still comes first", () => {
+  const list = [
+    { name: "A", status: "active", optional: true },
+    { name: "B", status: "active" },
+    { name: "C", status: "active", optional: true, urgent: true },
+    { name: "D", status: "active" }
+  ];
+  assert.deepEqual(sortQuests(list).map(q => q.name), ["C", "B", "D", "A"]);
+  assert.equal(isOptional({ system: { optional: true } }), true);
+  assert.equal(isOptional({ name: "X" }), false);
+});
+
+test("tracker: active quests as players see them, open revealed objectives as plain text", () => {
+  const quests = [
+    { uuid: "a", name: "Ersatzteile", status: "active", optional: true, objectives: [o("1", { revealed: true })] },
+    { uuid: "b", name: "Die stumme Bake", status: "active", objectives: [
+      o("1", { revealed: true, done: true }),
+      o("2", { revealed: true, text: "Talk to @UUID[Actor.x]{Rook}" }),
+      o("3", { revealed: true, optional: true }),
+      o("4", { revealed: false })
+    ] },
+    { uuid: "c", name: "Zahnrad", status: "active", urgent: true, objectives: [] },
+    { uuid: "d", name: "Alt", status: "completed", objectives: [] },
+    { uuid: "e", name: "Prepared", status: "hidden", objectives: [] }
+  ];
+  const list = trackerQuests(quests);
+  assert.deepEqual(list.map(q => q.uuid), ["c", "b", "a"]);
+  const bake = list[1];
+  assert.deepEqual(bake.progress, { done: 1, total: 2 });
+  assert.deepEqual(bake.open, [
+    { id: "2", text: "Talk to Rook", optional: false },
+    { id: "3", text: "Objective 3", optional: true }
+  ]);
+  assert.equal(list[0].urgent, true);
+  assert.equal(list[2].optional, true);
+  assert.deepEqual(trackerQuests(), []);
 });
 
 test("events: a visible quest becomes urgent", () => {

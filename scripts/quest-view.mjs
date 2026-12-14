@@ -146,6 +146,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     hidden: status === "hidden",
     closed: isClosed(status),
     urgent: isUrgent(page),
+    optional: Boolean(system.optional),
     statusLabel: L(`MQL.Status.${status}`),
     statusIcon: STATUS_ICONS[status],
     stamp: STATUS_STAMPS[status],

@@ -53,11 +53,37 @@ export function isUrgent(quest) {
   return Boolean(urgent) && !isClosed(status);
 }
 
-/** Urgent quest first, then by name, like a list a human would write. */
+/** Is a quest optional? Works on pages and plain objects. */
+export function isOptional(quest) {
+  return Boolean(quest.optional ?? quest.system?.optional);
+}
+
+/** Urgent quest first, optional ones last, else by name - like a list a human would write. */
 export function sortQuests(quests) {
   return [...quests].sort((a, b) =>
-    (isUrgent(b) - isUrgent(a)) || a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true })
+    (isUrgent(b) - isUrgent(a))
+    || (isOptional(a) - isOptional(b))
+    || a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true })
   );
+}
+
+/**
+ * What the quest tracker shows: active quests as players see them - revealed objectives only,
+ * the open ones as plain text. Urgent first, optional ones last.
+ * @param {Array<{uuid: string, name: string, status: string, urgent?: boolean, optional?: boolean, objectives?: object[]}>} quests
+ */
+export function trackerQuests(quests = []) {
+  return sortQuests(quests.filter(q => q.status === "active")).map(q => ({
+    uuid: q.uuid,
+    name: q.name,
+    urgent: isUrgent(q),
+    optional: isOptional(q),
+    progress: progress(q.objectives, false),
+    open: visibleObjectives(q.objectives, false)
+      .filter(o => !o.done)
+      .map(o => ({ id: o.id, text: plainLabel(o.text), optional: Boolean(o.optional) }))
+      .filter(o => o.text)
+  }));
 }
 
 /* -------------------------------------------- */

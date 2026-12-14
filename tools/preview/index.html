@@ -52,6 +52,15 @@
     position: relative !important; inset: auto !important; margin: 0;
     max-width: 100%; max-height: none; resize: both; overflow: hidden;
   }
+  /* The tracker: a stand-in for Foundry's right column (sidebar 300px) over a piece of map */
+  .pv-ui-right {
+    display: flex; gap: 16px; width: 760px; height: 640px; padding: 16px 0 14px 16px; box-sizing: border-box;
+    background: repeating-linear-gradient(45deg, #2b3a2f 0 40px, #26342a 40px 80px);
+  }
+  .pv-ui-right #interface { display: flex; flex: 1; justify-content: flex-end; position: relative; }
+  .pv-ui-right #ui-right-column-1 { display: flex; flex-direction: column; gap: 16px; width: 300px; height: 100%; }
+  .pv-ui-right .pv-chat { order: 99; flex: 1; display: grid; align-items: end; color: #8b8f98; font: 12px "Signika", sans-serif; }
+  .pv-ui-right .pv-sidebar { width: 300px; flex: none; background: #111; border-left: 1px solid #333; color: #8b8f98; font: 12px "Signika", sans-serif; padding: 8px; }
   /* Foundry draws the rich text editor itself; a plain box stands in for it */
   .pv-stage prose-mirror { display: block; min-height: 140px; border: 1px solid var(--color-border, #444); border-radius: 4px; }
 </style>
@@ -72,6 +81,8 @@
     <button type="button" data-value="secret">Secret mode</button>
     <button type="button" data-value="delete">Delete</button>
     <button type="button" data-value="board">Group Board</button>
+    <button type="button" data-value="tracker">Tracker</button>
+    <button type="button" data-value="trackerEmpty">Tracker (empty)</button>
   </div>
   <div class="pv-group" data-group="view">
     <span class="pv-label">View</span>

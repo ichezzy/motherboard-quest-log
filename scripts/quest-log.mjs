@@ -10,6 +10,7 @@ import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
 import { dueCount, openFollowUps } from "./follow-ups.mjs";
 import { openGroupBoard } from "./group-board.mjs";
+import { trackerShown, toggleTracker } from "./tracker.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -29,7 +30,8 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
       create: QuestLog.#onCreate,
       session: () => editSession(),
       followUps: () => openFollowUps(),
-      groupBoard: () => openGroupBoard()
+      groupBoard: () => openGroupBoard(),
+      tracker: () => toggleTracker()
     }
   };
 
@@ -81,6 +83,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       isGM,
       world: game.world.title,
+      tracker: trackerShown(),
       sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
       due: isGM ? dueCount(session) : 0,
       threads: isGM && this.#tab === "active" && open > MAX_THREADS
@@ -101,7 +104,11 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           statusIcon: STATUS_ICONS[status],
           stamp: STATUS_STAMPS[status],
           progress: total ? `${done}/${total}` : "",
-          subLine: [page.system.giver.name, total ? F("MQL.Log.Progress", { done, total }) : ""].filter(Boolean).join(" · "),
+          subLine: [
+            page.system.optional ? L("MQL.Log.Optional") : "",
+            page.system.giver.name,
+            total ? F("MQL.Log.Progress", { done, total }) : ""
+          ].filter(Boolean).join(" · "),
           urgent: isUrgent(page),
           selected: page.uuid === this.#selected
         };

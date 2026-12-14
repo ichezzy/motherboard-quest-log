@@ -15,6 +15,7 @@ import { registerSessionSettings, SESSION_CHANGED } from "./session.mjs";
 import { addFerrondTools } from "./controls.mjs";
 import { openFollowUps, refreshFollowUps, onSessionChanged } from "./follow-ups.mjs";
 import { registerGroupBoard, openGroupBoard } from "./group-board.mjs";
+import { registerTracker, updateTracker, refreshTracker, toggleTracker } from "./tracker.mjs";
 
 Hooks.once("init", () => {
   CONFIG.JournalEntryPage.dataModels[PAGE_TYPE] = QuestData;
@@ -35,6 +36,7 @@ Hooks.once("init", () => {
   registerClues();
   registerRewards();
   registerGroupBoard();
+  registerTracker();
   // "Quest Log" and "Start session" in Ferrond's group on the left. Registered here so it runs after Ferrond's own hook.
   Hooks.on("getSceneControlButtons", addFerrondTools);
 
@@ -51,11 +53,12 @@ Hooks.once("init", () => {
   foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE]);
 
   // For macros: game.modules.get("motherboard-quest-log").api.openQuestLog()
-  game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps, openGroupBoard };
+  game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps, openGroupBoard, toggleTracker };
 });
 
 Hooks.once("ready", () => {
   registerNotifications();
+  updateTracker();
   if (!game.user.isGM) return;
   loadKey();
 });
@@ -89,6 +92,7 @@ for (const event of ["create", "update", "delete"]) {
     if (event !== "update") refreshDirectory();
     if (page.type !== PAGE_TYPE) return;
     refreshQuestLog();
+    refreshTracker();
     refreshFollowUps();
   });
 }

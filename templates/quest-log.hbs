@@ -17,6 +17,11 @@
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
       {{/if}}
+      <button type="button" class="mb-btn is-ghost is-small {{#if tracker}}mql-on{{/if}}" data-action="tracker"
+              data-tooltip="{{#if tracker}}{{localize "MQL.Tracker.Hide"}}{{else}}{{localize "MQL.Tracker.Show"}}{{/if}}"
+              aria-label="{{localize "MQL.Tracker.Title"}}" aria-pressed="{{#if tracker}}true{{else}}false{{/if}}">
+        <i class="fa-solid fa-thumbtack" inert></i>
+      </button>
       {{!-- The GM's head is full: the icon alone, like the bell --}}
       <button type="button" class="mb-btn is-ghost is-small" data-action="groupBoard"
               {{#if isGM}}data-tooltip="{{localize "MQL.Group.Open"}}" aria-label="{{localize "MQL.Group.Open"}}"{{/if}}>

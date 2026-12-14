@@ -27,6 +27,9 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       // At most one quest is urgent (see visibility.mjs). Players see it; cleared when the quest closes.
       urgent: new BooleanField({ initial: false }),
 
+      // Quest Guide: "Optional doesn't mean worse." The group may leave it; players see the mark.
+      optional: new BooleanField({ initial: false }),
+
       // Name and portrait are stored on the quest, so players see them without access to the actor.
       giver: new SchemaField({
         uuid: new DocumentUUIDField(),
