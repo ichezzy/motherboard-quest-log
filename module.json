@@ -19,8 +19,7 @@
   "styles": [
     "styles/motherboard-ui.css",
     "styles/quest-log.css",
-    "styles/board.css",
-    "styles/tracker.css"
+    "styles/board.css"
   ],
   "languages": [
     {
