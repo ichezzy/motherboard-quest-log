@@ -5,7 +5,8 @@
  * Handlebars comes from cdnjs (index.html); the helpers below stand in for Foundry's.
  */
 import { showBoards } from "../../scripts/board.mjs";
-import { cardElement, enableDragging, enablePanning, fitText } from "../../scripts/board-surface.mjs";
+import { cardElement, enableDragging, enablePanning, fitText, drawTraces, enableHighlight, enableConnecting } from "../../scripts/board-surface.mjs";
+import { liveStrings, stringKey } from "../../scripts/group-logic.mjs";
 import * as sample from "./sample.mjs";
 
 const Handlebars = window.Handlebars;
@@ -55,12 +56,16 @@ Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.h
 
 /** The module's stylesheets, in the order module.json lists them. */
 const manifest = await fetch(`${ROOT}/module.json`).then(r => r.json());
+const loading = [];
 for (const href of manifest.styles) {
   const link = document.createElement("link");
   link.rel = "stylesheet";
   link.href = `${ROOT}/${href}?v=${Date.now()}`;
+  loading.push(new Promise(resolve => link.addEventListener("load", resolve, { once: true })));
   document.head.append(link);
 }
+/** Measuring (traces between cards) only works once the stylesheets are in. */
+const stylesLoaded = Promise.all(loading);
 
 /* ---------- Window frames like ApplicationV2 and DialogV2 ---------- */
 
@@ -172,15 +177,38 @@ const WINDOWS = {
 function fillGroupBoard() {
   const surface = stage.querySelector(".mql-gb-surface");
   if (!surface) return;
-  const labels = { remove: localize("MQL.Group.Remove"), placeholder: localize("MQL.Group.NotePlaceholder") };
+  const labels = { remove: localize("MQL.Group.Remove"), placeholder: localize("MQL.Group.NotePlaceholder"), connect: localize("MQL.Group.Connect") };
   for (const card of sample.boardCards) {
     const el = cardElement(card, { editable: true, labels });
     surface.append(el);
     const text = el.querySelector(".mql-gb-text");
     if (text) fitText(text);
   }
-  surface.addEventListener("input", e => e.target.matches(".mql-gb-text") && fitText(e.target));
-  enableDragging(surface, { onDrop: (id, x, y) => console.log("move", id, x, y) });
+  // Strings live in the page only: connect and cut change this list.
+  let strings = sample.boardStrings.map(string => ({ ...string }));
+  const ids = () => new Set([...surface.querySelectorAll(".mql-gb-card")].map(el => el.dataset.id));
+  const draw = () => drawTraces(surface, liveStrings(strings, ids()), { editable: true, cut: localize("MQL.Group.Cut") });
+  stylesLoaded.then(draw);
+  surface.addEventListener("input", e => {
+    if (!e.target.matches(".mql-gb-text")) return;
+    fitText(e.target);
+    draw();
+  });
+  surface.addEventListener("click", e => {
+    const trace = e.target.closest(".mql-gb-string-hit");
+    if (!trace) return;
+    strings = strings.filter(string => string.id !== trace.closest(".mql-gb-string").dataset.id);
+    draw();
+  });
+  enableDragging(surface, { onDrop: (id, x, y) => console.log("move", id, x, y), onMove: draw });
+  enableConnecting(surface, {
+    onConnect: (from, to) => {
+      if (strings.some(string => stringKey(string.from, string.to) === stringKey(from, to))) return;
+      strings.push({ id: `s${Date.now()}`, from, to });
+      draw();
+    }
+  });
+  enableHighlight(surface);
   enablePanning(stage.querySelector(".mql-gb-viewport"), surface);
 }
 

@@ -238,3 +238,12 @@ export const boardCards = [
   { id: "l3", kind: "link", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
   { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" }
 ];
+
+/** Strings between the cards above. */
+export const boardStrings = [
+  { id: "s1", from: "n1", to: "c1" },
+  { id: "s2", from: "c1", to: "c2" },
+  { id: "s3", from: "l1", to: "c1" },
+  { id: "s4", from: "c2", to: "l3" },
+  { id: "s5", from: "n1", to: "l2" }
+];

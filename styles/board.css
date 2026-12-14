@@ -496,3 +496,52 @@
 @media (prefers-reduced-motion: reduce) {
   .mql-board .mql-gb-card.mql-gb-flash { animation: none; outline: 2px solid var(--mql-accent); }
 }
+
+/* Traces between cards: teal like the quest view's, still until a card is pointed at -
+   then its traces light up and carry the signal. */
+.mql-ui .mql-gb-strings .mql-string-shine { display: none; }
+.mql-ui .mql-gb-strings .is-lit .mql-string { stroke: #4fc1a6; }
+.mql-ui .mql-gb-strings .is-lit .mql-string-shine { display: inline; }
+.mql-gb-strings .mql-gb-string-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+/* Pointed at to cut: the trace turns orange */
+.mql-gb-strings .mql-gb-string:hover .mql-string {
+  stroke: #e8743a;
+  filter: drop-shadow(0 0 4px rgba(232, 116, 58, 0.8));
+}
+.mql-gb-strings .mql-gb-string:hover .mql-string-shine { display: none; }
+/* The trace being drawn */
+.mql-gb-strings .mql-gb-draft {
+  fill: none;
+  stroke: #e3a33f;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px rgba(227, 163, 63, 0.7));
+}
+
+/* The pin is the card's connector: drag it onto another card */
+.mql-gb-card > .mql-pin[data-tooltip] { cursor: crosshair; }
+.mql-gb-card > .mql-pin[data-tooltip]::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+}
+.mql-ui .mql-gb-card > .mql-pin[data-tooltip]:hover,
+.mql-ui .mql-gb-card.is-connect-source > .mql-pin {
+  box-shadow: 0 0 0 2px rgba(227, 163, 63, 0.45), 0 0 10px rgba(226, 187, 98, 0.95);
+}
+.mql-board .mql-gb-card.is-connect-target {
+  outline: 2px solid #e3a33f;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mql-ui .mql-gb-strings .is-lit .mql-string-shine { display: none; }
+}

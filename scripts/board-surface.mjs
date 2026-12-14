@@ -8,14 +8,19 @@
  * Markup (see templates/group-board.hbs):
  *   .mql-gb-viewport                 scrolls
  *     .mql-gb-surface                the board, BOARD_SIZE pixels
- *       svg.mql-gb-strings
+ *       svg.mql-gb-strings           traces between the cards' pins, below the cards
+ *         g.mql-gb-string-set > g.mql-gb-string    one per string
+ *         g.mql-gb-string-draft      the trace being drawn right now
  *       .mql-card.mql-gb-card        one per card, placed with left/top
+ *         .mql-pin                   the card's connector
  */
 import { CARD_WIDTH } from "./constants.mjs";
-import { placeCard } from "./group-logic.mjs";
+import { placeCard, routeBetween, chamferPath, segmentsOf } from "./group-logic.mjs";
 
-/** Things inside a card that are used, not grabbed. */
-const NO_GRAB = "textarea, input, button, a, [contenteditable]";
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Things inside a card that are used, not grabbed (the pin draws a trace instead). */
+const NO_GRAB = "textarea, input, button, a, [contenteditable], .mql-pin";
 
 /** How far the pointer must move before a press becomes a drag (screen pixels). */
 const DRAG_START = 4;
@@ -92,7 +97,7 @@ function fillBody(body, card) {
  * A new card element.
  * @param {{id: string, kind: string, x: number, y: number, head: string, text?: string,
  *          img?: string, link?: object, quest?: object}} card   the window's view data
- * @param {{editable: boolean, labels: {remove: string, placeholder: string}}} options
+ * @param {{editable: boolean, labels: {remove: string, placeholder: string, connect: string}}} options
  */
 export function cardElement(card, { editable, labels }) {
   const el = document.createElement("div");
@@ -102,6 +107,7 @@ export function cardElement(card, { editable, labels }) {
 
   const pin = document.createElement("span");
   pin.className = "mql-pin";
+  if (editable) pin.dataset.tooltip = labels.connect;
 
   const head = document.createElement("div");
   head.className = "mql-gb-card-head";
@@ -223,7 +229,7 @@ export function enableDragging(surface, { onDrop, onMove }) {
  */
 export function enablePanning(viewport, surface) {
   surface.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || event.target.closest(".mql-gb-card")) return;
+    if (event.button !== 0 || event.target.closest(".mql-gb-card, .mql-gb-string-hit")) return;
     event.preventDefault();
     const scale = scaleOf(surface);
     const start = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
@@ -242,5 +248,165 @@ export function enablePanning(viewport, surface) {
     surface.addEventListener("pointermove", move);
     surface.addEventListener("pointerup", end);
     surface.addEventListener("pointercancel", end);
+  });
+}
+
+/* ---------- Traces between cards ---------- */
+
+/** A group inside the traces' svg, made the first time it is needed. */
+function layer(svg, className) {
+  let g = svg.querySelector(`:scope > g.${className}`);
+  if (!g) {
+    g = document.createElementNS(SVG, "g");
+    g.setAttribute("class", className);
+    svg.append(g);
+  }
+  return g;
+}
+
+function svgPath(d, className) {
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", d);
+  path.setAttribute("class", className);
+  return path;
+}
+
+/** The middle of a card's pin, in board pixels (left/top are board pixels, whatever the zoom). */
+export function pinPoint(card) {
+  const pin = card.querySelector(":scope > .mql-pin");
+  return {
+    x: card.offsetLeft + card.offsetWidth / 2,
+    y: card.offsetTop + (pin ? card.clientTop + pin.offsetTop + pin.offsetHeight / 2 : 0)
+  };
+}
+
+/** Where traces meet a card (its pin, its lower edge) and the box they keep away from (board pixels). */
+function anchorOf(card) {
+  const pin = pinPoint(card);
+  const left = card.offsetLeft;
+  const bottom = card.offsetTop + card.offsetHeight;
+  return { x: pin.x, top: pin.y, bottom, box: { left, top: card.offsetTop, right: left + card.offsetWidth, bottom } };
+}
+
+/** Light up the traces of one card (the one under the pointer), or none. */
+function lightTraces(surface) {
+  const id = surface.dataset.lit;
+  for (const g of surface.querySelectorAll(".mql-gb-string")) {
+    g.classList.toggle("is-lit", Boolean(id) && (g.dataset.from === id || g.dataset.to === id));
+  }
+}
+
+/**
+ * Draw the traces between the cards, from pin to pin.
+ * @param {HTMLElement} surface
+ * @param {{id: string, from: string, to: string}[]} strings   see liveStrings()
+ * @param {{editable?: boolean, cut?: string}} [options]   editable: traces can be clicked to cut them
+ */
+export function drawTraces(surface, strings, { editable = false, cut = "" } = {}) {
+  const svg = surface.querySelector(":scope > .mql-gb-strings");
+  if (!svg) return;
+  svg.setAttribute("viewBox", `0 0 ${surface.offsetWidth} ${surface.offsetHeight}`);
+  svg.setAttribute("width", surface.offsetWidth);
+  svg.setAttribute("height", surface.offsetHeight);
+  const cards = new Map([...surface.querySelectorAll(":scope > .mql-gb-card")].map(el => [el.dataset.id, anchorOf(el)]));
+  const boxes = [...cards.values()].map(card => card.box);
+  const taken = []; // traces keep off the ones drawn before them
+  const traces = [];
+  for (const string of strings) {
+    const a = cards.get(string.from);
+    const b = cards.get(string.to);
+    if (!a || !b) continue;
+    const way = routeBetween(a, b, boxes, taken);
+    taken.push(...segmentsOf(way));
+    const d = chamferPath(way);
+    const g = document.createElementNS(SVG, "g");
+    g.setAttribute("class", "mql-gb-string");
+    Object.assign(g.dataset, { id: string.id, from: string.from, to: string.to });
+    if (editable) {
+      // A wide, invisible line to click on.
+      const hit = svgPath(d, "mql-gb-string-hit");
+      hit.dataset.tooltip = cut;
+      hit.dataset.tooltipDirection = "UP";
+      g.append(hit);
+    }
+    g.append(svgPath(d, "mql-string"), svgPath(d, "mql-string-shine"));
+    traces.push(g);
+  }
+  layer(svg, "mql-gb-string-set").replaceChildren(...traces);
+  lightTraces(surface);
+}
+
+/** The traces of the card under the pointer light up and carry a signal. */
+export function enableHighlight(surface) {
+  surface.addEventListener("pointerover", event => {
+    const id = event.target.closest?.(".mql-gb-card")?.dataset.id ?? "";
+    if ((surface.dataset.lit ?? "") === id) return;
+    surface.dataset.lit = id;
+    lightTraces(surface);
+  });
+  surface.addEventListener("pointerleave", () => {
+    surface.dataset.lit = "";
+    lightTraces(surface);
+  });
+}
+
+/**
+ * Connect two cards: drag from one card's pin onto another card. Escape cancels.
+ * @param {HTMLElement} surface
+ * @param {{onConnect: (from: string, to: string) => void}} handlers
+ */
+export function enableConnecting(surface, { onConnect }) {
+  surface.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+    const pin = event.target.closest(".mql-gb-card > .mql-pin");
+    if (!pin || !surface.contains(pin)) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const card = pin.parentElement;
+    const svg = surface.querySelector(":scope > .mql-gb-strings");
+    const start = pinPoint(card);
+    const draft = svgPath(`M ${start.x} ${start.y}`, "mql-gb-draft");
+    layer(svg, "mql-gb-string-draft").replaceChildren(draft);
+    let target = null;
+    card.classList.add("is-connect-source");
+    pin.setPointerCapture(event.pointerId);
+
+    const move = e => {
+      const rect = surface.getBoundingClientRect();
+      const scale = scaleOf(surface);
+      const x = Math.round((e.clientX - rect.left) / scale);
+      const y = Math.round((e.clientY - rect.top) / scale);
+      draft.setAttribute("d", `M ${start.x} ${start.y} L ${x} ${y}`);
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest(".mql-gb-card");
+      const next = over && over !== card && surface.contains(over) ? over : null;
+      if (next === target) return;
+      target?.classList.remove("is-connect-target");
+      next?.classList.add("is-connect-target");
+      target = next;
+    };
+    const finish = connect => {
+      pin.removeEventListener("pointermove", move);
+      pin.removeEventListener("pointerup", up);
+      pin.removeEventListener("pointercancel", cancel);
+      document.removeEventListener("keydown", escape, true);
+      if (pin.hasPointerCapture(event.pointerId)) pin.releasePointerCapture(event.pointerId);
+      draft.remove();
+      card.classList.remove("is-connect-source");
+      target?.classList.remove("is-connect-target");
+      if (connect && target) onConnect(card.dataset.id, target.dataset.id);
+    };
+    const up = () => finish(true);
+    const cancel = () => finish(false);
+    const escape = e => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      finish(false);
+    };
+    pin.addEventListener("pointermove", move);
+    pin.addEventListener("pointerup", up);
+    pin.addEventListener("pointercancel", cancel);
+    document.addEventListener("keydown", escape, true);
   });
 }

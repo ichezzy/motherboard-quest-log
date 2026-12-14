@@ -7,12 +7,16 @@
  * (directory.mjs); the active GM creates it when it is missing.
  *
  * Cards: notes the group writes, found clues from the quests (the "Found clues" drawer), and
- * actors, journals, items and quests dragged in from the sidebar.
+ * actors, journals, items and quests dragged in from the sidebar. Strings (pages too) tie two
+ * cards together: drag from one card's pin to another card, click a trace to cut it.
  */
 import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH } from "./constants.mjs";
 import { CardData, StringData } from "./card-model.mjs";
-import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf } from "./group-logic.mjs";
-import { cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf } from "./board-surface.mjs";
+import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings } from "./group-logic.mjs";
+import {
+  cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf,
+  drawTraces, enableHighlight, enableConnecting
+} from "./board-surface.mjs";
 import { foundClues, clueLabel } from "./logic.mjs";
 import { allQuests, canSee } from "./visibility.mjs";
 import { linkInfo, linkFromDrop, openLink } from "./clues.mjs";
@@ -127,6 +131,9 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Is the "Found clues" drawer open? */
   #drawerOpen = false;
 
+  /** A redraw of the traces is waiting for the next frame. */
+  #traceFrame = null;
+
   get journal() {
     return boardJournal();
   }
@@ -177,8 +184,10 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const pages = this.#cardPages();
     for (const page of pages) this.#addCard(page);
+    this.#drawTraces();
 
     enablePanning(viewport, surface);
+    enableHighlight(surface);
     // Links on cards open for everyone, also for those who may only look.
     surface.addEventListener("click", event => {
       const link = event.target.closest("[data-open]");
@@ -187,14 +196,20 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
         openCardLink(link.dataset.uuid, link.dataset.open);
         return;
       }
+      if (!this.canEdit) return;
       const remove = event.target.closest(".mql-gb-remove");
-      if (remove && this.canEdit) this.#remove(remove.closest(".mql-gb-card")?.dataset.id);
+      if (remove) this.#remove(remove.closest(".mql-gb-card")?.dataset.id);
+      const trace = event.target.closest(".mql-gb-string-hit");
+      if (trace) this.#cut(trace.closest(".mql-gb-string")?.dataset.id);
     });
     if (this.canEdit) {
-      enableDragging(surface, { onDrop: (id, x, y) => this.#move(id, x, y) });
+      enableDragging(surface, { onDrop: (id, x, y) => this.#move(id, x, y), onMove: () => this.#queueTraces() });
+      enableConnecting(surface, { onConnect: (from, to) => this.#connect(from, to) });
       surface.addEventListener("change", event => this.#onTextChange(event));
       surface.addEventListener("input", event => {
-        if (event.target.matches(".mql-gb-text")) fitText(event.target);
+        if (!event.target.matches(".mql-gb-text")) return;
+        fitText(event.target);
+        this.#queueTraces(); // the note grows: its lower edge moves
       });
       surface.addEventListener("keydown", event => {
         // Ctrl+Enter finishes a note.
@@ -266,12 +281,36 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     return pages.sort((a, b) => a.sort - b.sort || (a._stats.createdTime ?? 0) - (b._stats.createdTime ?? 0));
   }
 
+  /** The strings between the cards. */
+  #stringPages() {
+    // Oldest first, on every screen: later traces make way for earlier ones (routeBetween).
+    const pages = this.journal?.pages.contents.filter(p => p.type === STRING_TYPE) ?? [];
+    return pages.sort((a, b) => (a._stats.createdTime ?? 0) - (b._stats.createdTime ?? 0) || a.id.localeCompare(b.id));
+  }
+
+  /** Draw the traces between the cards anew. */
+  #drawTraces() {
+    const surface = this.element?.querySelector(".mql-gb-surface");
+    if (!surface) return;
+    const strings = this.#stringPages().map(p => ({ id: p.id, from: p.system.from, to: p.system.to }));
+    drawTraces(surface, liveStrings(strings, new Set(this.#cards.keys())), { editable: this.canEdit, cut: L("MQL.Group.Cut") });
+  }
+
+  /** Draw the traces anew once per frame, however many cards move. */
+  #queueTraces() {
+    if (this.#traceFrame) return;
+    this.#traceFrame = requestAnimationFrame(() => {
+      this.#traceFrame = null;
+      if (this.rendered) this.#drawTraces();
+    });
+  }
+
   #addCard(page) {
     const surface = this.element?.querySelector(".mql-gb-surface");
     if (!surface) return;
     const el = cardElement(cardView(page), {
       editable: this.canEdit,
-      labels: { remove: L("MQL.Group.Remove"), placeholder: L("MQL.Group.NotePlaceholder") }
+      labels: { remove: L("MQL.Group.Remove"), placeholder: L("MQL.Group.NotePlaceholder"), connect: L("MQL.Group.Connect") }
     });
     surface.append(el);
     this.#cards.set(page.id, el);
@@ -283,9 +322,11 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** A card page was created, changed or deleted - here or by someone else. */
+  /** A card or string page was created, changed or deleted - here or by someone else. */
   syncPage(page, deleted = false) {
-    if (!this.rendered || page.type !== CARD_TYPE) return;
+    if (!this.rendered) return;
+    this.#queueTraces();
+    if (page.type !== CARD_TYPE) return;
     const el = this.#cards.get(page.id);
     if (deleted) {
       el?.remove();
@@ -304,6 +345,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
       const el = this.#cards.get(page.id);
       if (el && page.system.kind !== "note") updateCard(el, cardView(page));
     }
+    this.#queueTraces();
   }
 
   #showCard(id) {
@@ -380,7 +422,25 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
       });
       if (!ok) return;
     }
-    await page.delete();
+    // The card's strings go with it.
+    const strings = this.#stringPages().filter(p => p.system.from === id || p.system.to === id).map(p => p.id);
+    await this.journal.deleteEmbeddedDocuments("JournalEntryPage", [id, ...strings]);
+  }
+
+  /** Tie two cards together - once: a second string between the same two cards is left out. */
+  async #connect(from, to) {
+    if (!from || !to || from === to || !this.canEdit) return;
+    const key = stringKey(from, to);
+    if (this.#stringPages().some(p => stringKey(p.system.from, p.system.to) === key)) return;
+    await this.journal.createEmbeddedDocuments("JournalEntryPage", [{
+      name: L("MQL.Group.Trace"), type: STRING_TYPE, system: { from, to }
+    }]);
+  }
+
+  /** Cut a string (no question: it is drawn again in a moment). */
+  async #cut(id) {
+    const page = id ? this.journal?.pages.get(id) : null;
+    if (page?.type === STRING_TYPE) await page.delete();
   }
 
   /** "Add note": a new note in the middle of what this user sees right now. */
