@@ -208,3 +208,15 @@ export function handOut() {
 export function session() {
   return { hint: "Start session 6? (Last session: 5.) Follow-ups due by then show up in the reminder.", value: 6 };
 }
+
+/** Group Board: the window and a few notes (cards are added by board-surface.mjs). */
+export function groupBoard(isGM) {
+  return { ready: true, canEdit: true, world: "White Signal", board: { width: 2400, height: 1600 }, isGM };
+}
+
+export const boardCards = [
+  { id: "n1", kind: "note", x: 64, y: 56, text: "Rook lügt über die Bake. Wer hat ihn bezahlt?" },
+  { id: "n2", kind: "note", x: 336, y: 104, text: "Signal kommt jede Nacht um 03:12 – immer aus Richtung Docks." },
+  { id: "n3", kind: "note", x: 120, y: 272, text: "" },
+  { id: "n4", kind: "note", x: 560, y: 304, text: "Vanya: Mara fragen, ob sie das Logo auf der Kiste kennt.\nKasimir: Hafenmeister?" }
+];

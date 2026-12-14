@@ -1,10 +1,12 @@
 /**
  * Buttons in the "Ferrond" group of the scene controls on the left (Motherboard: Ferrond module):
  *   Quest Log      - everyone who sees the group (players see it only while a shop is open)
+ *   Group Board    - the same
  *   Start session  - GM only
  * Without Ferrond there is no group and no buttons: the Quest Log opens from the Journal sidebar.
  */
 import { openQuestLog } from "./quest-log.mjs";
+import { openGroupBoard } from "./group-board.mjs";
 import { startSession } from "./session.mjs";
 
 /** The scene control group of the Motherboard: Ferrond module. */
@@ -25,6 +27,14 @@ export function addFerrondTools(controls) {
     order: next(),
     button: true,
     onChange: () => openQuestLog()
+  };
+  group.tools.mqlGroupBoard = {
+    name: "mqlGroupBoard",
+    title: "MQL.Group.Open",
+    icon: "fa-solid fa-diagram-project",
+    order: next(),
+    button: true,
+    onChange: () => openGroupBoard()
   };
   if (!game.user.isGM) return;
   group.tools.mqlStartSession = {

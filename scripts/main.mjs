@@ -1,4 +1,4 @@
-import { MODULE_ID, PAGE_TYPE } from "./constants.mjs";
+import { MODULE_ID, PAGE_TYPE, BOARD_TYPES } from "./constants.mjs";
 import { QuestData } from "./data-model.mjs";
 import { QuestSheet } from "./quest-sheet.mjs";
 import { VIEW_TEMPLATE } from "./quest-view.mjs";
@@ -14,6 +14,7 @@ import { registerRewards } from "./rewards.mjs";
 import { registerSessionSettings, SESSION_CHANGED } from "./session.mjs";
 import { addFerrondTools } from "./controls.mjs";
 import { openFollowUps, refreshFollowUps, onSessionChanged } from "./follow-ups.mjs";
+import { registerGroupBoard, openGroupBoard } from "./group-board.mjs";
 
 Hooks.once("init", () => {
   CONFIG.JournalEntryPage.dataModels[PAGE_TYPE] = QuestData;
@@ -33,6 +34,7 @@ Hooks.once("init", () => {
   registerVisibility();
   registerClues();
   registerRewards();
+  registerGroupBoard();
   // "Quest Log" and "Start session" in Ferrond's group on the left. Registered here so it runs after Ferrond's own hook.
   Hooks.on("getSceneControlButtons", addFerrondTools);
 
@@ -49,7 +51,7 @@ Hooks.once("init", () => {
   foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE]);
 
   // For macros: game.modules.get("motherboard-quest-log").api.openQuestLog()
-  game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps };
+  game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps, openGroupBoard };
 });
 
 Hooks.once("ready", () => {
@@ -81,6 +83,8 @@ Hooks.on(SESSION_CHANGED, () => {
 
 for (const event of ["create", "update", "delete"]) {
   Hooks.on(`${event}JournalEntryPage`, page => {
+    // Group Board cards and strings: group-board.mjs takes care of them.
+    if (BOARD_TYPES.has(page.type)) return;
     // A journal may hold only quests now (or not any more): the sidebar shows or hides it.
     if (event !== "update") refreshDirectory();
     if (page.type !== PAGE_TYPE) return;

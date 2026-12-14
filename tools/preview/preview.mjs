@@ -5,6 +5,7 @@
  * Handlebars comes from cdnjs (index.html); the helpers below stand in for Foundry's.
  */
 import { showBoards } from "../../scripts/board.mjs";
+import { cardElement, enableDragging, enablePanning, fitText } from "../../scripts/board-surface.mjs";
 import * as sample from "./sample.mjs";
 
 const Handlebars = window.Handlebars;
@@ -47,7 +48,7 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
@@ -154,6 +155,10 @@ const WINDOWS = {
     buttons: [{ action: "ok", label: localize("MQL.Session.Start"), icon: "fa-solid fa-play", default: true },
       { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", type: "button" }]
   }),
+  board: gm => app({
+    classes: ["mql-group-board", "mql-ui"], title: localize("MQL.Group.Title"), icon: "fa-solid fa-diagram-project", width: 1000, height: 700,
+    content: part(templates["group-board"](sample.groupBoard(gm)), "board")
+  }),
   delete: () => dialog({
     classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
     content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake"))}</p></div>`,
@@ -161,6 +166,22 @@ const WINDOWS = {
       { action: "no", label: "No", icon: "fa-solid fa-xmark", type: "button", default: true }]
   })
 };
+
+/** The Group Board's cards, as group-board.mjs adds them; moves stay in the page. */
+function fillGroupBoard() {
+  const surface = stage.querySelector(".mql-gb-surface");
+  if (!surface) return;
+  const labels = { kind: localize("MQL.Group.Note"), remove: localize("MQL.Group.Remove"), placeholder: localize("MQL.Group.NotePlaceholder") };
+  for (const card of sample.boardCards) {
+    const el = cardElement(card, { editable: true, labels });
+    surface.append(el);
+    const text = el.querySelector(".mql-gb-text");
+    if (text) fitText(text);
+  }
+  surface.addEventListener("input", e => e.target.matches(".mql-gb-text") && fitText(e.target));
+  enableDragging(surface, { onDrop: (id, x, y) => console.log("move", id, x, y) });
+  enablePanning(stage.querySelector(".mql-gb-viewport"), surface);
+}
 
 /* ---------- Controls ---------- */
 
@@ -171,6 +192,7 @@ const stage = document.getElementById("pv-stage");
 function render() {
   stage.innerHTML = WINDOWS[state.window](state.view === "gm");
   showBoards(stage);
+  fillGroupBoard();
   for (const group of document.querySelectorAll(".pv-group")) {
     for (const b of group.querySelectorAll("button")) b.setAttribute("aria-pressed", String(state[group.dataset.group] === b.dataset.value));
   }

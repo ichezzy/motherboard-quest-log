@@ -9,6 +9,7 @@ import { questContext, activateQuestView } from "./quest-view.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
 import { dueCount, openFollowUps } from "./follow-ups.mjs";
+import { openGroupBoard } from "./group-board.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -27,7 +28,8 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
       select: QuestLog.#onSelect,
       create: QuestLog.#onCreate,
       session: () => editSession(),
-      followUps: () => openFollowUps()
+      followUps: () => openFollowUps(),
+      groupBoard: () => openGroupBoard()
     }
   };
 

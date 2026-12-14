@@ -1,4 +1,4 @@
-/* Motherboard: Quest Log - detective board (clues in the quest view).
+/* Motherboard: Quest Log - detective board (clues in the quest view) and the Group Board.
    The base rules lay out a plain pinboard; inside .mql-ui (always, since Motherboard UI) the
    second half turns it into a circuit board: screens, solder pads, glowing traces. */
 
@@ -167,6 +167,9 @@
 .mql-ui .mql-board-set {
   --mql-route: trace;
   gap: 2.4rem;
+}
+.mql-ui .mql-board-set,
+.mql-ui .mql-gb-surface {
   --ws-trace: #4fc1a6;
   border: 3px solid #2c211a;
   border-radius: 4px;
@@ -230,7 +233,8 @@
     linear-gradient(180deg, rgba(19, 38, 35, 0.97), rgba(9, 19, 18, 0.97));
   box-shadow: 0 0 0 1px #000, 0 0 12px rgba(79, 193, 166, 0.16), inset 0 0 16px rgba(79, 193, 166, 0.07);
 }
-.mql-ui .mql-card-clue::before {
+.mql-ui .mql-card-clue::before,
+.mql-ui .mql-gb-card::before {
   content: "";
   position: absolute;
   inset: -4px;
@@ -261,7 +265,8 @@
 .mql-ui .mql-card-clue.mql-unfound::before { --c: rgba(120, 140, 135, 0.6); }
 
 /* Pins: solder pads */
-.mql-ui .mql-card-clue .mql-pin {
+.mql-ui .mql-card-clue .mql-pin,
+.mql-ui .mql-gb-card .mql-pin {
   top: -7px;
   width: 13px;
   height: 13px;
@@ -317,3 +322,112 @@
   color: #e8743a;
 }
 .mql-ui .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }
+
+/* ---------- Group Board: a big circuit board to scroll around, cards placed by hand ---------- */
+
+.mql-gb-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #050908;
+}
+.mql-gb-surface {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  cursor: grab;
+  touch-action: none;
+}
+.mql-gb-surface.is-panning { cursor: grabbing; }
+.mql-gb-strings {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mql-board .mql-gb-card {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.6rem 0.5rem;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.mql-board .mql-gb-card.is-dragging {
+  cursor: grabbing;
+  opacity: 0.92;
+}
+.mql-gb-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 1.2rem;
+}
+.mql-gb-card .mql-gb-remove {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.35;
+  cursor: pointer;
+}
+.mql-gb-card:hover .mql-gb-remove,
+.mql-gb-card .mql-gb-remove:focus-visible { opacity: 0.9; }
+.mql-gb-card .mql-gb-remove:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+
+.mql-gb-card .mql-gb-text {
+  display: block;
+  width: 100%;
+  min-height: 2.6em;
+  margin: 0;
+  padding: 0.15rem 0.1rem;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: 400 13px/1.45 var(--mb-font-body, inherit);
+  resize: none;
+  overflow: hidden;
+  cursor: text;
+  user-select: text;
+}
+.mql-gb-card .mql-gb-text:focus {
+  outline: 1px solid currentColor;
+  outline-offset: 1px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.mql-gb-card .mql-gb-text[readonly] { cursor: inherit; }
+.mql-gb-card .mql-gb-text::placeholder { color: inherit; opacity: 0.45; }
+
+/* Notes: the group's own writing - amber screens, set apart from the teal clues */
+.mql-ui .mql-gb-note {
+  border-color: rgba(227, 163, 63, 0.55);
+  color: #f2dfba;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgba(40, 31, 18, 0.97), rgba(20, 15, 9, 0.97));
+  box-shadow: 0 0 0 1px #000, 0 0 12px rgba(227, 163, 63, 0.14), inset 0 0 16px rgba(227, 163, 63, 0.06);
+}
+.mql-ui .mql-gb-note::before { --c: rgba(227, 163, 63, 0.9); }
+.mql-ui .mql-gb-note .mql-card-label { color: #e3a33f; opacity: 0.85; font-family: var(--mb-font-mono); }
+.mql-ui .mql-gb-card.is-dragging {
+  box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(227, 163, 63, 0.3);
+}

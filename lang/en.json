@@ -2,7 +2,9 @@
   "TYPES": {
     "JournalEntryPage": {
       "motherboard-quest-log": {
-        "quest": "Quest"
+        "quest": "Quest",
+        "card": "Group Board card",
+        "string": "Group Board string"
       }
     }
   },
@@ -325,7 +327,23 @@
       }
     },
     "Keybinding": {
-      "Toggle": "Open or close the Quest Log"
+      "Toggle": "Open or close the Quest Log",
+      "ToggleBoard": "Open or close the Group Board"
+    },
+    "Group": {
+      "Title": "Group Board",
+      "Open": "Group Board",
+      "Hint": "The group's own board for the whole campaign: everyone can add notes, move them around and remove them. Drag a card to move it, drag the empty board to look around. Changes show up for everyone right away.",
+      "AddNote": "Add note",
+      "Note": "Note",
+      "NotePlaceholder": "Write something …",
+      "Remove": "Remove",
+      "RemoveTitle": "Remove note",
+      "RemoveConfirm": "Remove this note for everyone?",
+      "ReadOnly": "You may look at the board, but not change it.",
+      "Missing": "The board is set up the next time the GM is online.",
+      "JournalName": "Group Board",
+      "PageHint": "Part of the Group Board - open it from the Quest Log or the Journal sidebar to see and change the cards."
     }
   }
 }

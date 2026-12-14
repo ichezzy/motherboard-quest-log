@@ -61,3 +61,18 @@ export const CURRENCY_KEYS = ["coins", "handfuls", "bags", "chests"];
 
 /** Quest Guide: two to four threads at a time - more open quests get a hint for the GM. */
 export const MAX_THREADS = 4;
+
+/* ---------- Group Board (the players' own board) ---------- */
+
+/** Journal page sub-types of the Group Board: one page per card, one per string between two cards. */
+export const CARD_TYPE = `${MODULE_ID}.card`;
+export const STRING_TYPE = `${MODULE_ID}.string`;
+export const BOARD_TYPES = new Set([CARD_TYPE, STRING_TYPE]);
+
+/** What a card can be. Step 1 has notes; clues and links (actors, journals, items, quests) follow. */
+export const CARD_KINDS = ["note", "clue", "link"];
+
+/** The board's size in pixels, a card's width, and the grid cards snap to. */
+export const BOARD_SIZE = { width: 2400, height: 1600 };
+export const CARD_WIDTH = 208;
+export const BOARD_GRID = 8;

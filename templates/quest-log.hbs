@@ -17,6 +17,11 @@
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
       {{/if}}
+      {{!-- The GM's head is full: the icon alone, like the bell --}}
+      <button type="button" class="mb-btn is-ghost is-small" data-action="groupBoard"
+              {{#if isGM}}data-tooltip="{{localize "MQL.Group.Open"}}" aria-label="{{localize "MQL.Group.Open"}}"{{/if}}>
+        <i class="fa-solid fa-diagram-project" inert></i>{{#unless isGM}} {{localize "MQL.Group.Open"}}{{/unless}}
+      </button>
       <span class="mb-brand">MOTHERBOARD</span>
     </div>
   </header>

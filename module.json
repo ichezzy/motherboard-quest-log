@@ -45,7 +45,9 @@
             "IMAGE"
           ]
         }
-      }
+      },
+      "card": {},
+      "string": {}
     }
   },
   "url": "https://github.com/ichezzy/motherboard-quest-log",

@@ -1,0 +1,31 @@
+<div class="mb-app mql-gb">
+  <header class="mb-head is-compact">
+    <div>
+      <h2 class="mb-title">{{localize "MQL.Group.Title"}}</h2>
+      <div class="mb-sub">{{world}}</div>
+    </div>
+    <div class="mb-head-side">
+      {{#if canEdit}}
+      <button type="button" class="mb-btn is-small" data-action="addNote">
+        <i class="fa-solid fa-note-sticky" inert></i> {{localize "MQL.Group.AddNote"}}
+      </button>
+      {{else if ready}}
+      <span class="mb-chip" data-tooltip="{{localize "MQL.Group.ReadOnly"}}"><i class="fa-solid fa-eye" inert></i></span>
+      {{/if}}
+      <span class="mb-help" data-tooltip="{{localize "MQL.Group.Hint"}}" aria-label="{{localize "MQL.Group.Hint"}}">?</span>
+      <span class="mb-brand">MOTHERBOARD</span>
+    </div>
+  </header>
+
+  {{#if ready}}
+  <div class="mql-gb-viewport mql-board">
+    <div class="mql-gb-surface" style="width: {{board.width}}px; height: {{board.height}}px;">
+      <svg class="mql-gb-strings" aria-hidden="true"></svg>
+    </div>
+  </div>
+  {{else}}
+  <div class="mql-gb-missing">
+    <p class="mb-lead">{{localize "MQL.Group.Missing"}}</p>
+  </div>
+  {{/if}}
+</div>

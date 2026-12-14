@@ -5,9 +5,11 @@
 
 .mql-directory-row {
   display: flex;
+  gap: 0.25rem;
   padding-bottom: 0.25rem;
 }
-.mql-directory-row .mql-open-log { flex: 1; }
+.mql-directory-row .mql-open-log,
+.mql-directory-row .mql-open-board { flex: 1; }
 
 /* ======================================================================
    Motherboard UI: what the Quest Log adds to the kit (styles/motherboard-ui.css).
@@ -604,3 +606,14 @@
 .mql-chat-rewards h3 { margin: 0 0 0.3rem; }
 .mql-chat-rewards h3 i { color: var(--mb-amber); }
 .mql-chat-rewards ul { margin: 0 0 0.3rem; padding-left: 1.1rem; }
+
+/* ---------- Group Board window ---------- */
+
+.application.mql-ui.mql-group-board .window-content { overflow: hidden; }
+.mql-ui .mql-gb-missing {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--mb-space-20);
+  text-align: center;
+}

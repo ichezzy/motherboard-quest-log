@@ -1,11 +1,12 @@
 /**
- * Journal sidebar: the "Quest Log" button at the top (GM and players), and journals that only
- * hold quests stay out of the list - quests live in the Quest Log, the journals are just where
+ * Journal sidebar: the "Quest Log" and "Group Board" buttons at the top (GM and players), and
+ * journals that only hold quests (and the Group Board's journal) stay out of the list - quests live in the Quest Log, the journals are just where
  * Foundry keeps them. Setting "Show quest journals" brings them back (e.g. to tidy up).
  */
 import { MODULE_ID, PAGE_TYPE } from "./constants.mjs";
 import { isQuestJournal } from "./logic.mjs";
 import { openQuestLog } from "./quest-log.mjs";
+import { openGroupBoard, isBoardJournal } from "./group-board.mjs";
 
 export function registerDirectorySetting() {
   game.settings.register(MODULE_ID, "showQuestJournals", {
@@ -35,7 +36,7 @@ export function onRenderJournalDirectory(app, element) {
 
 function hideQuestJournals(root) {
   for (const journal of game.journal) {
-    if (!holdsOnlyQuests(journal)) continue;
+    if (!holdsOnlyQuests(journal) && !isBoardJournal(journal)) continue;
     root.querySelector(`.directory-item[data-entry-id="${journal.id}"]`)?.remove();
   }
 }
@@ -45,6 +46,23 @@ export const refreshDirectory = foundry.utils.debounce(() => {
   if (ui.journal?.rendered) ui.journal.render();
 }, 100);
 
+function directoryButton(className, iconClass, text, open) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  const icon = document.createElement("i");
+  icon.className = iconClass;
+  icon.inert = true;
+  const label = document.createElement("span");
+  label.textContent = game.i18n.localize(text);
+  button.append(icon, " ", label);
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    open();
+  });
+  return button;
+}
+
 function addDirectoryButton(root) {
   if (root.querySelector(".mql-open-log")) return;
   const actions = root.querySelector(".header-actions");
@@ -53,20 +71,10 @@ function addDirectoryButton(root) {
 
   const row = document.createElement("div");
   row.className = "mql-directory-row";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "mql-open-log";
-  const icon = document.createElement("i");
-  icon.className = "fa-solid fa-list-check";
-  icon.inert = true;
-  const label = document.createElement("span");
-  label.textContent = game.i18n.localize("MQL.Log.Open");
-  button.append(icon, " ", label);
-  button.addEventListener("click", event => {
-    event.preventDefault();
-    openQuestLog();
-  });
-  row.append(button);
+  row.append(
+    directoryButton("mql-open-log", "fa-solid fa-list-check", "MQL.Log.Open", () => openQuestLog()),
+    directoryButton("mql-open-board", "fa-solid fa-diagram-project", "MQL.Group.Open", () => openGroupBoard())
+  );
 
   if (actions) actions.after(row);
   else header.prepend(row);
