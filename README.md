@@ -1,10 +1,10 @@
 # Motherboard: Quest Log
 
-Foundry VTT module for *White Signal* (Daggerheart, Foundryborne). Module id `motherboard-quest-log`. A simple quest log built on a new journal page type **Quest**: objectives you reveal one by one, a GM brief per quest, and a **Quest Log** window for everyone.
+Foundry VTT module for *White Signal* (Daggerheart, Foundryborne). Module id `motherboard-quest-log`. A simple quest log built on a new journal page type **Quest**: objectives you reveal one by one, a GM brief per quest, and a **Quest Log** window for everyone. Plus a **Group Board**: one board the players build together for the whole campaign.
 
 - Foundry **v14** (checked against the client code of 14.365), Daggerheart **2.12.9**
 - Plain ESM, no build step. Tests with `node --test`.
-- The page type is stored as `motherboard-quest-log.quest`.
+- The page types are stored as `motherboard-quest-log.quest`, and `.card` and `.string` for the Group Board.
 - Interface language: English.
 
 ## Installation
@@ -31,7 +31,7 @@ For quick tests without a release:
 
 ## Previewing the look
 
-`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window, follow-ups, hand-out, paste, session, secret mode and the delete confirm, as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the board. Once, copy these files from a Foundry install (not in git):
+`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window, follow-ups, hand-out, paste, session, secret mode, the delete confirm and the Group Board, as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
 - into `tools/preview/foundry/`: `public/css/foundry2.css` and `node_modules/handlebars/dist/handlebars.min.js` from Foundry's app folder
 - into `tools/preview/fonts/`: `signika-regular.woff2`, `signika-bold.woff2`, `bruno-ace.woff2`, `bruno-ace-sc.woff2` from Foundry's `public/fonts`, and the Daggerheart system's `assets/fonts/Montserrat-VariableFont_wght.ttf` as `montserrat.ttf`
 
@@ -78,6 +78,26 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **Look:** *Motherboard UI*, the shared look of the Motherboard modules - dark panels, left-aligned tabs and lists, the Quest Log's accent is amber. Its own parts: status as a stamp, urgent with hazard stripes, plates with a status edge, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. Explanations sit behind the **?** buttons. (The *Look* setting of 0.5 is gone; a stored value does nothing.)
 
+## Group Board
+
+One board for the whole group and the whole campaign, in its own window: the players pin what they found, write their own notes and connect it all - between sessions too, without the GM online.
+
+**Open it:** **Group Board** in the Quest Log, at the top of the Journal sidebar, or in the *Ferrond* group of the scene controls. Optional keybinding under *Configure Controls → Motherboard: Quest Log*.
+
+**After updating to 0.7:** the board brings two new page types, so the world needs one restart - *Return to Setup* and launch the world again (F5 is not enough; until then the window says so). Then the GM's client creates the journal "Group Board", which every player owns. It stays out of the Journal sidebar.
+
+**Cards:**
+- **Add note** - a note in the middle of the view, ready to write in. Ctrl+Enter finishes it.
+- **Found clues** - a drawer with the clues the group has found in the quests it can see; the badge counts those not on the board yet. Pin one or drag it onto the board. A clue goes on the board once; pinning it again shows where it is.
+- **From the sidebar** - drag actors, journals, journal pages, items and quests onto the board (a Data Carrier item becomes its page). Clicking the name opens it, quests in the Quest Log.
+- The **×** removes a card for everyone; a note with text asks first.
+
+**Moving around:** drag a card to move it (it snaps to the grid), drag the empty board to look around, turn the mouse wheel to zoom (around the pointer, 30 % to 150 %). The bar in the corner zooms step by step; the number takes you back to 100 %. Each player keeps their own zoom.
+
+**Traces:** drag from a card's pin (the solder pad on top) onto another card to connect them - two cards are connected once. Click a trace to cut it. Point at a card and its traces light up with a running signal. Traces find their own way around the other cards.
+
+**Who may do what:** everyone who owns the journal - all players by default - may add, move, connect and remove everything. Players with less see the board read-only (eye in the head). Every change shows up for everyone right away.
+
 ## Secret mode
 
 Foundry 14 sends every journal page to every client - hiding a page doesn't stop someone who opens the browser console. In **secret mode** the GM's parts of a quest - the brief, the conclusions and the follow-up texts - are only stored encrypted, as one package per quest (AES-GCM 256, key via PBKDF2 from the GM's secret word; same scheme as the Data Carrier module). The word stays in the GM's browser; the world only holds salt and a check value.
@@ -86,10 +106,10 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 - **One word for both modules:** if the Data Carrier module knows a secret word in this browser, the Quest Log uses it - on first start it turns secret mode on with that word and encrypts everything written so far.
 - Without the word the secret parts stay shut: the view says so, and the edit window shows no brief fields and locked conclusion and follow-up texts, so nothing can be overwritten. Clues, session numbers and ticks still work.
 - Still readable through the console: names, descriptions, objectives, clue texts and rewards of hidden quests. Briefs from 0.2 open as before.
+- The Group Board isn't encrypted: it only holds what the group knows anyway.
 
 ## Roadmap
 
-- **Phase 3c - the group's own board:** one shared board for the players (and the GM) in its own window: found clues, their own notes, NPCs and documents, connected by strings; stored in a journal the players own, so it works between sessions too.
 - **Phase 3d - extras:** on-screen tracker, "Open in Obsidian" button.
 
 ## Files
@@ -112,10 +132,14 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
 | `scripts/directory.mjs` | Button in the Journal sidebar, quest journals out of the list, quest links → Quest Log |
 | `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
+| `scripts/group-board.mjs` | Group Board window, its journal, live updates |
+| `scripts/card-model.mjs` | Fields of a Group Board card and string page |
+| `scripts/board-surface.mjs` | Group Board surface: cards, dragging, panning, zoom, traces (plain DOM, also used by the preview) |
+| `scripts/group-logic.mjs` | Group Board helpers: placing cards, the clue drawer, routing traces, zoom (tested) |
 | `scripts/logic.mjs` | Pure helpers (tested) |
-| `templates/` | Quest Log, quest view, edit window, follow-ups, secret mode, and the hand-out, paste and session dialogs |
+| `templates/` | Quest Log, quest view, edit window, follow-ups, secret mode, the hand-out, paste and session dialogs, and the Group Board (head, board, drawer) |
 | `styles/motherboard-ui.css` | The Motherboard UI kit, scoped to `.mql-ui` with the amber accent - generated, don't edit |
 | `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes) |
-| `styles/board.css` | The clue board (circuit board) |
+| `styles/board.css` | The clue board and the Group Board (circuit board) |
 | `tools/kit.mjs` | Builds `styles/motherboard-ui.css` from the kit: `node tools/kit.mjs <bundle.css> <tokens.json>` |
 | `tools/preview/` | Preview of all windows without Foundry |
