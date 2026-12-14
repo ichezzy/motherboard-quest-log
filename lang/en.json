@@ -333,9 +333,8 @@
     "Group": {
       "Title": "Group Board",
       "Open": "Group Board",
-      "Hint": "The group's own board for the whole campaign: everyone can add notes, move them around and remove them. Drag a card to move it, drag the empty board to look around. Changes show up for everyone right away.",
+      "Hint": "The group's own board for the whole campaign. Everyone can add notes, pin found clues and drag actors, journals, items and quests onto it from the sidebar. Drag a card to move it, drag the empty board to look around. Changes show up for everyone right away.",
       "AddNote": "Add note",
-      "Note": "Note",
       "NotePlaceholder": "Write something …",
       "Remove": "Remove",
       "RemoveTitle": "Remove note",
@@ -344,7 +343,23 @@
       "Missing": "The board is set up the next time the GM is online.",
       "JournalName": "Group Board",
       "PageHint": "Part of the Group Board - open it from the Quest Log or the Journal sidebar to see and change the cards.",
-      "NeedsRestart": "The Group Board needs one restart of the world after this update: the GM goes to Return to Setup and launches the world again."
+      "NeedsRestart": "The Group Board needs one restart of the world after this update: the GM goes to Return to Setup and launches the world again.",
+      "FoundClues": "Found clues",
+      "DrawerHint": "Clues the group has found in its quests. Pin one to the board or drag it there. A clue goes on the board once - pin it again to find it.",
+      "NoClues": "No clues found yet.",
+      "OpenClues": "{n} found clues not on the board yet",
+      "Pin": "Pin to the board",
+      "ShowOnBoard": "Show on the board",
+      "CantPin": "Only actors, journals, journal pages, items and quests can go on the board.",
+      "Kind": {
+        "note": "Note",
+        "clue": "Clue",
+        "person": "Person",
+        "item": "Item",
+        "document": "Document",
+        "quest": "Quest",
+        "link": "Link"
+      }
     }
   }
 }

@@ -48,7 +48,7 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
@@ -157,7 +157,8 @@ const WINDOWS = {
   }),
   board: gm => app({
     classes: ["mql-group-board", "mql-ui"], title: localize("MQL.Group.Title"), icon: "fa-solid fa-diagram-project", width: 1000, height: 700,
-    content: part(templates["group-board"](sample.groupBoard(gm)), "board")
+    content: (context => part(templates["group-board-head"](context), "head") + part(templates["group-board"](context), "board")
+      + part(templates["group-board-drawer"](context), "drawer"))(sample.groupBoard(gm))
   }),
   delete: () => dialog({
     classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
@@ -171,7 +172,7 @@ const WINDOWS = {
 function fillGroupBoard() {
   const surface = stage.querySelector(".mql-gb-surface");
   if (!surface) return;
-  const labels = { kind: localize("MQL.Group.Note"), remove: localize("MQL.Group.Remove"), placeholder: localize("MQL.Group.NotePlaceholder") };
+  const labels = { remove: localize("MQL.Group.Remove"), placeholder: localize("MQL.Group.NotePlaceholder") };
   for (const card of sample.boardCards) {
     const el = cardElement(card, { editable: true, labels });
     surface.append(el);

@@ -1,0 +1,37 @@
+<aside class="mql-gb-drawer" {{#unless drawerOpen}}hidden{{/unless}} aria-label="{{localize "MQL.Group.FoundClues"}}">
+  <div class="mql-gb-drawer-head">
+    <span class="mb-pill">{{localize "MQL.Group.FoundClues"}}</span>
+    <span class="mb-help" data-tooltip="{{localize "MQL.Group.DrawerHint"}}" aria-label="{{localize "MQL.Group.DrawerHint"}}">?</span>
+  </div>
+  <div class="mql-gb-drawer-list">
+    {{#each shelf}}
+    <section class="mql-gb-shelf">
+      <h3 class="mb-caps">{{name}}</h3>
+      <ul class="mb-stack">
+        {{#each clues}}
+        <li class="mql-plate mql-gb-shelf-clue {{#if pinned}}is-pinned{{/if}}" data-quest="{{../uuid}}" data-clue="{{id}}"
+            {{#if draggable}}draggable="true"{{/if}}>
+          <span class="mql-gb-shelf-text">
+            <span>{{label}}</span>
+            {{#if link}}<small><i class="{{link.icon}}" inert></i> {{link.name}}</small>{{/if}}
+          </span>
+          {{#if pinned}}
+          <button type="button" class="mql-icon-button" data-action="showClue"
+                  data-tooltip="{{localize "MQL.Group.ShowOnBoard"}}" aria-label="{{localize "MQL.Group.ShowOnBoard"}}">
+            <i class="fa-solid fa-location-crosshairs" inert></i>
+          </button>
+          {{else if canPin}}
+          <button type="button" class="mql-icon-button" data-action="pinClue"
+                  data-tooltip="{{localize "MQL.Group.Pin"}}" aria-label="{{localize "MQL.Group.Pin"}}">
+            <i class="fa-solid fa-thumbtack" inert></i>
+          </button>
+          {{/if}}
+        </li>
+        {{/each}}
+      </ul>
+    </section>
+    {{else}}
+    <p class="mb-lead">{{localize "MQL.Group.NoClues"}}</p>
+    {{/each}}
+  </div>
+</aside>

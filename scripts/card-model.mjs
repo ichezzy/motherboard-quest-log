@@ -19,9 +19,14 @@ export class CardData extends foundry.abstract.TypeDataModel {
       y: coordinate(),
       // A note's text.
       text: text(),
-      // Clue and link cards: the document behind the card. Clue cards also: which quest and clue.
+      // Clue and link cards: the document behind the card, its name and picture when it was pinned
+      // (shown when it is gone or the user may not see it any more).
       uuid: text(),
+      label: text(),
+      img: text(),
+      // Clue cards: which quest and clue. Quest cards: the quest. The quest's name when pinned.
       quest: text(),
+      questName: text(),
       clue: text()
     };
   }

@@ -21,7 +21,7 @@ const NO_GRAB = "textarea, input, button, a, [contenteditable]";
 const DRAG_START = 4;
 
 /** Screen pixels per board pixel: Foundry may scale a whole window. */
-function scaleOf(surface) {
+export function scaleOf(surface) {
   return surface.getBoundingClientRect().width / surface.offsetWidth || 1;
 }
 
@@ -31,10 +31,68 @@ export function fitText(field) {
   field.style.height = `${field.scrollHeight}px`;
 }
 
+/** An icon element (decorative). */
+function icon(className) {
+  const i = document.createElement("i");
+  i.className = className;
+  i.inert = true;
+  return i;
+}
+
+/**
+ * A link on a card: opens what it points to (the window decides how), or just its name
+ * when this user may not open it.
+ * @param {{uuid: string, name: string, icon: string, canOpen: boolean}} link
+ * @param {string} open   what to open: "link" or "quest"
+ */
+function linkElement(link, open, className = "mql-link") {
+  const el = document.createElement(link.canOpen ? "a" : "span");
+  el.className = className;
+  if (link.canOpen) {
+    el.dataset.open = open;
+    el.dataset.uuid = link.uuid;
+  }
+  const name = document.createElement("span");
+  name.textContent = link.name || "?";
+  el.append(icon(link.icon), name);
+  return el;
+}
+
+/**
+ * The inside of a clue or link card, from the window's view data:
+ *   clue  text, its link, the quest it belongs to
+ *   link  portrait (actors, items) and name
+ */
+function fillBody(body, card) {
+  const parts = [];
+  if (card.kind === "link") {
+    if (card.img) {
+      const img = document.createElement("img");
+      img.className = "mql-gb-portrait";
+      img.src = card.img;
+      img.alt = "";
+      img.draggable = false;
+      parts.push(img);
+    }
+    if (card.link) parts.push(linkElement(card.link, "link", "mql-gb-name"));
+  } else {
+    if (card.text) {
+      const text = document.createElement("p");
+      text.className = "mql-gb-clue-text";
+      text.textContent = card.text;
+      parts.push(text);
+    }
+    if (card.link) parts.push(linkElement(card.link, "link"));
+    if (card.quest) parts.push(linkElement({ ...card.quest, icon: "fa-solid fa-list-check" }, "quest", "mql-gb-quest"));
+  }
+  body.replaceChildren(...parts);
+}
+
 /**
  * A new card element.
- * @param {{id: string, kind: string, x: number, y: number, text?: string}} card
- * @param {{editable: boolean, labels: {kind: string, remove: string, placeholder: string}}} options
+ * @param {{id: string, kind: string, x: number, y: number, head: string, text?: string,
+ *          img?: string, link?: object, quest?: object}} card   the window's view data
+ * @param {{editable: boolean, labels: {remove: string, placeholder: string}}} options
  */
 export function cardElement(card, { editable, labels }) {
   const el = document.createElement("div");
@@ -49,7 +107,6 @@ export function cardElement(card, { editable, labels }) {
   head.className = "mql-gb-card-head";
   const label = document.createElement("span");
   label.className = "mql-card-label";
-  label.textContent = labels.kind;
   head.append(label);
   if (editable) {
     const remove = document.createElement("button");
@@ -57,10 +114,7 @@ export function cardElement(card, { editable, labels }) {
     remove.className = "mql-gb-remove";
     remove.dataset.tooltip = labels.remove;
     remove.setAttribute("aria-label", labels.remove);
-    const icon = document.createElement("i");
-    icon.className = "fa-solid fa-xmark";
-    icon.inert = true;
-    remove.append(icon);
+    remove.append(icon("fa-solid fa-xmark"));
     head.append(remove);
   }
   el.append(pin, head);
@@ -73,6 +127,10 @@ export function cardElement(card, { editable, labels }) {
     text.readOnly = !editable;
     text.spellcheck = false;
     el.append(text);
+  } else {
+    const body = document.createElement("div");
+    body.className = "mql-gb-body";
+    el.append(body);
   }
   updateCard(el, card);
   return el;
@@ -87,11 +145,31 @@ export function updateCard(el, card) {
     el.style.left = `${card.x}px`;
     el.style.top = `${card.y}px`;
   }
+  const label = el.querySelector(".mql-card-label");
+  if (label) label.textContent = card.head ?? "";
   const text = el.querySelector(".mql-gb-text");
   if (text && text !== document.activeElement && text.value !== (card.text ?? "")) {
     text.value = card.text ?? "";
     if (text.isConnected) fitText(text);
   }
+  const body = el.querySelector(".mql-gb-body");
+  if (body) fillBody(body, card);
+}
+
+/**
+ * Scroll a card into the middle of the view and let it light up for a moment.
+ * @param {HTMLElement} viewport
+ * @param {HTMLElement} card
+ */
+export function showCard(viewport, card) {
+  viewport.scrollTo({
+    left: card.offsetLeft + card.offsetWidth / 2 - viewport.clientWidth / 2,
+    top: card.offsetTop + card.offsetHeight / 2 - viewport.clientHeight / 2,
+    behavior: "smooth"
+  });
+  card.classList.remove("mql-gb-flash");
+  void card.offsetWidth; // restart the animation
+  card.classList.add("mql-gb-flash");
 }
 
 /**

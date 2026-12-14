@@ -609,7 +609,57 @@
 
 /* ---------- Group Board window ---------- */
 
-.application.mql-ui.mql-group-board .window-content { overflow: hidden; }
+/* Head across the top; below it the board and, when open, the "Found clues" drawer */
+.application.mql-ui.mql-group-board .window-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.mql-ui .mql-gb-head { grid-column: 1 / -1; }
+.mql-ui .mql-gb-viewport,
+.mql-ui .mql-gb-missing { grid-column: 1; grid-row: 2; }
+.mql-ui .mql-gb-drawer-toggle .mql-badge { margin-left: var(--mb-space-4); }
+.mql-ui .mql-gb-drawer-toggle[aria-pressed="true"] { border-color: var(--mb-accent); color: var(--mb-accent); }
+
+.mql-ui .mql-gb-drawer {
+  grid-column: 2;
+  grid-row: 2;
+  width: 290px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--mb-line);
+  background: var(--mb-bg);
+}
+.mql-ui .mql-gb-drawer[hidden] { display: none; }
+.mql-ui .mql-gb-drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-8);
+  padding: var(--mb-space-12) var(--mb-space-12) var(--mb-space-8);
+}
+.mql-ui .mql-gb-drawer-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--mb-space-12) var(--mb-space-12);
+}
+.mql-ui .mql-gb-shelf + .mql-gb-shelf { margin-top: var(--mb-space-12); }
+.mql-ui .mql-gb-shelf h3 { margin: 0 0 var(--mb-space-6); border: none; color: var(--mb-muted); font-size: 11px; }
+.mql-ui .mql-gb-shelf-clue {
+  min-height: 40px;
+  padding: var(--mb-space-6) var(--mb-space-6) var(--mb-space-6) var(--mb-space-10);
+  border-left-color: #4fc1a6;
+  font-size: 13px;
+}
+.mql-ui .mql-gb-shelf-clue[draggable="true"] { cursor: grab; }
+.mql-ui .mql-gb-shelf-clue.is-pinned { border-left-color: var(--mb-line-2); color: var(--mb-muted); }
+.mql-ui .mql-gb-shelf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.mql-ui .mql-gb-shelf-text small { color: var(--mb-muted); font: 400 11px/1.3 var(--mb-font-mono); }
+.mql-ui .mql-gb-shelf-clue .mql-icon-button { flex: none; }
+.mql-ui .mql-gb-drawer .mb-lead { margin: var(--mb-space-8) 0 0; font-size: 13px; }
 .mql-ui .mql-gb-missing {
   flex: 1;
   display: grid;

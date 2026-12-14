@@ -209,14 +209,32 @@ export function session() {
   return { hint: "Start session 6? (Last session: 5.) Follow-ups due by then show up in the reminder.", value: 6 };
 }
 
-/** Group Board: the window and a few notes (cards are added by board-surface.mjs). */
+/** Group Board: the window, a few cards (added by board-surface.mjs) and the drawer. */
 export function groupBoard(isGM) {
-  return { ready: true, canEdit: true, world: "White Signal", board: { width: 2400, height: 1600 }, isGM };
+  const link = (name, icon = "fa-solid fa-file-lines") => ({ uuid: "x", name, icon, canOpen: true });
+  return {
+    ready: true, canEdit: true, world: "White Signal", board: { width: 2400, height: 1600 }, isGM,
+    drawerOpen: true, openClues: 2, openCluesHint: "2 found clues not on the board yet",
+    shelf: [
+      { uuid: "Q1", name: "Die stumme Bake", clues: [
+        { id: "k1", label: "Ölspuren an der Wartungsluke – frisch.", link: null, pinned: true },
+        { id: "k2", label: "Rooks Logbuch", link: link("Rooks Logbuch", "fa-solid fa-compact-disc"), pinned: false, canPin: true, draggable: true }
+      ] },
+      { uuid: "Q2", name: "Ersatzteile für Kipton", clues: [
+        { id: "k3", label: "Die Kiste trägt das Zeichen der Gießerei.", link: link("Lieferschein"), pinned: false, canPin: true, draggable: true }
+      ] }
+    ]
+  };
 }
 
+const quest = { uuid: "Q1", name: "Die stumme Bake", canOpen: true };
 export const boardCards = [
-  { id: "n1", kind: "note", x: 64, y: 56, text: "Rook lügt über die Bake. Wer hat ihn bezahlt?" },
-  { id: "n2", kind: "note", x: 336, y: 104, text: "Signal kommt jede Nacht um 03:12 – immer aus Richtung Docks." },
-  { id: "n3", kind: "note", x: 120, y: 272, text: "" },
-  { id: "n4", kind: "note", x: 560, y: 304, text: "Vanya: Mara fragen, ob sie das Logo auf der Kiste kennt.\nKasimir: Hafenmeister?" }
+  { id: "n1", kind: "note", head: "Note", x: 64, y: 56, text: "Rook lügt über die Bake. Wer hat ihn bezahlt?" },
+  { id: "c1", kind: "clue", head: "Clue", x: 336, y: 96, text: "Ölspuren an der Wartungsluke – frisch.", link: null, quest },
+  { id: "c2", kind: "clue", head: "Clue", x: 600, y: 72, text: "Signal kommt jede Nacht um 03:12.",
+    link: { uuid: "x", name: "Rooks Logbuch", icon: "fa-solid fa-compact-disc", canOpen: true }, quest },
+  { id: "l1", kind: "link", head: "Person", x: 96, y: 288, img: PORTRAIT, link: { uuid: "x", name: "Rook", icon: "fa-solid fa-user", canOpen: true } },
+  { id: "l2", kind: "link", head: "Item", x: 392, y: 312, img: ITEM, link: { uuid: "x", name: "Health Stim", icon: "fa-solid fa-suitcase", canOpen: false } },
+  { id: "l3", kind: "link", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
+  { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" }
 ];

@@ -107,7 +107,8 @@
   font-size: var(--font-size-13, 13px);
 }
 .mql-board .mql-card-clue .mql-clue-text { flex: none; }
-.mql-board .mql-card-clue .mql-link {
+.mql-board .mql-card-clue .mql-link,
+.mql-board .mql-gb-card .mql-link {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -118,8 +119,10 @@
   font-size: var(--font-size-11, 11px);
   opacity: 0.85;
 }
-.mql-board .mql-card-clue a.mql-link { cursor: pointer; }
-.mql-board .mql-card-clue a.mql-link:hover { opacity: 1; }
+.mql-board .mql-card-clue a.mql-link,
+.mql-board .mql-gb-card a.mql-link { cursor: pointer; }
+.mql-board .mql-card-clue a.mql-link:hover,
+.mql-board .mql-gb-card a.mql-link:hover { opacity: 1; }
 
 /* GM: tick a clue right on its card */
 .mql-board .mql-card-check {
@@ -250,7 +253,8 @@
     linear-gradient(var(--c), var(--c)) bottom right / 9px 2px no-repeat,
     linear-gradient(var(--c), var(--c)) bottom right / 2px 9px no-repeat;
 }
-.mql-ui .mql-card-clue .mql-link {
+.mql-ui .mql-card-clue .mql-link,
+.mql-ui .mql-gb-card .mql-link {
   border-color: rgba(79, 193, 166, 0.55);
   color: #8fe3cd;
   font-family: var(--mb-font-mono);
@@ -427,7 +431,68 @@
   box-shadow: 0 0 0 1px #000, 0 0 12px rgba(227, 163, 63, 0.14), inset 0 0 16px rgba(227, 163, 63, 0.06);
 }
 .mql-ui .mql-gb-note::before { --c: rgba(227, 163, 63, 0.9); }
-.mql-ui .mql-gb-note .mql-card-label { color: #e3a33f; opacity: 0.85; font-family: var(--mb-font-mono); }
+.mql-ui .mql-gb-card .mql-card-label { color: #8fe3cd; opacity: 0.8; font-family: var(--mb-font-mono); }
+.mql-ui .mql-gb-note .mql-card-label { color: #e3a33f; opacity: 0.85; }
 .mql-ui .mql-gb-card.is-dragging {
   box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(227, 163, 63, 0.3);
+}
+
+/* Clue and link cards: teal screens like the clues in the quest view */
+.mql-gb-card .mql-gb-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: var(--font-size-13, 13px);
+  line-height: 1.4;
+}
+.mql-gb-card .mql-gb-clue-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.mql-gb-card .mql-link > span,
+.mql-gb-card .mql-gb-quest > span,
+.mql-gb-card .mql-gb-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-gb-card .mql-gb-quest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  font: 600 10.5px/1.3 var(--mb-font-head, inherit);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.mql-gb-card a.mql-gb-quest,
+.mql-gb-card a.mql-gb-name { cursor: pointer; }
+.mql-gb-card a.mql-gb-quest:hover { opacity: 1; text-decoration: underline; }
+
+.mql-gb-link .mql-gb-body {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mql-gb-card .mql-gb-portrait {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid rgba(79, 193, 166, 0.55);
+  border-radius: 3px;
+  background: #0a1311;
+}
+.mql-gb-card .mql-gb-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font: 700 14px/1.25 var(--mb-font-head, inherit);
+  letter-spacing: 0.03em;
+}
+.mql-gb-card a.mql-gb-name:hover { text-decoration: underline; }
+.mql-ui .mql-gb-card .mql-gb-name i { color: #8fe3cd; font-size: 12px; }
+
+/* Something dragged over the board; a card the drawer points at lights up */
+.mql-gb-viewport.is-drop-target { outline: 2px dashed rgba(227, 163, 63, 0.8); outline-offset: -4px; }
+.mql-board .mql-gb-card.mql-gb-flash { animation: mql-new-clue 1.2s ease-out 2; }
+@media (prefers-reduced-motion: reduce) {
+  .mql-board .mql-gb-card.mql-gb-flash { animation: none; outline: 2px solid var(--mql-accent); }
 }

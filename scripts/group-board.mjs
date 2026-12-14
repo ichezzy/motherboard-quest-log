@@ -5,11 +5,18 @@
  * the GM online (Foundry lets the owners of a journal create, change and delete its pages).
  * Every card is a page of its own (card-model.mjs). The journal stays out of the sidebar
  * (directory.mjs); the active GM creates it when it is missing.
+ *
+ * Cards: notes the group writes, found clues from the quests (the "Found clues" drawer), and
+ * actors, journals, items and quests dragged in from the sidebar.
  */
-import { MODULE_ID, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH } from "./constants.mjs";
+import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH } from "./constants.mjs";
 import { CardData, StringData } from "./card-model.mjs";
-import { freeSpot, placeCard, firstView } from "./group-logic.mjs";
-import { cardElement, updateCard, enableDragging, enablePanning, fitText } from "./board-surface.mjs";
+import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf } from "./group-logic.mjs";
+import { cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf } from "./board-surface.mjs";
+import { foundClues, clueLabel } from "./logic.mjs";
+import { allQuests, canSee } from "./visibility.mjs";
+import { linkInfo, linkFromDrop, openLink } from "./clues.mjs";
+import { openQuestLog } from "./quest-log.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
@@ -85,6 +92,11 @@ class BoardPageSheet extends JournalEntryPageHandlebarsSheet {
 
 /* ---------- The window ---------- */
 
+const TEMPLATES = `modules/${MODULE_ID}/templates`;
+
+/** Documents that can go on the board, and the Quest Log's own drag data for found clues. */
+const CLUE_DRAG = "mql-clue";
+
 export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
@@ -92,15 +104,18 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: "MQL.Group.Title", icon: "fa-solid fa-diagram-project", resizable: true },
     position: { width: 1000, height: 700 },
     actions: {
-      addNote: GroupBoard.#onAddNote
+      addNote: GroupBoard.#onAddNote,
+      toggleDrawer: GroupBoard.#onToggleDrawer,
+      pinClue: GroupBoard.#onPinClue,
+      showClue: GroupBoard.#onShowClue
     }
   };
 
+  /** Three parts: the head and the drawer redraw on their own, the board keeps its cards. */
   static PARTS = {
-    board: {
-      template: `modules/${MODULE_ID}/templates/group-board.hbs`,
-      scrollable: [".mql-gb-viewport"]
-    }
+    head: { template: `${TEMPLATES}/group-board-head.hbs` },
+    board: { template: `${TEMPLATES}/group-board.hbs`, scrollable: [".mql-gb-viewport"] },
+    drawer: { template: `${TEMPLATES}/group-board-drawer.hbs`, scrollable: [".mql-gb-drawer-list"] }
   };
 
   /** Card elements by page id. */
@@ -108,6 +123,9 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** A note created here: its text field gets the focus as soon as it shows up. */
   #focusNext = null;
+
+  /** Is the "Found clues" drawer open? */
+  #drawerOpen = false;
 
   get journal() {
     return boardJournal();
@@ -120,20 +138,38 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @inheritDoc */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const journal = this.journal;
     const typesKnown = boardTypesKnown();
+    const canEdit = this.canEdit;
+    const { groups, open } = clueShelf(shelfQuests(), new Set(this.#cardPages()
+      .filter(p => p.system.kind === "clue").map(p => clueKey(p.system.quest, p.system.clue))));
     return Object.assign(context, {
-      ready: Boolean(journal) && typesKnown,
+      ready: Boolean(this.journal) && typesKnown,
       restart: !typesKnown,
-      canEdit: typesKnown && this.canEdit,
+      canEdit,
       world: game.world.title,
-      board: BOARD_SIZE
+      board: BOARD_SIZE,
+      drawerOpen: this.#drawerOpen,
+      openClues: open,
+      openCluesHint: game.i18n.format("MQL.Group.OpenClues", { n: open }),
+      shelf: groups.map(group => ({
+        ...group,
+        clues: group.clues.map(clue => ({
+          ...clue,
+          // The link under the text - unless the clue has no text and is called after its link anyway.
+          link: clue.text?.trim() ? linkInfo(clue) : null,
+          canPin: canEdit && !clue.pinned,
+          draggable: canEdit && !clue.pinned
+        }))
+      }))
     });
   }
 
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    if (options.parts.includes("drawer")) this.#activateDrawer();
+    if (!options.parts.includes("board")) return;
+
     this.#cards.clear();
     const viewport = this.element.querySelector(".mql-gb-viewport");
     const surface = this.element.querySelector(".mql-gb-surface");
@@ -143,6 +179,17 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const page of pages) this.#addCard(page);
 
     enablePanning(viewport, surface);
+    // Links on cards open for everyone, also for those who may only look.
+    surface.addEventListener("click", event => {
+      const link = event.target.closest("[data-open]");
+      if (link) {
+        event.preventDefault();
+        openCardLink(link.dataset.uuid, link.dataset.open);
+        return;
+      }
+      const remove = event.target.closest(".mql-gb-remove");
+      if (remove && this.canEdit) this.#remove(remove.closest(".mql-gb-card")?.dataset.id);
+    });
     if (this.canEdit) {
       enableDragging(surface, { onDrop: (id, x, y) => this.#move(id, x, y) });
       surface.addEventListener("change", event => this.#onTextChange(event));
@@ -153,10 +200,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
         // Ctrl+Enter finishes a note.
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && event.target.matches(".mql-gb-text")) event.target.blur();
       });
-      surface.addEventListener("click", event => {
-        const button = event.target.closest(".mql-gb-remove");
-        if (button) this.#remove(button.closest(".mql-gb-card")?.dataset.id);
-      });
+      this.#dropZone(viewport, surface);
     }
     // First look: where the cards are.
     if (options.isFirstRender) {
@@ -166,22 +210,68 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
+  /** Clues in the drawer can be dragged onto the board. */
+  #activateDrawer() {
+    for (const row of this.element.querySelectorAll(".mql-gb-shelf-clue[draggable='true']")) {
+      row.addEventListener("dragstart", event => {
+        event.dataTransfer.setData("text/plain", JSON.stringify({ type: CLUE_DRAG, quest: row.dataset.quest, clue: row.dataset.clue }));
+        event.dataTransfer.effectAllowed = "copy";
+      });
+    }
+  }
+
+  /** Drop documents from the sidebar (and clues from the drawer) onto the board. */
+  #dropZone(viewport, surface) {
+    viewport.addEventListener("dragover", event => {
+      event.preventDefault();
+      viewport.classList.add("is-drop-target");
+    });
+    viewport.addEventListener("dragleave", event => {
+      if (!viewport.contains(event.relatedTarget)) viewport.classList.remove("is-drop-target");
+    });
+    viewport.addEventListener("drop", event => {
+      event.preventDefault();
+      viewport.classList.remove("is-drop-target");
+      const spot = dropSpot(event.clientX, event.clientY, surface.getBoundingClientRect(), scaleOf(surface));
+      this.#onDrop(event, spot).catch(err => console.error("motherboard-quest-log | Group Board", err));
+    });
+  }
+
+  async #onDrop(event, spot) {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+    if (data?.type === CLUE_DRAG) return this.#pinClue(data.quest, data.clue, spot);
+    const link = await linkFromDrop(data);
+    if (!link) {
+      ui.notifications.warn("MQL.Group.CantPin", { localize: true });
+      return;
+    }
+    const known = this.#cardPages().find(p => p.system.kind === "link" && p.system.uuid === link.uuid);
+    if (known) return this.#showCard(known.id);
+
+    const doc = link.doc;
+    const isQuest = doc.type === PAGE_TYPE;
+    const withImage = ["Actor", "Item"].includes(doc.documentName) && doc.img && !doc.img.startsWith("icons/svg/");
+    await this.#createCard({
+      name: link.name,
+      system: {
+        kind: "link", ...spot, uuid: link.uuid, label: link.name,
+        img: withImage ? doc.img : "", quest: isQuest ? link.uuid : "", questName: isQuest ? link.name : ""
+      }
+    });
+  }
+
   /** The cards, oldest first (newer ones lie on top). */
   #cardPages() {
     const pages = this.journal?.pages.contents.filter(p => p.type === CARD_TYPE) ?? [];
     return pages.sort((a, b) => a.sort - b.sort || (a._stats.createdTime ?? 0) - (b._stats.createdTime ?? 0));
   }
 
-  #cardData(page) {
-    return { id: page.id, kind: page.system.kind, x: page.system.x, y: page.system.y, text: page.system.text };
-  }
-
   #addCard(page) {
     const surface = this.element?.querySelector(".mql-gb-surface");
     if (!surface) return;
-    const el = cardElement(this.#cardData(page), {
+    const el = cardElement(cardView(page), {
       editable: this.canEdit,
-      labels: { kind: L(`MQL.Group.Note`), remove: L("MQL.Group.Remove"), placeholder: L("MQL.Group.NotePlaceholder") }
+      labels: { remove: L("MQL.Group.Remove"), placeholder: L("MQL.Group.NotePlaceholder") }
     });
     surface.append(el);
     this.#cards.set(page.id, el);
@@ -201,10 +291,66 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
       el?.remove();
       this.#cards.delete(page.id);
     } else if (el) {
-      updateCard(el, this.#cardData(page));
+      updateCard(el, cardView(page));
     } else {
       this.#addCard(page);
     }
+  }
+
+  /** A quest changed: clue and quest cards show what they know now. */
+  syncLinkedCards() {
+    if (!this.rendered) return;
+    for (const page of this.#cardPages()) {
+      const el = this.#cards.get(page.id);
+      if (el && page.system.kind !== "note") updateCard(el, cardView(page));
+    }
+  }
+
+  #showCard(id) {
+    const el = this.#cards.get(id);
+    const viewport = this.element.querySelector(".mql-gb-viewport");
+    if (el && viewport) showCard(viewport, el);
+  }
+
+  /** Where a card added by button lands: the middle of what this user sees right now. */
+  #centreSpot() {
+    const viewport = this.element.querySelector(".mql-gb-viewport");
+    const centre = placeCard(
+      viewport.scrollLeft + viewport.clientWidth / 2 - CARD_WIDTH / 2,
+      viewport.scrollTop + viewport.clientHeight / 2 - 60,
+      { width: CARD_WIDTH, height: 120 }
+    );
+    return freeSpot(this.#cardPages().map(p => p.system), centre.x, centre.y);
+  }
+
+  /** Create a card page on top of the others. */
+  async #createCard({ name, system }, { focus = false } = {}) {
+    const journal = this.journal;
+    if (!journal || !this.canEdit) return;
+    const last = Math.max(0, ...journal.pages.contents.map(p => p.sort));
+    const id = foundry.utils.randomID();
+    if (focus) this.#focusNext = id;
+    await journal.createEmbeddedDocuments("JournalEntryPage", [{
+      _id: id, name: name || L("MQL.Group.Kind.note"), type: CARD_TYPE, sort: last + CONST.SORT_INTEGER_DENSITY, system
+    }], { keepId: true });
+  }
+
+  /** Pin a found clue - once: if it is on the board already, show it. */
+  async #pinClue(questUuid, clueId, spot = null) {
+    const known = this.#cardPages().find(p => p.system.kind === "clue" && clueKey(p.system.quest, p.system.clue) === clueKey(questUuid, clueId));
+    if (known) return this.#showCard(known.id);
+    const quest = questUuid ? fromUuidSync(questUuid) : null;
+    const clue = quest && canSee(quest) && quest.system.status !== "hidden"
+      ? foundClues(quest.system.conclusions, quest.system.clues).find(c => c.id === clueId) : null;
+    if (!clue) return;
+    await this.#createCard({
+      name: clueLabel(clue).slice(0, 80),
+      system: {
+        kind: "clue", ...(spot ?? this.#centreSpot()),
+        text: clue.text, uuid: clue.uuid, label: linkInfo(clue)?.name ?? clue.name,
+        quest: quest.uuid, questName: quest.name, clue: clue.id
+      }
+    });
   }
 
   async #move(id, x, y) {
@@ -223,8 +369,9 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   async #remove(id) {
     const page = id ? this.journal?.pages.get(id) : null;
     if (!page) return;
-    // An empty note just goes; one with text asks first - it may be someone else's.
-    const text = this.#cards.get(id)?.querySelector(".mql-gb-text")?.value ?? page.system.text;
+    // Clues and links can be pinned again; a note with text asks first - it may be someone else's.
+    const text = page.system.kind === "note"
+      ? this.#cards.get(id)?.querySelector(".mql-gb-text")?.value ?? page.system.text : "";
     if (text.trim()) {
       const ok = await DialogV2.confirm({
         window: { title: "MQL.Group.RemoveTitle", icon: "fa-solid fa-trash" },
@@ -238,26 +385,91 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** "Add note": a new note in the middle of what this user sees right now. */
   static async #onAddNote() {
-    const journal = this.journal;
-    if (!journal || !this.canEdit) return;
-    const viewport = this.element.querySelector(".mql-gb-viewport");
-    const centre = placeCard(
-      viewport.scrollLeft + viewport.clientWidth / 2 - CARD_WIDTH / 2,
-      viewport.scrollTop + viewport.clientHeight / 2 - 60,
-      { width: CARD_WIDTH, height: 120 }
-    );
-    const { x, y } = freeSpot(this.#cardPages().map(p => p.system), centre.x, centre.y);
-    const last = Math.max(0, ...journal.pages.contents.map(p => p.sort));
-    const id = foundry.utils.randomID();
-    this.#focusNext = id;
-    await journal.createEmbeddedDocuments("JournalEntryPage", [{
-      _id: id,
-      name: L("MQL.Group.Note"),
-      type: CARD_TYPE,
-      sort: last + CONST.SORT_INTEGER_DENSITY,
-      system: { kind: "note", x, y, text: "" }
-    }], { keepId: true });
+    await this.#createCard({ name: L("MQL.Group.Kind.note"), system: { kind: "note", ...this.#centreSpot(), text: "" } }, { focus: true });
   }
+
+  static #onToggleDrawer(event, button) {
+    this.#drawerOpen = !this.#drawerOpen;
+    this.element.querySelector(".mql-gb-drawer")?.toggleAttribute("hidden", !this.#drawerOpen);
+    button.setAttribute("aria-pressed", String(this.#drawerOpen));
+  }
+
+  static async #onPinClue(event, button) {
+    const row = button.closest(".mql-gb-shelf-clue");
+    await this.#pinClue(row?.dataset.quest, row?.dataset.clue);
+  }
+
+  static #onShowClue(event, button) {
+    const row = button.closest(".mql-gb-shelf-clue");
+    const page = this.#cardPages().find(p => p.system.kind === "clue"
+      && clueKey(p.system.quest, p.system.clue) === clueKey(row?.dataset.quest, row?.dataset.clue));
+    if (page) this.#showCard(page.id);
+  }
+}
+
+/* ---------- What a card shows ---------- */
+
+/** Quests whose found clues the group may pin: the ones this user sees, never hidden ones. */
+function shelfQuests() {
+  return allQuests()
+    .filter(page => canSee(page) && page.system.status !== "hidden")
+    .map(page => ({ uuid: page.uuid, name: page.name, clues: foundClues(page.system.conclusions, page.system.clues) }));
+}
+
+/** A quest page, if this user may see it. */
+function visibleQuest(uuid) {
+  if (!uuid) return null;
+  try {
+    const page = fromUuidSync(uuid);
+    return page?.type === PAGE_TYPE && canSee(page) && page.system.status !== "hidden" ? page : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a card shows to this user. Clue and quest cards follow their quest while the user may
+ * see it; otherwise they keep what was pinned.
+ */
+function cardView(page) {
+  const s = page.system;
+  const view = { id: page.id, kind: s.kind, x: s.x, y: s.y };
+  if (s.kind === "note") return { ...view, head: L("MQL.Group.Kind.note"), text: s.text };
+
+  const quest = visibleQuest(s.quest);
+  if (s.kind === "clue") {
+    const live = quest?.system.clues.find(c => c.id === s.clue && c.found) ?? null;
+    const clue = live ?? { text: s.text, uuid: s.uuid, name: s.label };
+    return {
+      ...view,
+      head: L("MQL.Group.Kind.clue"),
+      text: cardText(clue.text),
+      link: linkInfo(clue),
+      quest: s.quest ? { uuid: s.quest, name: quest?.name ?? s.questName, canOpen: Boolean(quest) } : null
+    };
+  }
+
+  const isQuest = Boolean(s.quest);
+  const info = linkInfo({ uuid: s.uuid, name: s.label });
+  const link = info && (isQuest
+    ? { ...info, name: quest?.name ?? s.questName ?? info.name, icon: "fa-solid fa-list-check", canOpen: Boolean(quest) }
+    : info);
+  let img = s.img;
+  if (img && !isQuest) {
+    try {
+      img = fromUuidSync(s.uuid)?.img || img;
+    } catch { /* gone: keep the pinned picture */ }
+  }
+  return { ...view, head: L(`MQL.Group.Kind.${linkKind(s.uuid, isQuest)}`), img, link };
+}
+
+/** Open what a card links to: quests in the Quest Log, everything else as clues do. */
+async function openCardLink(uuid, what) {
+  if (!uuid) return;
+  if (what === "quest") return openQuestLog(uuid);
+  const doc = await fromUuid(uuid);
+  if (doc?.type === PAGE_TYPE) return openQuestLog(uuid);
+  return openLink(uuid);
 }
 
 /** Open the Group Board (only one at a time). */
@@ -272,6 +484,11 @@ export function toggleGroupBoard() {
   if (app?.rendered) return app.close();
   return openGroupBoard();
 }
+
+/** Redraw the head (count) and the drawer, once per burst of changes. */
+const refreshShelf = foundry.utils.debounce(() => {
+  openBoard()?.render({ parts: ["head", "drawer"] });
+}, 100);
 
 function openBoard() {
   const app = foundry.applications.instances.get(APP_ID);
@@ -319,7 +536,15 @@ export function registerGroupBoard() {
 
   for (const event of ["create", "update", "delete"]) {
     Hooks.on(`${event}JournalEntryPage`, page => {
-      if (isBoardPage(page)) openBoard()?.syncPage(page, event === "delete");
+      if (isBoardPage(page)) {
+        openBoard()?.syncPage(page, event === "delete");
+        // A clue went on the board or off it: the drawer and its count change.
+        if (event !== "update" && page.system?.kind === "clue") refreshShelf();
+      } else if (page.type === PAGE_TYPE) {
+        // A quest changed: found clues, names, who may see it.
+        refreshShelf();
+        openBoard()?.syncLinkedCards();
+      }
     });
   }
   // The journal itself came or went, or its owners changed: draw the window anew.
