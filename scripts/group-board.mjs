@@ -42,6 +42,15 @@ function ensureBoardJournal() {
   return creating;
 }
 
+/**
+ * Does the running world know the board's page types? Foundry reads them from module.json when
+ * the world is launched - right after an update without a relaunch it doesn't, and every new card
+ * would fail with "not a valid type".
+ */
+export function boardTypesKnown() {
+  return foundry.documents.JournalEntryPage.TYPES.includes(CARD_TYPE);
+}
+
 /** Is this page part of the Group Board? */
 export function isBoardPage(page) {
   return BOARD_TYPES.has(page?.type) && isBoardJournal(page.parent);
@@ -105,16 +114,18 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   get canEdit() {
-    return Boolean(this.journal?.isOwner);
+    return boardTypesKnown() && Boolean(this.journal?.isOwner);
   }
 
   /** @inheritDoc */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const journal = this.journal;
+    const typesKnown = boardTypesKnown();
     return Object.assign(context, {
-      ready: Boolean(journal),
-      canEdit: this.canEdit,
+      ready: Boolean(journal) && typesKnown,
+      restart: !typesKnown,
+      canEdit: typesKnown && this.canEdit,
       world: game.world.title,
       board: BOARD_SIZE
     });

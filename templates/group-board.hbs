@@ -25,7 +25,7 @@
   </div>
   {{else}}
   <div class="mql-gb-missing">
-    <p class="mb-lead">{{localize "MQL.Group.Missing"}}</p>
+    <p class="mb-lead">{{#if restart}}{{localize "MQL.Group.NeedsRestart"}}{{else}}{{localize "MQL.Group.Missing"}}{{/if}}</p>
   </div>
   {{/if}}
 </div>

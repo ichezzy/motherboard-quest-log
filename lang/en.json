@@ -343,7 +343,8 @@
       "ReadOnly": "You may look at the board, but not change it.",
       "Missing": "The board is set up the next time the GM is online.",
       "JournalName": "Group Board",
-      "PageHint": "Part of the Group Board - open it from the Quest Log or the Journal sidebar to see and change the cards."
+      "PageHint": "Part of the Group Board - open it from the Quest Log or the Journal sidebar to see and change the cards.",
+      "NeedsRestart": "The Group Board needs one restart of the world after this update: the GM goes to Return to Setup and launches the world again."
     }
   }
 }
