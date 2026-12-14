@@ -16,12 +16,12 @@
             {{#if link}}<small><i class="{{link.icon}}" inert></i> {{link.name}}</small>{{/if}}
           </span>
           {{#if pinned}}
-          <button type="button" class="mql-icon-button" data-action="showClue"
+          <button type="button" class="mb-icon-btn" data-action="showClue"
                   data-tooltip="{{localize "MQL.Group.ShowOnBoard"}}" aria-label="{{localize "MQL.Group.ShowOnBoard"}}">
             <i class="fa-solid fa-location-crosshairs" inert></i>
           </button>
           {{else if canPin}}
-          <button type="button" class="mql-icon-button" data-action="pinClue"
+          <button type="button" class="mb-icon-btn" data-action="pinClue"
                   data-tooltip="{{localize "MQL.Group.Pin"}}" aria-label="{{localize "MQL.Group.Pin"}}">
             <i class="fa-solid fa-thumbtack" inert></i>
           </button>

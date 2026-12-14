@@ -79,7 +79,7 @@ const LIST = [
   { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
   { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
 ];
-const STAMPS = { hidden: "mql-stamp-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "mql-stamp-muted" };
+const STAMPS = { hidden: "is-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "is-muted" };
 
 /** The Quest Log window (quest-log.hbs). */
 export function questLog(isGM) {

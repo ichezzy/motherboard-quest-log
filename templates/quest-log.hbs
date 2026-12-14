@@ -11,7 +11,7 @@
       </button>
       <button type="button" class="mb-btn is-ghost is-small mql-due-button {{#if due}}mql-has-due{{/if}}" data-action="followUps"
               data-tooltip="{{localize "MQL.FollowUp.Title"}}" aria-label="{{localize "MQL.FollowUp.Title"}}">
-        <i class="fa-solid fa-bell" inert></i>{{#if due}}<span class="mql-badge">{{due}}</span>{{/if}}
+        <i class="fa-solid fa-bell" inert></i>{{#if due}}<span class="mb-badge is-accent">{{due}}</span>{{/if}}
       </button>
       <button type="button" class="mb-btn is-small" data-action="create">
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}

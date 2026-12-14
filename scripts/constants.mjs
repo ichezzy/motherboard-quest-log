@@ -24,11 +24,11 @@ export const STATUS_ICONS = {
 
 /** A status as a small stamp (Motherboard UI): the kit's colours, a neutral one for the rest. */
 export const STATUS_STAMPS = {
-  hidden: "mql-stamp-muted",
+  hidden: "is-muted",
   active: "is-active",
   completed: "is-ok",
   failed: "is-failed",
-  abandoned: "mql-stamp-muted"
+  abandoned: "is-muted"
 };
 
 /** Tabs of the Quest Log window. "hidden" is GM only. */

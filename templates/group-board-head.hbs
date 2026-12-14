@@ -15,7 +15,7 @@
     <button type="button" class="mb-btn is-ghost is-small mql-gb-drawer-toggle" data-action="toggleDrawer"
             aria-pressed="{{#if drawerOpen}}true{{else}}false{{/if}}">
       <i class="fa-solid fa-magnifying-glass" inert></i> {{localize "MQL.Group.FoundClues"}}
-      {{#if openClues}}<span class="mql-badge" data-tooltip="{{openCluesHint}}">{{openClues}}</span>{{/if}}
+      {{#if openClues}}<span class="mb-badge is-accent" data-tooltip="{{openCluesHint}}">{{openClues}}</span>{{/if}}
     </button>
     {{/if}}
     <span class="mb-help" data-tooltip="{{localize "MQL.Group.Hint"}}" aria-label="{{localize "MQL.Group.Hint"}}">?</span>

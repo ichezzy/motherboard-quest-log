@@ -19,12 +19,12 @@ const ROOT_CLASS = ".mql-ui";
 
 /**
  * The Quest Log's accent is amber. Amber reads as text everywhere, so it is also the "soft" accent.
- * White on amber is only 2.2:1, so filled buttons need a dark amber - the kit has none yet.
- * Until it has "mb-amber-dark", this one (white on it 4.95:1) stands in; run this script again
- * once the kit has it and the kit's value is used.
+ * Filled buttons use the kit's dark amber (white on it 4.95:1); text on the full amber (hover) is
+ * dark, white on amber would only be 2.2:1.
  */
-const ACCENT = { "mb-accent": "mb-amber", "mb-accent-dark": "mb-amber-dark", "mb-accent-soft": "mb-amber" };
-const STAND_INS = { "mb-amber-dark": "#9C6414" };
+const ACCENT = { "mb-accent": "mb-amber", "mb-accent-dark": "mb-amber-dark", "mb-accent-soft": "mb-amber", "mb-accent-ink": "mb-bg" };
+/** Tokens the kit doesn't have yet (name → value); used only while the kit lacks them. */
+const STAND_INS = {};
 
 /** No web fonts in Foundry: Barlow when another module loads it, else Montserrat (Daggerheart ships it).
  *  Carolingian UI draws every h1–h3 in its own title font on top of this. */

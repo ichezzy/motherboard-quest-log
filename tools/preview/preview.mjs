@@ -117,7 +117,7 @@ const WINDOWS = {
     content: part(templates["quest-log"](sample.questLogClosed(gm)), "log")
   }),
   edit: () => app({
-    tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet", "mql-ui", "mb-gm"],
+    tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet", "mql-ui", "mb-gm", "mb-page-sheet"],
     title: "Quest: Die stumme Bake", icon: "fa-solid fa-list-check", width: 720, height: 820,
     content: `<header class="journal-header" data-application-part="header">
         <input type="text" name="name" class="title" value="Die stumme Bake" placeholder="Page Title" aria-label="Page Title">

@@ -63,7 +63,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
    */
   _initializeApplicationOptions(options) {
     options = super._initializeApplicationOptions(options);
-    if (options.mode !== "view") options.classes.push("mql-ui", "mb-gm");
+    if (options.mode !== "view") options.classes.push("mql-ui", "mb-gm", "mb-page-sheet");
     return options;
   }
 

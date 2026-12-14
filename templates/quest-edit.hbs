@@ -68,13 +68,13 @@
         <input type="checkbox" name="system.objectives.{{@index}}.optional" data-field="optional" {{checked optional}}
                aria-label="{{localize "MQL.Edit.Optional"}}">
         <span class="mql-row-buttons">
-          <button type="button" class="mql-icon-button" data-mql-action="move-up"
+          <button type="button" class="mb-icon-btn" data-mql-action="move-up"
                   data-tooltip="{{localize "MQL.Edit.MoveUp"}}" aria-label="{{localize "MQL.Edit.MoveUp"}}">
             <i class="fa-solid fa-arrow-up" inert></i></button>
-          <button type="button" class="mql-icon-button" data-mql-action="move-down"
+          <button type="button" class="mb-icon-btn" data-mql-action="move-down"
                   data-tooltip="{{localize "MQL.Edit.MoveDown"}}" aria-label="{{localize "MQL.Edit.MoveDown"}}">
             <i class="fa-solid fa-arrow-down" inert></i></button>
-          <button type="button" class="mql-icon-button" data-mql-action="delete-objective"
+          <button type="button" class="mb-icon-btn" data-mql-action="delete-objective"
                   data-tooltip="{{localize "MQL.Edit.Delete"}}" aria-label="{{localize "MQL.Edit.Delete"}}">
             <i class="fa-solid fa-trash" inert></i></button>
         </span>
@@ -98,7 +98,7 @@
   <section class="mql-edit-section mql-clues-set" data-mql-list="clues">
     {{> head title=(localize "MQL.Edit.Clues") help=(localize "MQL.Edit.CluesHint")}}
     {{#if secretsLocked}}{{#if clueGroups.length}}
-    <p class="mql-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.ConclusionsLocked"}}</p>
+    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.ConclusionsLocked"}}</p>
     {{/if}}{{/if}}
     {{#each clueGroups}}
     <div class="mql-conclusion-edit" data-id="{{id}}">
@@ -110,7 +110,7 @@
         <span class="mql-found-count {{#if few}}mql-few{{/if}}"
               {{#if few}}data-tooltip="{{localize "MQL.Edit.FewClues"}}"{{/if}}>{{countLabel}}</span>
         {{#unless ../secretsLocked}}
-        <button type="button" class="mql-icon-button" data-mql-action="delete-conclusion"
+        <button type="button" class="mb-icon-btn" data-mql-action="delete-conclusion"
                 data-tooltip="{{localize "MQL.Edit.DeleteConclusion"}}" aria-label="{{localize "MQL.Edit.DeleteConclusion"}}">
           <i class="fa-solid fa-trash" inert></i></button>
         {{/unless}}
@@ -122,7 +122,7 @@
                 data-tooltip="{{localize "MQL.Edit.ClueDrop"}}">
             {{#if link}}
             <i class="{{link.icon}}" inert></i><span class="mql-clue-link-name">{{link.name}}</span>
-            <button type="button" class="mql-icon-button" data-mql-action="clear-link"
+            <button type="button" class="mb-icon-btn" data-mql-action="clear-link"
                     data-tooltip="{{localize "MQL.Edit.ClearLink"}}" aria-label="{{localize "MQL.Edit.ClearLink"}}">
               <i class="fa-solid fa-xmark" inert></i></button>
             {{else}}
@@ -134,7 +134,7 @@
           <label class="mql-found-toggle">
             <input type="checkbox" data-field="found" {{checked found}}> {{localize "MQL.Edit.Found"}}
           </label>
-          <button type="button" class="mql-icon-button" data-mql-action="delete-clue"
+          <button type="button" class="mb-icon-btn" data-mql-action="delete-clue"
                   data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
             <i class="fa-solid fa-trash" inert></i></button>
         </li>
@@ -175,7 +175,7 @@
         <span class="mql-reward-name">{{name}}</span>
         <input type="number" data-field="quantity" value="{{quantity}}" min="1" step="1"
                aria-label="{{localize "MQL.Edit.Quantity"}}" data-tooltip="{{localize "MQL.Edit.Quantity"}}">
-        <button type="button" class="mql-icon-button" data-mql-action="delete-reward"
+        <button type="button" class="mb-icon-btn" data-mql-action="delete-reward"
                 data-tooltip="{{localize "MQL.Edit.DeleteReward"}}" aria-label="{{localize "MQL.Edit.DeleteReward"}}">
           <i class="fa-solid fa-trash" inert></i></button>
       </div>
@@ -202,7 +202,7 @@
   <section class="mql-edit-section mql-brief-set">
     {{#if briefLocked}}
     {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.Encrypted") chipClass="is-ready"}}
-    <p class="mql-warning"><i class="fa-solid fa-key" inert></i> {{briefLocked}}</p>
+    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{briefLocked}}</p>
     {{else if secretOn}}
     {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.Encrypted") chipClass="is-ready" help=(localize "MQL.Edit.BriefEncrypted")}}
     {{else}}
@@ -222,7 +222,7 @@
   <section class="mql-edit-section mql-follow-ups-set" data-mql-list="follow-ups">
     {{> head title=(localize "MQL.Edit.FollowUps") chip=sessionChip help=followUpsHelp}}
     {{#if secretsLocked}}{{#if followUps.length}}
-    <p class="mql-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.FollowUpsLocked"}}</p>
+    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.FollowUpsLocked"}}</p>
     {{/if}}{{/if}}
     {{#if followUps.length}}
     <ol class="mql-follow-up-rows">
@@ -242,7 +242,7 @@
         <input type="checkbox" data-field="done" {{checked done}} aria-label="{{localize "MQL.Edit.Done"}}">
         <span class="mql-row-buttons">
           {{#unless ../secretsLocked}}
-          <button type="button" class="mql-icon-button" data-mql-action="delete-follow-up"
+          <button type="button" class="mb-icon-btn" data-mql-action="delete-follow-up"
                   data-tooltip="{{localize "MQL.Edit.DeleteFollowUp"}}" aria-label="{{localize "MQL.Edit.DeleteFollowUp"}}">
             <i class="fa-solid fa-trash" inert></i></button>
           {{/unless}}
