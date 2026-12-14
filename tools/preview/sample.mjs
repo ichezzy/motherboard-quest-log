@@ -99,24 +99,34 @@ export function questLog(isGM) {
   };
 }
 
-/** The quest tracker (tracker.hbs), as trackerQuests() builds it - the same for GM and players. */
-export function tracker() {
-  return {
-    quests: [
-      { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, progress: { done: 1, total: 2 }, open: [
-        { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
-        { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
-      ] },
-      { uuid: "q2", name: "Ein Lied für Nachglut", urgent: false, optional: false, progress: { done: 2, total: 3 }, open: [
-        { id: "o1", text: "Mara Venn den letzten Vers bringen", optional: false }
-      ] },
-      { uuid: "q3", name: "Das Gewicht des Zahnrads", urgent: false, optional: false, progress: { done: 0, total: 0 }, open: [] },
-      { uuid: "q1", name: "Ersatzteile für Kipton", urgent: false, optional: true, progress: { done: 0, total: 2 }, open: [
-        { id: "o1", text: "Drei Ventile aus dem Schrottfeld holen", optional: false },
-        { id: "o2", text: "Mit Kipton über den Preis reden", optional: false }
-      ] }
-    ]
-  };
+/**
+ * The quest tracker (tracker.hbs), as trackerQuests() builds it - the same for GM and players.
+ * changes: a new quest and a new objective light up, a ticked objective fades (caught mid-way).
+ */
+export function tracker({ changes = false, collapsed = false } = {}) {
+  const plain = { fresh: false, done: false, age: "" };
+  const quests = [
+    { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, progress: { done: 1, total: 2 }, objectives: [
+      { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
+      { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
+    ] },
+    { uuid: "q2", name: "Ein Lied für Nachglut", urgent: false, optional: false, progress: { done: 2, total: 3 }, objectives: [
+      { id: "o1", text: "Mara Venn den letzten Vers bringen", optional: false }
+    ] },
+    { uuid: "q3", name: "Das Gewicht des Zahnrads", urgent: false, optional: false, progress: { done: 0, total: 0 }, objectives: [] },
+    { uuid: "q1", name: "Ersatzteile für Kipton", urgent: false, optional: true, progress: { done: 0, total: 2 }, objectives: [
+      { id: "o1", text: "Drei Ventile aus dem Schrottfeld holen", optional: false },
+      { id: "o2", text: "Mit Kipton über den Preis reden", optional: false }
+    ] }
+  ].map(q => ({ ...plain, ...q, objectives: q.objectives.map(o => ({ ...plain, ...o })) }));
+  if (changes) {
+    const [bake, lied, zahnrad] = quests;
+    bake.progress = { done: 2, total: 2 };
+    bake.objectives[0] = { ...bake.objectives[0], done: true, age: "animation-delay: -1200ms" };
+    lied.objectives.push({ ...plain, id: "o4", text: "Den Chor in der Unterführung finden", optional: false, fresh: true, age: "animation-delay: -400ms" });
+    Object.assign(zahnrad, { fresh: true, age: "animation-delay: -400ms" });
+  }
+  return { quests, count: quests.length, collapsed, floating: false };
 }
 
 /** The Closed tab, to see the stamps. */

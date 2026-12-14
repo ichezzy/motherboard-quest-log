@@ -70,20 +70,72 @@ export function sortQuests(quests) {
 /**
  * What the quest tracker shows: active quests as players see them - revealed objectives only,
  * the open ones as plain text. Urgent first, optional ones last.
+ * `keep` holds what was just finished and stays a moment longer, crossed out: a completed
+ * quest's uuid, or "uuid/objectiveId" for a done objective (see trackerChanges).
  * @param {Array<{uuid: string, name: string, status: string, urgent?: boolean, optional?: boolean, objectives?: object[]}>} quests
+ * @param {Set<string>} [keep]
  */
-export function trackerQuests(quests = []) {
-  return sortQuests(quests.filter(q => q.status === "active")).map(q => ({
+export function trackerQuests(quests = [], keep = new Set()) {
+  const listed = q => q.status === "active" || (q.status === "completed" && keep.has(q.uuid));
+  return sortQuests(quests.filter(listed)).map(q => ({
     uuid: q.uuid,
     name: q.name,
     urgent: isUrgent(q),
     optional: isOptional(q),
+    done: q.status !== "active",
     progress: progress(q.objectives, false),
-    open: visibleObjectives(q.objectives, false)
-      .filter(o => !o.done)
-      .map(o => ({ id: o.id, text: plainLabel(o.text), optional: Boolean(o.optional) }))
+    objectives: visibleObjectives(q.objectives, false)
+      .filter(o => !o.done || keep.has(`${q.uuid}/${o.id}`))
+      .map(o => ({ id: o.id, text: plainLabel(o.text), optional: Boolean(o.optional), done: Boolean(o.done) }))
       .filter(o => o.text)
   }));
+}
+
+/**
+ * What the tracker has open right now: quest uuid → ids of its open objectives.
+ * @param {ReturnType<typeof trackerQuests>} list
+ * @returns {Map<string, Set<string>>}
+ */
+export function trackerSnapshot(list = []) {
+  return new Map(list.filter(q => !q.done).map(q => [q.uuid, new Set(q.objectives.filter(o => !o.done).map(o => o.id))]));
+}
+
+/**
+ * What changed on the tracker since it was last drawn: new things light up, finished things
+ * are crossed out and fade. Something hidden again or deleted just goes.
+ * Keys: a quest's uuid, or "uuid/objectiveId".
+ * @param {Map<string, Set<string>>|null} before  the last snapshot; null on the first draw (nothing is new then)
+ * @param {Map<string, Set<string>>} after  the snapshot now
+ * @param {object[]} quests  every quest the user can see, any status - to tell "done" from "gone"
+ * @returns {{fresh: string[], done: string[]}}
+ */
+export function trackerChanges(before, after, quests = []) {
+  const fresh = [];
+  const done = [];
+  if (!before) return { fresh, done };
+  for (const [uuid, ids] of after) {
+    const was = before.get(uuid);
+    if (!was) {
+      fresh.push(uuid);
+      continue;
+    }
+    for (const id of ids) if (!was.has(id)) fresh.push(`${uuid}/${id}`);
+  }
+  const byUuid = new Map(quests.map(q => [q.uuid, q]));
+  for (const [uuid, ids] of before) {
+    const quest = byUuid.get(uuid);
+    const now = after.get(uuid);
+    if (!now) {
+      if (quest?.status === "completed") done.push(uuid);
+      continue;
+    }
+    for (const id of ids) {
+      if (now.has(id)) continue;
+      const objective = quest?.objectives?.find(o => o.id === id);
+      if (objective?.done && objective.revealed) done.push(`${uuid}/${id}`);
+    }
+  }
+  return { fresh, done };
 }
 
 /* -------------------------------------------- */

@@ -1,6 +1,21 @@
 <div class="mql-tracker-frame">
+  {{!-- The head is the handle: drag it to move the tracker. --}}
   <header class="mql-tracker-head">
-    <span class="mql-tracker-title"><i class="fa-solid fa-list-check" inert></i> {{localize "MQL.Tracker.Title"}}</span>
+    <span class="mql-tracker-title">
+      <i class="fa-solid fa-list-check" inert></i> {{localize "MQL.Tracker.Title"}}
+      {{#if collapsed}}{{#if count}}<span class="mb-badge">{{count}}</span>{{/if}}{{/if}}
+    </span>
+    {{#if floating}}
+    <button type="button" class="mb-icon-btn" data-action="dockTracker"
+            data-tooltip="{{localize "MQL.Tracker.Dock"}}" aria-label="{{localize "MQL.Tracker.Dock"}}">
+      <i class="fa-solid fa-arrow-right-to-bracket" inert></i>
+    </button>
+    {{/if}}
+    <button type="button" class="mb-icon-btn" data-action="collapseTracker" aria-expanded="{{#if collapsed}}false{{else}}true{{/if}}"
+            data-tooltip="{{#if collapsed}}{{localize "MQL.Tracker.Expand"}}{{else}}{{localize "MQL.Tracker.Collapse"}}{{/if}}"
+            aria-label="{{#if collapsed}}{{localize "MQL.Tracker.Expand"}}{{else}}{{localize "MQL.Tracker.Collapse"}}{{/if}}">
+      <i class="fa-solid {{#if collapsed}}fa-chevron-down{{else}}fa-chevron-up{{/if}}" inert></i>
+    </button>
     <button type="button" class="mb-icon-btn" data-action="openLog"
             data-tooltip="{{localize "MQL.Tracker.OpenLog"}}" aria-label="{{localize "MQL.Tracker.OpenLog"}}">
       <i class="fa-solid fa-book-open" inert></i>
@@ -11,21 +26,23 @@
     </button>
   </header>
 
+  {{#unless collapsed}}
   {{#if quests.length}}
+  {{!-- is-new lights up once, is-done is crossed out and fades; style carries the animation's age across re-draws. --}}
   <ol class="mql-tracker-quests">
     {{#each quests}}
-    <li class="mql-tracker-quest {{#if urgent}}is-urgent{{/if}}" data-uuid="{{uuid}}">
+    <li class="mql-tracker-quest {{#if urgent}}is-urgent{{/if}} {{#if fresh}}is-new{{/if}} {{#if done}}is-done{{/if}}" data-uuid="{{uuid}}" style="{{age}}">
       <button type="button" class="mql-tracker-name" data-action="openQuest" data-uuid="{{uuid}}">
         {{#if urgent}}<i class="fa-solid fa-fire mql-tracker-fire" role="img" aria-label="{{localize "MQL.View.Urgent"}}"></i>{{/if}}
         <span class="mql-tracker-quest-name">{{name}}</span>
         {{#if optional}}<span class="mb-chip">{{localize "MQL.Log.Optional"}}</span>{{/if}}
         {{#if progress.total}}<span class="mql-tracker-count">{{progress.done}}/{{progress.total}}</span>{{/if}}
       </button>
-      {{#if open.length}}
+      {{#if objectives.length}}
       <ul class="mql-tracker-objectives">
-        {{#each open}}
-        <li data-id="{{id}}">
-          <i class="fa-regular fa-square" inert></i>
+        {{#each objectives}}
+        <li class="{{#if fresh}}is-new{{/if}} {{#if done}}is-done{{/if}}" data-id="{{id}}" style="{{age}}">
+          <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
           <span>{{text}}{{#if optional}} <span class="mql-tracker-optional">{{localize "MQL.View.Optional"}}</span>{{/if}}</span>
         </li>
         {{/each}}
@@ -37,4 +54,5 @@
   {{else}}
   <p class="mql-tracker-empty">{{localize "MQL.Log.Empty.active"}}</p>
   {{/if}}
+  {{/unless}}
 </div>

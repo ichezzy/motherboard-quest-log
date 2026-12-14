@@ -343,8 +343,11 @@
       "Show": "Show the quest tracker",
       "Hide": "Hide the quest tracker",
       "OpenLog": "Open the Quest Log",
+      "Collapse": "Collapse",
+      "Expand": "Expand",
+      "Dock": "Back to the sidebar",
       "Setting": "Quest tracker",
-      "SettingHint": "A small panel next to the sidebar with the active quests and their open objectives. Click a quest to open it in the Quest Log."
+      "SettingHint": "A small panel next to the sidebar with the active quests and their open objectives. Click a quest to open it in the Quest Log, drag the head to move the panel."
     },
     "Group": {
       "Title": "Group Board",

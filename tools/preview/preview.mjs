@@ -169,6 +169,12 @@ const WINDOWS = {
   tracker: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
     + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker(sample.tracker()), "tracker")}</aside>`
     + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
+  trackerChanges: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
+    + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker(sample.tracker({ changes: true })), "tracker")}</aside>`
+    + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
+  trackerCollapsed: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
+    + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker(sample.tracker({ collapsed: true })), "tracker")}</aside>`
+    + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
   trackerEmpty: () => `<section class="pv-ui-right"><div id="interface"><div id="ui-right-column-1">`
     + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker({ quests: [] }), "tracker")}</aside>`
     + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,

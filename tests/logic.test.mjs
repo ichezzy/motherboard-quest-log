@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests,
+  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -84,13 +84,48 @@ test("tracker: active quests as players see them, open revealed objectives as pl
   assert.deepEqual(list.map(q => q.uuid), ["c", "b", "a"]);
   const bake = list[1];
   assert.deepEqual(bake.progress, { done: 1, total: 2 });
-  assert.deepEqual(bake.open, [
-    { id: "2", text: "Talk to Rook", optional: false },
-    { id: "3", text: "Objective 3", optional: true }
+  assert.deepEqual(bake.objectives, [
+    { id: "2", text: "Talk to Rook", optional: false, done: false },
+    { id: "3", text: "Objective 3", optional: true, done: false }
   ]);
   assert.equal(list[0].urgent, true);
   assert.equal(list[2].optional, true);
+  assert.equal(list[0].done, false);
   assert.deepEqual(trackerQuests(), []);
+});
+
+test("tracker: something just finished stays a moment, crossed out, in its place", () => {
+  const quests = [
+    { uuid: "b", name: "Bake", status: "active", objectives: [o("1", { revealed: true, done: true }), o("2", { revealed: true })] },
+    { uuid: "d", name: "Alt", status: "completed", objectives: [] },
+    { uuid: "f", name: "Lost", status: "failed", objectives: [] }
+  ];
+  const list = trackerQuests(quests, new Set(["b/1", "d", "f"]));
+  assert.deepEqual(list.map(q => [q.uuid, q.done]), [["d", true], ["b", false]]);
+  assert.deepEqual(list[1].objectives.map(x => [x.id, x.done]), [["1", true], ["2", false]]);
+  assert.deepEqual([...trackerSnapshot(list)], [["b", new Set(["2"])]]);
+});
+
+test("tracker: what lights up and what fades", () => {
+  const snap = entries => new Map(entries.map(([uuid, ids]) => [uuid, new Set(ids)]));
+  const before = snap([["b", ["1", "2", "3", "4"]], ["c", []], ["x", []], ["y", []]]);
+  const after = snap([["b", ["2", "5"]], ["c", ["9"]], ["n", ["1"]]]);
+  const quests = [
+    { uuid: "b", status: "active", objectives: [
+      o("1", { revealed: true, done: true }),  // ticked: fades
+      o("2", { revealed: true }),
+      o("3", { revealed: false }),             // hidden again: just goes
+      o("5", { revealed: true })               // new: lights up
+    ] },                                       // 4 was deleted: just goes
+    { uuid: "c", status: "active", objectives: [o("9", { revealed: true })] },
+    { uuid: "n", status: "active", objectives: [o("1", { revealed: true })] },
+    { uuid: "x", status: "completed", objectives: [] },
+    { uuid: "y", status: "hidden", objectives: [] }
+  ];
+  const { fresh, done } = trackerChanges(before, after, quests);
+  assert.deepEqual(fresh, ["b/5", "c/9", "n"]);
+  assert.deepEqual(done, ["b/1", "x"]);
+  assert.deepEqual(trackerChanges(null, after, quests), { fresh: [], done: [] });
 });
 
 test("events: a visible quest becomes urgent", () => {
