@@ -61,6 +61,10 @@
       <i class="fa-solid fa-fire" inert></i> {{#if urgent}}{{localize "MQL.View.NotUrgent"}}{{else}}{{localize "MQL.View.MarkUrgent"}}{{/if}}
     </button>
     {{/unless}}
+    <button type="button" class="mb-btn is-ghost is-small {{#if optional}}mql-on{{/if}}" data-mql-action="toggle-optional"
+            aria-pressed="{{#if optional}}true{{else}}false{{/if}}">
+      <i class="fa-solid fa-signs-post" inert></i> {{#if optional}}{{localize "MQL.View.NotOptional"}}{{else}}{{localize "MQL.View.MarkOptional"}}{{/if}}
+    </button>
     <button type="button" class="mb-btn is-ghost is-small" data-mql-action="edit"><i class="fa-solid fa-pen-to-square" inert></i> {{localize "MQL.View.Edit"}}</button>
     <button type="button" class="mb-btn is-ghost is-small mql-delete" data-mql-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "MQL.View.Delete"}}</button>
   </div>

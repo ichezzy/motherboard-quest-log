@@ -236,6 +236,8 @@
       "Urgent": "Urgent",
       "MarkUrgent": "Mark urgent",
       "NotUrgent": "Not urgent",
+      "MarkOptional": "Mark optional",
+      "NotOptional": "Not optional",
       "OpenGiver": "Open actor",
       "GiverNoAccess": "You don't have access to this actor.",
       "Clues": "Clues",

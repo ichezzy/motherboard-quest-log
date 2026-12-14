@@ -240,6 +240,7 @@ export function activateQuestView(root, page) {
   on("edit", () => page.sheet.render({ force: true }));
   on("delete", () => deleteQuest(page));
   on("toggle-urgent", () => page.update({ "system.urgent": !page.system.urgent }));
+  on("toggle-optional", () => page.update({ "system.optional": !page.system.optional }));
   on("toggle-done", button => toggle(page, button.dataset.id, "done"));
   on("toggle-reveal", button => toggle(page, button.dataset.id, "revealed"));
 
