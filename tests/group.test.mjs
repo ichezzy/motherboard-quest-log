@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeCard, freeSpot, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings, chamferPath, routeBetween, segmentsOf } from "../scripts/group-logic.mjs";
+import { placeCard, freeSpot, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings, chamferPath, routeBetween, segmentsOf,
+  ZOOM_STEPS, clampZoom, canZoom, zoomStep, wheelZoom, zoomLabel, zoomBox } from "../scripts/group-logic.mjs";
 
 const card = { width: 208, height: 120 };
 const board = { width: 2400, height: 1600 };
@@ -142,4 +143,41 @@ test("traces don't run on top of each other", () => {
   // Traces into the same pin share their last stretch, and that is fine.
   const third = routeBetween({ x: 700, top: 96, bottom: 140 }, lower, [], segmentsOf(second));
   assert.equal(third[1].y, 220);
+});
+
+test("zoom stays between 30 % and 150 %; odd values mean 100 %", () => {
+  assert.equal(clampZoom(0.1), 0.3);
+  assert.equal(clampZoom(4), 1.5);
+  assert.equal(clampZoom("0.8"), 0.8);
+  assert.equal(clampZoom(null), 1);
+  assert.equal(clampZoom("nonsense"), 1);
+  assert.equal(clampZoom(-2), 1);
+});
+
+test("zoom buttons go step by step, also from a wheel zoom in between", () => {
+  assert.equal(zoomStep(1, 1), 1.25);
+  assert.equal(zoomStep(1, -1), 0.8);
+  assert.equal(zoomStep(0.9, 1), 1);
+  assert.equal(zoomStep(0.9, -1), 0.8);
+  assert.equal(zoomStep(1.5, 1), 1.5);
+  assert.equal(zoomStep(0.3, -1), 0.3);
+  assert.ok(ZOOM_STEPS.includes(1));
+  assert.equal(canZoom(1.5, 1), false);
+  assert.equal(canZoom(1.5, -1), true);
+  assert.equal(canZoom(0.3, -1), false);
+});
+
+test("the mouse wheel zooms smoothly, a notch at a time", () => {
+  assert.ok(Math.abs(wheelZoom(1, -100) - 1.15) < 1e-9); // up: in
+  assert.ok(Math.abs(wheelZoom(1, 100) - 1 / 1.15) < 1e-9); // down: out
+  assert.equal(wheelZoom(1, 1000), wheelZoom(1, 100)); // a fast spin counts as one notch
+  assert.ok(wheelZoom(1, 2) < 1); // a touchpad's small steps still move
+  assert.equal(wheelZoom(0.3, 100), 0.3);
+  assert.equal(wheelZoom(1, 0), 1);
+});
+
+test("the zoomed board's size and label", () => {
+  assert.deepEqual(zoomBox(0.5, { width: 2400, height: 1600 }), { scale: 0.5, width: 1200, height: 800, label: "50%" });
+  assert.equal(zoomLabel(0.8696), "87%");
+  assert.equal(zoomBox("x").scale, 1);
 });

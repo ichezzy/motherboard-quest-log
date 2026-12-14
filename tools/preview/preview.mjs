@@ -5,7 +5,7 @@
  * Handlebars comes from cdnjs (index.html); the helpers below stand in for Foundry's.
  */
 import { showBoards } from "../../scripts/board.mjs";
-import { cardElement, enableDragging, enablePanning, fitText, drawTraces, enableHighlight, enableConnecting } from "../../scripts/board-surface.mjs";
+import { cardElement, enableDragging, enablePanning, fitText, drawTraces, enableHighlight, enableConnecting, enableZoom } from "../../scripts/board-surface.mjs";
 import { liveStrings, stringKey } from "../../scripts/group-logic.mjs";
 import * as sample from "./sample.mjs";
 
@@ -209,7 +209,9 @@ function fillGroupBoard() {
     }
   });
   enableHighlight(surface);
-  enablePanning(stage.querySelector(".mql-gb-viewport"), surface);
+  const viewport = stage.querySelector(".mql-gb-viewport");
+  enablePanning(viewport, surface);
+  enableZoom(viewport, surface, stage.querySelector(".mql-gb-zoombar"), { zoom: 1, onZoom: zoom => console.log("zoom", zoom) });
 }
 
 /* ---------- Controls ---------- */

@@ -214,6 +214,7 @@ export function groupBoard(isGM) {
   const link = (name, icon = "fa-solid fa-file-lines") => ({ uuid: "x", name, icon, canOpen: true });
   return {
     ready: true, canEdit: true, world: "White Signal", board: { width: 2400, height: 1600 }, isGM,
+    zoom: { scale: 1, width: 2400, height: 1600, label: "100%" },
     drawerOpen: true, openClues: 2, openCluesHint: "2 found clues not on the board yet",
     shelf: [
       { uuid: "Q1", name: "Die stumme Bake", clues: [

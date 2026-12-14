@@ -617,7 +617,7 @@
   overflow: hidden;
 }
 .mql-ui .mql-gb-head { grid-column: 1 / -1; }
-.mql-ui .mql-gb-viewport,
+.mql-ui .mql-gb-stage,
 .mql-ui .mql-gb-missing { grid-column: 1; grid-row: 2; }
 .mql-ui .mql-gb-drawer-toggle .mql-badge { margin-left: var(--mb-space-4); }
 .mql-ui .mql-gb-drawer-toggle[aria-pressed="true"] { border-color: var(--mb-accent); color: var(--mb-accent); }

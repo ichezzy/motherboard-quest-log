@@ -333,7 +333,7 @@
     "Group": {
       "Title": "Group Board",
       "Open": "Group Board",
-      "Hint": "The group's own board for the whole campaign. Everyone can add notes, pin found clues and drag actors, journals, items and quests onto it from the sidebar. Drag a card to move it, drag the empty board to look around. To connect two cards, drag from one card's pin onto the other; click a trace to cut it. Changes show up for everyone right away.",
+      "Hint": "The group's own board for the whole campaign. Everyone can add notes, pin found clues and drag actors, journals, items and quests onto it from the sidebar. Drag a card to move it, drag the empty board to look around, turn the mouse wheel to zoom. To connect two cards, drag from one card's pin onto the other; click a trace to cut it. Changes show up for everyone right away.",
       "AddNote": "Add note",
       "NotePlaceholder": "Write something …",
       "Remove": "Remove",
@@ -354,6 +354,10 @@
       "Connect": "Drag onto another card to connect them",
       "Cut": "Click to cut this trace",
       "Trace": "Trace",
+      "Zoom": "Zoom",
+      "ZoomIn": "Zoom in",
+      "ZoomOut": "Zoom out",
+      "ZoomReset": "Back to 100%",
       "Kind": {
         "note": "Note",
         "clue": "Clue",

@@ -230,3 +230,48 @@ export function routeBetween(a, b, cards = [], taken = [], edge = 6) {
   }
   return best;
 }
+
+/* ---------- Zoom ---------- */
+
+/** The zoom buttons' steps (1 = 100 %); the mouse wheel zooms freely in between. */
+export const ZOOM_STEPS = [0.3, 0.4, 0.5, 0.65, 0.8, 1, 1.25, 1.5];
+const ZOOM_MIN = ZOOM_STEPS[0];
+const ZOOM_MAX = ZOOM_STEPS.at(-1);
+
+/** One notch of a mouse wheel (about 100 pixels) zooms by 15 %. */
+const WHEEL_RATE = Math.log(1.15) / 100;
+
+/** A zoom the board can show: between the smallest and the largest step; 1 for anything odd. */
+export function clampZoom(zoom) {
+  const z = Number(zoom);
+  if (!Number.isFinite(z) || z <= 0) return 1;
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+}
+
+/** Can the board zoom further in (+1) or out (-1)? */
+export function canZoom(zoom, direction) {
+  const z = clampZoom(zoom);
+  return direction > 0 ? z < ZOOM_MAX - 0.001 : z > ZOOM_MIN + 0.001;
+}
+
+/** The next button step from a zoom: in (+1) or out (-1). */
+export function zoomStep(zoom, direction) {
+  const z = clampZoom(zoom);
+  if (direction > 0) return ZOOM_STEPS.find(step => step > z + 0.001) ?? ZOOM_MAX;
+  return ZOOM_STEPS.findLast(step => step < z - 0.001) ?? ZOOM_MIN;
+}
+
+/** The zoom after the mouse wheel turned by deltaY pixels (down zooms out). */
+export function wheelZoom(zoom, deltaY) {
+  const delta = Math.max(-100, Math.min(100, Number(deltaY) || 0));
+  return clampZoom(clampZoom(zoom) * Math.exp(-delta * WHEEL_RATE));
+}
+
+/** The zoom as the bar shows it. */
+export const zoomLabel = zoom => `${Math.round(clampZoom(zoom) * 100)}%`;
+
+/** The board at a zoom: its scale, and the size it takes up in the view. */
+export function zoomBox(zoom, board = BOARD_SIZE) {
+  const scale = clampZoom(zoom);
+  return { scale, width: board.width * scale, height: board.height * scale, label: zoomLabel(scale) };
+}

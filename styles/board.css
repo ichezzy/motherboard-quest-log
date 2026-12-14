@@ -329,12 +329,28 @@
 
 /* ---------- Group Board: a big circuit board to scroll around, cards placed by hand ---------- */
 
+/* The stage holds the view and, in its corner, the zoom bar. */
+.mql-gb-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
 .mql-gb-viewport {
   flex: 1;
+  min-width: 0;
   min-height: 0;
+  display: flex;
   overflow: auto;
   overscroll-behavior: contain;
   background: #050908;
+}
+/* Takes the zoomed board's size (set by script); a board smaller than the view sits in its middle. */
+.mql-gb-zoom {
+  flex: none;
+  position: relative;
+  margin: auto;
+  overflow: hidden;
 }
 .mql-gb-surface {
   position: relative;
@@ -342,7 +358,38 @@
   box-sizing: border-box;
   cursor: grab;
   touch-action: none;
+  transform-origin: 0 0;
 }
+.mql-ui .mql-gb-zoombar {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--mb-radius);
+  background: rgba(20, 21, 24, 0.92);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.mql-ui .mql-gb-zoombar .mql-icon-button { width: 28px; height: 28px; font-size: 13px; }
+.mql-ui .mql-gb-zoombar .mql-icon-button:disabled { opacity: 0.35; cursor: default; background: transparent; }
+.mql-ui .mql-gb-zoom-level {
+  width: 52px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--mb-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--mb-text);
+  font: 400 12px/1 var(--mb-font-mono);
+}
+.mql-ui .mql-gb-zoom-level:hover { background: var(--mb-card-2); color: var(--mb-white); }
+.mql-ui .mql-gb-zoom-level:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
 .mql-gb-surface.is-panning { cursor: grabbing; }
 .mql-gb-strings {
   position: absolute;

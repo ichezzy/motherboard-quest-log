@@ -1,7 +1,23 @@
 {{#if ready}}
-<div class="mql-gb-viewport mql-board">
-  <div class="mql-gb-surface" style="width: {{board.width}}px; height: {{board.height}}px;">
-    <svg class="mql-gb-strings mql-board-strings" aria-hidden="true"></svg>
+<div class="mql-gb-stage">
+  <div class="mql-gb-viewport mql-board">
+    <div class="mql-gb-zoom" style="width: {{zoom.width}}px; height: {{zoom.height}}px;">
+      <div class="mql-gb-surface" data-scale="{{zoom.scale}}"
+           style="width: {{board.width}}px; height: {{board.height}}px; transform: scale({{zoom.scale}});">
+        <svg class="mql-gb-strings mql-board-strings" aria-hidden="true"></svg>
+      </div>
+    </div>
+  </div>
+  <div class="mql-gb-zoombar" role="group" aria-label="{{localize "MQL.Group.Zoom"}}">
+    <button type="button" class="mql-icon-button" data-zoom="out"
+            data-tooltip="{{localize "MQL.Group.ZoomOut"}}" aria-label="{{localize "MQL.Group.ZoomOut"}}">
+      <i class="fa-solid fa-minus" inert></i>
+    </button>
+    <button type="button" class="mql-gb-zoom-level" data-zoom="reset" data-tooltip="{{localize "MQL.Group.ZoomReset"}}">{{zoom.label}}</button>
+    <button type="button" class="mql-icon-button" data-zoom="in"
+            data-tooltip="{{localize "MQL.Group.ZoomIn"}}" aria-label="{{localize "MQL.Group.ZoomIn"}}">
+      <i class="fa-solid fa-plus" inert></i>
+    </button>
   </div>
 </div>
 {{else}}

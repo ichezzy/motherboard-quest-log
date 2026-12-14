@@ -6,16 +6,21 @@
  * through updateCard().
  *
  * Markup (see templates/group-board.hbs):
- *   .mql-gb-viewport                 scrolls
- *     .mql-gb-surface                the board, BOARD_SIZE pixels
- *       svg.mql-gb-strings           traces between the cards' pins, below the cards
- *         g.mql-gb-string-set > g.mql-gb-string    one per string
- *         g.mql-gb-string-draft      the trace being drawn right now
- *       .mql-card.mql-gb-card        one per card, placed with left/top
- *         .mql-pin                   the card's connector
+ *   .mql-gb-stage
+ *     .mql-gb-viewport               scrolls
+ *       .mql-gb-zoom                 takes the zoomed board's size, so the view scrolls right
+ *         .mql-gb-surface            the board, BOARD_SIZE pixels, scaled by the zoom
+ *           svg.mql-gb-strings       traces between the cards' pins, below the cards
+ *             g.mql-gb-string-set > g.mql-gb-string    one per string
+ *             g.mql-gb-string-draft  the trace being drawn right now
+ *           .mql-card.mql-gb-card    one per card, placed with left/top
+ *             .mql-pin               the card's connector
+ *     .mql-gb-zoombar                zoom out, the zoom (back to 100 %), zoom in
+ *
+ * Card positions are board pixels whatever the zoom; scaleOf() turns screen pixels into them.
  */
 import { CARD_WIDTH } from "./constants.mjs";
-import { placeCard, routeBetween, chamferPath, segmentsOf } from "./group-logic.mjs";
+import { placeCard, routeBetween, chamferPath, segmentsOf, clampZoom, canZoom, zoomStep, wheelZoom, zoomLabel } from "./group-logic.mjs";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -25,9 +30,9 @@ const NO_GRAB = "textarea, input, button, a, [contenteditable], .mql-pin";
 /** How far the pointer must move before a press becomes a drag (screen pixels). */
 const DRAG_START = 4;
 
-/** Screen pixels per board pixel: Foundry may scale a whole window. */
-export function scaleOf(surface) {
-  return surface.getBoundingClientRect().width / surface.offsetWidth || 1;
+/** Screen pixels per CSS pixel of an element: Foundry may scale a whole window, the board has its zoom too. */
+export function scaleOf(element) {
+  return element.getBoundingClientRect().width / element.offsetWidth || 1;
 }
 
 /** Let a note's text field grow with its text. */
@@ -168,9 +173,12 @@ export function updateCard(el, card) {
  * @param {HTMLElement} card
  */
 export function showCard(viewport, card) {
+  const view = viewport.getBoundingClientRect();
+  const box = card.getBoundingClientRect();
+  const scale = scaleOf(viewport);
   viewport.scrollTo({
-    left: card.offsetLeft + card.offsetWidth / 2 - viewport.clientWidth / 2,
-    top: card.offsetTop + card.offsetHeight / 2 - viewport.clientHeight / 2,
+    left: viewport.scrollLeft + (box.left + box.width / 2 - view.left) / scale - viewport.clientLeft - viewport.clientWidth / 2,
+    top: viewport.scrollTop + (box.top + box.height / 2 - view.top) / scale - viewport.clientTop - viewport.clientHeight / 2,
     behavior: "smooth"
   });
   card.classList.remove("mql-gb-flash");
@@ -231,7 +239,7 @@ export function enablePanning(viewport, surface) {
   surface.addEventListener("pointerdown", event => {
     if (event.button !== 0 || event.target.closest(".mql-gb-card, .mql-gb-string-hit")) return;
     event.preventDefault();
-    const scale = scaleOf(surface);
+    const scale = scaleOf(viewport); // the view scrolls in its own pixels, not the zoomed board's
     const start = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
     surface.setPointerCapture(event.pointerId);
     surface.classList.add("is-panning");
@@ -248,6 +256,95 @@ export function enablePanning(viewport, surface) {
     surface.addEventListener("pointermove", move);
     surface.addEventListener("pointerup", end);
     surface.addEventListener("pointercancel", end);
+  });
+}
+
+/* ---------- Zoom ---------- */
+
+/** The board's zoom right now (1 = 100 %). */
+export function zoomOf(surface) {
+  return clampZoom(surface.dataset.scale ?? 1);
+}
+
+/** Show the board at a zoom: the surface is scaled, the box around it takes the scaled size. */
+function setZoom(surface, zoom) {
+  surface.dataset.scale = String(zoom);
+  surface.style.transform = `scale(${zoom})`;
+  const box = surface.parentElement;
+  box.style.width = `${surface.offsetWidth * zoom}px`;
+  box.style.height = `${surface.offsetHeight * zoom}px`;
+}
+
+/** The middle of what the view shows, in screen pixels. */
+function viewMiddle(viewport) {
+  const rect = viewport.getBoundingClientRect();
+  const scale = scaleOf(viewport);
+  return {
+    x: rect.left + (viewport.clientLeft + viewport.clientWidth / 2) * scale,
+    y: rect.top + (viewport.clientTop + viewport.clientHeight / 2) * scale
+  };
+}
+
+/** The board point in the middle of the view (board pixels): where new cards go. */
+export function viewCentre(viewport, surface) {
+  const middle = viewMiddle(viewport);
+  const rect = surface.getBoundingClientRect();
+  const scale = scaleOf(surface);
+  return { x: (middle.x - rect.left) / scale, y: (middle.y - rect.top) / scale };
+}
+
+/** Zoom, and keep the board point under a screen point (the pointer, or the view's middle) where it is. */
+function zoomAt(viewport, surface, zoom, point = viewMiddle(viewport)) {
+  const before = surface.getBoundingClientRect();
+  const scale = scaleOf(surface);
+  const x = (point.x - before.left) / scale;
+  const y = (point.y - before.top) / scale;
+  setZoom(surface, zoom);
+  const after = surface.getBoundingClientRect();
+  const next = scaleOf(surface);
+  const view = scaleOf(viewport);
+  viewport.scrollLeft += (after.left + x * next - point.x) / view;
+  viewport.scrollTop += (after.top + y * next - point.y) / view;
+}
+
+/**
+ * Zoom with the mouse wheel (around the pointer) and the bar's buttons: [data-zoom] "out",
+ * "reset" (back to 100 %) and "in".
+ * @param {HTMLElement} viewport
+ * @param {HTMLElement} surface
+ * @param {HTMLElement|null} bar
+ * @param {{zoom?: number, onZoom?: (zoom: number) => void}} [options]   zoom: to start with
+ */
+export function enableZoom(viewport, surface, bar, { zoom = 1, onZoom } = {}) {
+  const show = z => {
+    const level = bar?.querySelector(".mql-gb-zoom-level");
+    if (level) level.textContent = zoomLabel(z);
+    for (const button of bar?.querySelectorAll("[data-zoom='in'], [data-zoom='out']") ?? []) {
+      button.disabled = !canZoom(z, button.dataset.zoom === "in" ? 1 : -1);
+    }
+  };
+  const go = (z, point) => {
+    z = clampZoom(z);
+    if (z === zoomOf(surface)) return;
+    zoomAt(viewport, surface, z, point);
+    show(z);
+    onZoom?.(z);
+  };
+  setZoom(surface, clampZoom(zoom));
+  show(zoomOf(surface));
+
+  viewport.addEventListener("wheel", event => {
+    if (!event.deltaY) return; // sideways: let the view scroll
+    event.preventDefault();
+    const pixels = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 100 : 1;
+    go(wheelZoom(zoomOf(surface), event.deltaY * pixels), { x: event.clientX, y: event.clientY });
+  }, { passive: false });
+  bar?.addEventListener("click", event => {
+    const button = event.target.closest("[data-zoom]");
+    if (!button) return;
+    const z = zoomOf(surface);
+    if (button.dataset.zoom === "reset") go(1);
+    else go(zoomStep(z, button.dataset.zoom === "in" ? 1 : -1));
   });
 }
 

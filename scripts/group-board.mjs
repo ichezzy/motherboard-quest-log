@@ -9,13 +9,14 @@
  * Cards: notes the group writes, found clues from the quests (the "Found clues" drawer), and
  * actors, journals, items and quests dragged in from the sidebar. Strings (pages too) tie two
  * cards together: drag from one card's pin to another card, click a trace to cut it.
+ * The mouse wheel and the bar in the corner zoom; each user keeps their own zoom.
  */
 import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH } from "./constants.mjs";
 import { CardData, StringData } from "./card-model.mjs";
-import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings } from "./group-logic.mjs";
+import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings, clampZoom, zoomBox } from "./group-logic.mjs";
 import {
   cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf,
-  drawTraces, enableHighlight, enableConnecting
+  drawTraces, enableHighlight, enableConnecting, enableZoom, viewCentre
 } from "./board-surface.mjs";
 import { foundClues, clueLabel } from "./logic.mjs";
 import { allQuests, canSee } from "./visibility.mjs";
@@ -28,6 +29,9 @@ const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 const L = key => game.i18n.localize(key);
 const APP_ID = "mql-group-board";
 const BOARD_FLAG = "groupBoard";
+
+/** Where this browser remembers the board's zoom. */
+const ZOOM_KEY = `${MODULE_ID}.groupBoardZoom`;
 
 /* ---------- The journal ---------- */
 
@@ -134,6 +138,9 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   /** A redraw of the traces is waiting for the next frame. */
   #traceFrame = null;
 
+  /** This user's zoom (1 = 100 %), kept for the next time the board opens. */
+  #zoom = clampZoom(localStorage.getItem(ZOOM_KEY) ?? 1);
+
   get journal() {
     return boardJournal();
   }
@@ -155,6 +162,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
       canEdit,
       world: game.world.title,
       board: BOARD_SIZE,
+      zoom: zoomBox(this.#zoom),
       drawerOpen: this.#drawerOpen,
       openClues: open,
       openCluesHint: game.i18n.format("MQL.Group.OpenClues", { n: open }),
@@ -187,6 +195,13 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#drawTraces();
 
     enablePanning(viewport, surface);
+    enableZoom(viewport, surface, this.element.querySelector(".mql-gb-zoombar"), {
+      zoom: this.#zoom,
+      onZoom: zoom => {
+        this.#zoom = zoom;
+        localStorage.setItem(ZOOM_KEY, String(zoom));
+      }
+    });
     enableHighlight(surface);
     // Links on cards open for everyone, also for those who may only look.
     surface.addEventListener("click", event => {
@@ -220,8 +235,8 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     // First look: where the cards are.
     if (options.isFirstRender) {
       const { left, top } = firstView(pages.map(p => p.system));
-      viewport.scrollLeft = left;
-      viewport.scrollTop = top;
+      viewport.scrollLeft = left * this.#zoom;
+      viewport.scrollTop = top * this.#zoom;
     }
   }
 
@@ -356,12 +371,8 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Where a card added by button lands: the middle of what this user sees right now. */
   #centreSpot() {
-    const viewport = this.element.querySelector(".mql-gb-viewport");
-    const centre = placeCard(
-      viewport.scrollLeft + viewport.clientWidth / 2 - CARD_WIDTH / 2,
-      viewport.scrollTop + viewport.clientHeight / 2 - 60,
-      { width: CARD_WIDTH, height: 120 }
-    );
+    const middle = viewCentre(this.element.querySelector(".mql-gb-viewport"), this.element.querySelector(".mql-gb-surface"));
+    const centre = placeCard(middle.x - CARD_WIDTH / 2, middle.y - 60, { width: CARD_WIDTH, height: 120 });
     return freeSpot(this.#cardPages().map(p => p.system), centre.x, centre.y);
   }
 
