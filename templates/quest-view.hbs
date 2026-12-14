@@ -44,29 +44,40 @@
 
   {{#if isGM}}
   <div class="mql-gm-bar">
-    {{#if hidden}}
-    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="reveal"><i class="fa-solid fa-eye" inert></i> {{localize "MQL.View.Reveal"}}</button>
-    {{else}}
-    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="hide"><i class="fa-solid fa-eye-slash" inert></i> {{localize "MQL.View.Hide"}}</button>
-    {{/if}}
-    <label class="mql-status-pick">
-      <span class="mb-caps">{{localize "MQL.Quest.FIELDS.status.label"}}</span>
-      <select data-mql-status>
-        {{#each statuses}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </label>
-    {{#unless closed}}
-    <button type="button" class="mb-btn is-ghost is-small {{#if urgent}}mql-on{{/if}}" data-mql-action="toggle-urgent"
-            aria-pressed="{{#if urgent}}true{{else}}false{{/if}}">
-      <i class="fa-solid fa-fire" inert></i> {{#if urgent}}{{localize "MQL.View.NotUrgent"}}{{else}}{{localize "MQL.View.MarkUrgent"}}{{/if}}
-    </button>
-    {{/unless}}
-    <button type="button" class="mb-btn is-ghost is-small {{#if optional}}mql-on{{/if}}" data-mql-action="toggle-optional"
-            aria-pressed="{{#if optional}}true{{else}}false{{/if}}">
-      <i class="fa-solid fa-signs-post" inert></i> {{#if optional}}{{localize "MQL.View.NotOptional"}}{{else}}{{localize "MQL.View.MarkOptional"}}{{/if}}
-    </button>
-    <button type="button" class="mb-btn is-ghost is-small" data-mql-action="edit"><i class="fa-solid fa-pen-to-square" inert></i> {{localize "MQL.View.Edit"}}</button>
-    <button type="button" class="mb-btn is-ghost is-small mql-delete" data-mql-action="delete"><i class="fa-solid fa-trash" inert></i> {{localize "MQL.View.Delete"}}</button>
+    <div class="mql-gm-group">
+      {{#if hidden}}
+      <button type="button" class="mb-btn is-ghost is-small" data-mql-action="reveal"><i class="fa-solid fa-eye" inert></i> {{localize "MQL.View.Reveal"}}</button>
+      {{else}}
+      <button type="button" class="mb-btn is-ghost is-small" data-mql-action="hide"><i class="fa-solid fa-eye-slash" inert></i> {{localize "MQL.View.Hide"}}</button>
+      {{/if}}
+      <label class="mql-status-pick">
+        <span class="mb-caps">{{localize "MQL.Quest.FIELDS.status.label"}}</span>
+        <select data-mql-status>
+          {{#each statuses}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    {{!-- Switches: the label stays, lit means on. --}}
+    <div class="mql-gm-group">
+      {{#unless closed}}
+      <button type="button" class="mb-btn is-ghost is-small {{#if urgent}}mql-on{{/if}}" data-mql-action="toggle-urgent"
+              aria-pressed="{{#if urgent}}true{{else}}false{{/if}}"
+              data-tooltip="{{#if urgent}}{{localize "MQL.View.NotUrgent"}}{{else}}{{localize "MQL.View.MarkUrgent"}}{{/if}}">
+        <i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}
+      </button>
+      {{/unless}}
+      <button type="button" class="mb-btn is-ghost is-small {{#if optional}}mql-on{{/if}}" data-mql-action="toggle-optional"
+              aria-pressed="{{#if optional}}true{{else}}false{{/if}}"
+              data-tooltip="{{#if optional}}{{localize "MQL.View.NotOptional"}}{{else}}{{localize "MQL.View.MarkOptional"}}{{/if}}">
+        <i class="fa-solid fa-signs-post" inert></i> {{localize "MQL.Log.Optional"}}
+      </button>
+    </div>
+    <div class="mql-gm-group mql-gm-end">
+      <button type="button" class="mb-btn is-ghost is-small mql-gm-icon" data-mql-action="edit"
+              data-tooltip="{{localize "MQL.View.Edit"}}" aria-label="{{localize "MQL.View.Edit"}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
+      <button type="button" class="mb-btn is-ghost is-small is-danger mql-gm-icon" data-mql-action="delete"
+              data-tooltip="{{localize "MQL.View.Delete"}}" aria-label="{{localize "MQL.View.Delete"}}"><i class="fa-solid fa-trash" inert></i></button>
+    </div>
   </div>
   {{/if}}
 

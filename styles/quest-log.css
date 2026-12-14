@@ -136,15 +136,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mb-space-8);
+  gap: var(--mb-space-8) var(--mb-space-16);
   padding: var(--mb-space-8) var(--mb-space-10);
   border: 1px dashed var(--mb-line-2);
   border-radius: var(--mb-radius);
   background: var(--mb-head);
 }
 .mql-ui :is(.mql-gm-bar, .mb-head) .mb-btn.mql-on { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
-.mql-ui .mql-gm-bar .mql-delete { margin-left: auto; }
-.mql-ui .mql-gm-bar .mql-delete:hover:not(:disabled) { border-color: var(--mb-danger); }
+.mql-ui .mql-gm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
+.mql-ui .mql-gm-end { margin-left: auto; }
+/* Square icon-only button in the bar's look (the kit has no bordered icon button yet). */
+.mql-ui .mql-gm-bar .mb-btn.mql-gm-icon { width: 30px; padding: 0; }
 .mql-ui .mql-status-pick { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
 .mql-ui .mql-status-pick select {
   width: auto;
