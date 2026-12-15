@@ -374,8 +374,8 @@
   background: rgba(20, 21, 24, 0.92);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
-.mql-ui .mql-gb-zoombar .mb-icon-btn { width: 28px; height: 28px; font-size: 13px; }
-.mql-ui .mql-gb-zoombar .mb-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.mql-ui .mql-gb-zoombar .mb-icon-btn:not(#mb):not(#mb) { width: 28px; height: 28px; font-size: 13px; }
+.mql-ui .mql-gb-zoombar .mb-icon-btn:not(#mb):not(#mb):disabled { opacity: 0.35; cursor: default; }
 .mql-ui .mql-gb-zoom-level {
   width: 52px;
   height: 28px;

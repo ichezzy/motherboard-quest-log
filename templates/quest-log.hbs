@@ -13,7 +13,7 @@
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
       {{/if}}
-      <button type="button" class="mb-btn is-ghost is-small {{#if tracker}}mql-on{{/if}}" data-action="tracker"
+      <button type="button" class="mb-btn is-ghost is-icon" data-action="tracker"
               data-tooltip="{{#if tracker}}{{localize "MQL.Tracker.Hide"}}{{else}}{{localize "MQL.Tracker.Show"}}{{/if}}"
               aria-label="{{localize "MQL.Tracker.Title"}}" aria-pressed="{{#if tracker}}true{{else}}false{{/if}}">
         <i class="fa-solid fa-thumbtack" inert></i>
@@ -22,7 +22,7 @@
     </div>
   </header>
 
-  <div class="mb-body">
+  <div class="mb-body is-foldable">
     <nav class="mb-rail mql-rail" aria-label="{{localize "MQL.Rail.Label"}}">
       {{#each rail}}
       <button type="button" class="mb-rail-btn {{#if active}}is-active{{/if}}" data-action="area" data-area="{{id}}"
@@ -31,9 +31,9 @@
       </button>
       {{/each}}
       {{!-- Not an area: the Group Board opens in its own window --}}
-      <button type="button" class="mb-rail-btn mql-rail-launch" data-action="groupBoard" data-tooltip="{{localize "MQL.Group.Open"}}">
+      <button type="button" class="mb-rail-btn is-launch" data-action="groupBoard" data-tooltip="{{localize "MQL.Group.Open"}}">
         <i class="fa-solid fa-diagram-project" inert></i><span>{{localize "MQL.Group.Open"}}</span>
-        <i class="fa-solid fa-up-right-from-square mql-rail-out" inert></i>
+        <i class="fa-solid fa-up-right-from-square mb-rail-out" inert></i>
       </button>
     </nav>
 
@@ -45,7 +45,7 @@
         {{#each tabs}}
         <button type="button" class="mb-tab {{#if active}}is-active{{/if}}" data-action="switchTab" data-tab="{{id}}"
                 data-tooltip="{{hint}}" {{#if active}}aria-current="page"{{/if}}>
-          <i class="{{icon}}" inert></i> {{label}} <span class="mql-count">{{count}}</span>
+          <i class="{{icon}}" inert></i> {{label}} <span class="mb-count">{{count}}</span>
         </button>
         {{/each}}
         {{#if threads}}
@@ -61,7 +61,7 @@
           {{!-- GM only, and only with personal quests: all, the group's, or one character's --}}
           <li class="mql-audience mql-filter" role="group" aria-label="{{localize "MQL.Log.Filter.Label"}}">
             {{#each filter.options}}
-            <button type="button" class="mb-btn is-ghost is-small {{#if on}}mql-on{{/if}}" data-action="filter" data-filter="{{id}}"
+            <button type="button" class="mb-btn is-ghost is-small" data-action="filter" data-filter="{{id}}"
                     aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
               {{#if img}}<img src="{{img}}" alt="">{{else if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}
             </button>

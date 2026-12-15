@@ -29,17 +29,15 @@
 
 /* ---------- Quest Log window ---------- */
 
-.mql-ui .mql-log { container-type: inline-size; }
-/* The rail: the Quest Log's areas, and the Group Board (its own window) at the bottom */
+.mql-ui .mql-log { container: mql-log / inline-size; }
+/* The rail: the Quest Log's areas, and the Group Board (its own window, the kit's launcher) at the bottom.
+   Below 900px the kit folds it to icons (mb-body.is-foldable). */
 .mql-ui .mql-log .mql-rail { flex: none; overflow-y: auto; }
-.mql-ui .mql-log .mql-rail .mql-rail-launch { margin-top: auto; gap: var(--mb-space-8); }
-.mql-ui .mql-log .mql-rail .mql-rail-out { width: auto; font-size: 10px; }
+/* The kit's 12px gap cuts "Group Board" off in the 220px rail; 8px keeps the whole label */
+.mql-ui .mql-log .mql-rail .mb-rail-btn.is-launch:not(#mb):not(#mb) { gap: var(--mb-space-8); }
 .mql-ui .mql-log .mql-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mql-ui .mql-log .mql-area-body { flex: 1; min-height: 0; display: flex; }
 .mql-ui .mql-log .mql-fu { flex: 1; min-height: 0; overflow-y: auto; }
-.mql-ui .mql-log .mb-head-side .mb-btn { gap: var(--mb-space-6); }
-.mql-ui .mql-log .mb-tab .mql-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
-.mql-ui .mql-log .mb-tab.is-active .mql-count { color: var(--mb-text-2); }
 .mql-ui .mql-log .mql-threads { margin-left: auto; cursor: help; }
 
 /* The list: a column of pick rows with a status edge (the Quest Log's plates) */
@@ -58,21 +56,23 @@
 }
 .mql-ui .mql-log .mql-list-items > li { margin: 0; }
 .mql-ui .mql-log .mql-list-items > li.mb-lead { padding: var(--mb-space-8); }
-/* The GM's filter on top of the list: all, the group's, one character's */
+/* The GM's filter on top of the list: all, the group's, one character's (smaller than the kit's is-small;
+   rules that change a kit button carry the kit's weight guard :not(#mb):not(#mb)) */
 .mql-ui .mql-log .mql-list-items > li.mql-filter {
   display: flex;
   padding-bottom: var(--mb-space-8);
   margin-bottom: var(--mb-space-4);
   border-bottom: 1px solid var(--mb-seam);
 }
-.mql-ui .mql-log .mql-filter .mb-btn { min-height: 26px; gap: var(--mb-space-4); padding: 0 var(--mb-space-8); font-size: 12px; letter-spacing: 0.6px; }
+.mql-ui .mql-log .mql-filter .mb-btn:not(#mb):not(#mb) { min-height: 26px; gap: var(--mb-space-4); padding: 0 var(--mb-space-8); font-size: 12px; letter-spacing: 0.6px; }
 .mql-ui .mql-log .mql-filter .mb-btn img { width: 16px; height: 16px; }
-.mql-ui .mql-edge { --mql-status: var(--mb-line-2); border-left: 4px solid var(--mql-status); }
+.mql-ui .mql-edge { --mql-status: var(--mb-line-2); }
+.mql-ui .mql-edge:not(#mb):not(#mb) { border-left: 4px solid var(--mql-status); }
 .mql-ui .mql-edge[data-status="active"] { --mql-status: var(--mb-amber); }
 .mql-ui .mql-edge[data-status="completed"] { --mql-status: var(--mb-teal-light); }
 .mql-ui .mql-edge[data-status="failed"] { --mql-status: var(--mb-danger); }
-.mql-ui .mql-edge.is-active,
-.mql-ui .mql-edge:hover { border-left-color: var(--mql-status); }
+.mql-ui .mql-edge.is-active:not(#mb):not(#mb),
+.mql-ui .mql-edge:not(#mb):not(#mb):hover { border-left-color: var(--mql-status); }
 .mql-ui .mql-pick-icon {
   flex: none;
   display: grid;
@@ -89,17 +89,8 @@
 .mql-ui .mb-pick-text .mb-stamp { align-self: flex-start; margin: var(--mb-space-4) 0 2px 2px; }
 .mql-ui .mb-pick .mb-hazard { padding: 1px var(--mb-space-6); }
 
-/* Narrower window: the rail keeps only its icons */
-@container (max-width: 900px) {
-  .mql-ui .mql-log .mql-rail { width: 56px; padding-inline: var(--mb-space-6); }
-  .mql-ui .mql-log .mql-rail .mb-rail-btn { justify-content: center; padding: 0; position: relative; }
-  .mql-ui .mql-log .mql-rail .mb-rail-btn > span:not(.mb-badge),
-  .mql-ui .mql-log .mql-rail .mql-rail-out { display: none; }
-  .mql-ui .mql-log .mql-rail .mb-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; font-size: 10px; }
-}
-
 /* Narrow window: the list on top, the quest below */
-@container (max-width: 600px) {
+@container mql-log (max-width: 600px) {
   .mql-ui .mql-log .mb-tabs { flex-wrap: wrap; }
   .mql-ui .mql-log .mql-area-body { flex-direction: column; }
   .mql-ui .mql-log .mql-list-items {
@@ -168,10 +159,7 @@
   border-radius: var(--mb-radius);
   background: var(--mb-head);
 }
-.mql-ui :is(.mql-gm-bar, .mb-head, .mql-audience) .mb-btn.mql-on { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
 .mql-ui .mql-gm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-/* Square icon-only button in the bar's look (the kit has no bordered icon button yet). */
-.mql-ui .mql-quest-tools .mb-btn.mql-gm-icon { width: 30px; padding: 0; }
 .mql-ui .mql-status-pick { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
 .mql-ui .mql-status-pick select {
   width: auto;
@@ -185,45 +173,7 @@
 }
 .mql-ui .mql-status-pick select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
 
-/* Tabs inside a quest (Overview, Clues, GM) and in the edit window. The kit's mb-tabs are a window's bar; these sit in the page.
-   The role attributes weigh more than crlngn-ui's rule for buttons in journal sheets. */
-.mql-ui .mql-quest-tabs { display: flex; flex-wrap: wrap; gap: var(--mb-space-4); border-bottom: 1px solid var(--mb-line); }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mb-space-8);
-  width: auto;
-  height: auto;
-  min-height: 38px;
-  margin: 0 0 -1px;
-  padding: 0 var(--mb-space-14);
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--mb-text-2);
-  font: 700 13px var(--mb-font-head);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  transition: color 0.15s, border-color 0.15s;
-}
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab i { color: var(--mb-faint); }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab:hover { background: transparent; color: var(--mb-white); box-shadow: none; }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab.is-active { color: var(--mb-white); border-bottom-color: var(--mb-accent); }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab.is-active i { color: var(--mb-accent); }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab:focus { outline: none; box-shadow: none; }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: -2px; }
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab .mql-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
-/* New clues in a closed Clues tab */
-.mql-ui [role="tablist"].mql-quest-tabs > [role="tab"].mql-quest-tab.mql-has-new::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mb-accent);
-  box-shadow: 0 0 6px var(--mb-accent);
-}
+/* Tabs inside a quest (Overview, Clues, GM) and in the edit window: the kit's mb-subtabs */
 .mql-ui .mql-quest-panel { display: flex; flex-direction: column; gap: var(--mb-space-18); }
 .mql-ui .mql-quest-panel[hidden] { display: none; }
 
@@ -247,9 +197,9 @@
   color: var(--mb-text);
 }
 .mql-ui .mql-plate > i.mql-check { flex: none; width: 30px; text-align: center; font-size: 15px; }
-.mql-ui .mql-plate .mql-check { color: var(--mb-muted); }
+.mql-ui .mql-plate .mql-check:not(#mb):not(#mb) { color: var(--mb-muted); }
 .mql-ui .mql-plate.mql-done { border-left-color: var(--mb-teal-light); }
-.mql-ui .mql-plate.mql-done .mql-check { color: var(--mb-teal-light); }
+.mql-ui .mql-plate.mql-done .mql-check:not(#mb):not(#mb) { color: var(--mb-teal-light); }
 .mql-ui .mql-plate.mql-done .mql-objective-text,
 .mql-ui .mql-plate.mql-done .mql-follow-up-text { color: var(--mb-muted); text-decoration: line-through; }
 .mql-ui .mql-plate.mql-unrevealed { background: transparent; border-style: dashed; border-left-style: solid; color: var(--mb-muted); }
@@ -333,9 +283,9 @@
 .mql-ui.mb-page-sheet .mql-edit-tabs { flex: none; margin: 0; padding: var(--mb-space-6) 18px 0; background: var(--mb-main); }
 .mql-ui .mql-edit-panel { display: flex; flex-direction: column; gap: var(--mb-space-22); }
 .mql-ui .mql-edit-panel[hidden] { display: none; }
-/* Nothing in the scrolling content shrinks (else the description editor drops to Foundry's 150px);
-   the open tab fills the window, and the description editor takes the free height. */
-.mql-ui.mb-page-sheet .mql-edit > *,
+/* Nothing in the scrolling content shrinks (else the description editor drops to Foundry's 150px;
+   the kit does this for the main block's children): the open tab fills the window, and the
+   description editor takes the free height. */
 .mql-ui .mql-edit-panel > * { flex-shrink: 0; }
 .mql-ui .mql-edit-panel:not([hidden]),
 .mql-ui .mql-description-group { flex-grow: 1; }
@@ -439,7 +389,7 @@
 .mql-ui .mql-clue-link.mql-missing,
 .mql-ui .mql-clue-link.mql-missing > i { color: var(--mb-danger); }
 .mql-ui .mql-clue-link-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mql-ui .mql-clue-link .mb-icon-btn { width: 24px; height: 24px; font-size: 12px; }
+.mql-ui .mql-clue-link .mb-icon-btn:not(#mb):not(#mb) { width: 24px; height: 24px; font-size: 12px; }
 .mql-ui .mql-found-toggle {
   display: flex;
   align-items: center;
@@ -502,10 +452,6 @@
 .mql-ui .mql-reward-row.mql-unrevealed .mql-reward-name { color: var(--mb-muted); }
 .mql-ui .mql-reward-list .mb-part.mql-unrevealed { border-style: dashed; color: var(--mb-muted); }
 .mql-ui .mql-reward-list .mb-part.mql-unrevealed > i { color: var(--mb-faint); }
-/* crlngn-ui styles every button in a .standard-form (weight 0,5,2): toggles that are on need more weight to show it */
-.application.mql-ui .mql-audience .mb-btn.mql-on[aria-pressed="true"],
-.application.mql-ui .mql-reward-row .mb-icon-btn.mql-reveal.mql-on[aria-pressed="true"] { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
-.mql-ui .mql-reward-row .mql-reveal.mql-on { color: var(--mb-accent-soft); }
 .mql-ui .mql-reward-drop-hint {
   display: flex;
   align-items: center;
@@ -590,7 +536,6 @@
 .mql-ui .mql-gb-stage,
 .mql-ui .mql-gb-missing { grid-column: 1; grid-row: 2; }
 .mql-ui .mql-gb-drawer-toggle .mb-badge { margin-left: var(--mb-space-4); }
-.mql-ui .mql-gb-drawer-toggle[aria-pressed="true"] { border-color: var(--mb-accent); color: var(--mb-accent); }
 
 .mql-ui .mql-gb-drawer {
   grid-column: 2;
@@ -717,7 +662,7 @@
   letter-spacing: 0;
   vertical-align: 1px;
 }
-.mql-ui.mql-tracker .mql-tracker-head .mb-icon-btn { width: 26px; height: 26px; font-size: 13px; }
+.mql-ui.mql-tracker .mql-tracker-head .mb-icon-btn:not(#mb):not(#mb) { width: 26px; height: 26px; font-size: 13px; }
 
 /* The quests: plates with the active edge; the list scrolls when it gets long */
 .mql-ui.mql-tracker .mql-tracker-quests {

@@ -1,11 +1,11 @@
-{{!-- The edit window's tabs: a part of its own between the page header and the content.
-     Outside the content's .standard-form on purpose: crlngn-ui boxes every button in there. --}}
-<nav class="mql-quest-tabs mql-edit-tabs" role="tablist" aria-label="{{localize "MQL.Edit.Tabs.Label"}}">
+{{!-- The edit window's tabs: a part of its own between the page header and the content
+     (the tab bar stays in view while the content scrolls). --}}
+<nav class="mb-subtabs mql-edit-tabs" role="tablist" aria-label="{{localize "MQL.Edit.Tabs.Label"}}">
   {{#each tabs}}
-  <button type="button" role="tab" class="mql-quest-tab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
+  <button type="button" role="tab" class="mb-subtab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
           aria-selected="{{#if active}}true{{else}}false{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
     <i class="{{icon}}" inert></i> {{label}}
-    {{#if count}}<span class="mql-count">{{count}}</span>{{/if}}
+    {{#if count}}<span class="mb-count">{{count}}</span>{{/if}}
     {{#if badge}}<span class="mb-badge is-accent" data-tooltip="{{badgeHint}}">{{badge}}</span>{{/if}}
   </button>
   {{/each}}

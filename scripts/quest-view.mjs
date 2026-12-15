@@ -247,9 +247,9 @@ export function switchTab(root, id) {
 function showTab(root, uuid, id) {
   openTabs.set(uuid, id);
   switchTab(root, id);
-  const tab = root.querySelector(`[data-mql-tab='${id}'].mql-has-new`);
+  const tab = root.querySelector(`[data-mql-tab='${id}'].is-new`);
   if (tab) {
-    tab.classList.remove("mql-has-new");
+    tab.classList.remove("is-new");
     markNewClues(root.querySelector("[data-mql-panel='clues']"), uuid);
   }
 }
@@ -281,7 +281,7 @@ export function activateQuestView(root, page) {
   const cluesPanel = root.querySelector("[data-mql-panel='clues']");
   if (cluesPanel && !cluesPanel.hidden) markNewClues(cluesPanel, page.uuid);
   else if (cluesPanel && markNewClues(cluesPanel, page.uuid, { peek: true })) {
-    root.querySelector("[data-mql-tab='clues']")?.classList.add("mql-has-new");
+    root.querySelector("[data-mql-tab='clues']")?.classList.add("is-new");
   }
   for (const button of root.querySelectorAll("[data-mql-tab]")) {
     button.addEventListener("click", event => {

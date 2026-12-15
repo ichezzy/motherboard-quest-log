@@ -44,12 +44,12 @@
     {{#if isGM}}
     <div class="mql-quest-tools">
       {{#if obsidian}}
-      <button type="button" class="mb-btn is-ghost is-small mql-gm-icon" data-mql-action="open-obsidian" data-url="{{obsidian.url}}"
+      <button type="button" class="mb-btn is-ghost is-icon" data-mql-action="open-obsidian" data-url="{{obsidian.url}}"
               data-tooltip="{{localize "MQL.View.OpenObsidian"}}" aria-label="{{localize "MQL.View.OpenObsidian"}}"><i class="fa-solid fa-gem" inert></i></button>
       {{/if}}
-      <button type="button" class="mb-btn is-ghost is-small mql-gm-icon" data-mql-action="edit"
+      <button type="button" class="mb-btn is-ghost is-icon" data-mql-action="edit"
               data-tooltip="{{localize "MQL.View.Edit"}}" aria-label="{{localize "MQL.View.Edit"}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
-      <button type="button" class="mb-btn is-ghost is-small is-danger mql-gm-icon" data-mql-action="delete"
+      <button type="button" class="mb-btn is-ghost is-icon is-danger" data-mql-action="delete"
               data-tooltip="{{localize "MQL.View.Delete"}}" aria-label="{{localize "MQL.View.Delete"}}"><i class="fa-solid fa-trash" inert></i></button>
     </div>
     {{/if}}
@@ -73,13 +73,13 @@
     {{!-- Switches: the label stays, lit means on. --}}
     <div class="mql-gm-group">
       {{#unless closed}}
-      <button type="button" class="mb-btn is-ghost is-small {{#if urgent}}mql-on{{/if}}" data-mql-action="toggle-urgent"
+      <button type="button" class="mb-btn is-ghost is-small" data-mql-action="toggle-urgent"
               aria-pressed="{{#if urgent}}true{{else}}false{{/if}}"
               data-tooltip="{{#if urgent}}{{localize "MQL.View.NotUrgent"}}{{else}}{{localize "MQL.View.MarkUrgent"}}{{/if}}">
         <i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}
       </button>
       {{/unless}}
-      <button type="button" class="mb-btn is-ghost is-small {{#if optional}}mql-on{{/if}}" data-mql-action="toggle-optional"
+      <button type="button" class="mb-btn is-ghost is-small" data-mql-action="toggle-optional"
               aria-pressed="{{#if optional}}true{{else}}false{{/if}}"
               data-tooltip="{{#if optional}}{{localize "MQL.View.NotOptional"}}{{else}}{{localize "MQL.View.MarkOptional"}}{{/if}}">
         <i class="fa-solid fa-signs-post" inert></i> {{localize "MQL.Log.Optional"}}
@@ -89,12 +89,12 @@
   {{/if}}
 
   {{#if tabs}}
-  <nav class="mql-quest-tabs" role="tablist" aria-label="{{localize "MQL.View.Tabs.Label"}}">
+  <nav class="mb-subtabs" role="tablist" aria-label="{{localize "MQL.View.Tabs.Label"}}">
     {{#each tabs}}
-    <button type="button" role="tab" class="mql-quest-tab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
+    <button type="button" role="tab" class="mb-subtab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
             aria-selected="{{#if active}}true{{else}}false{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
       <i class="{{icon}}" inert></i> {{label}}
-      {{#if count}}<span class="mql-count">{{count}}</span>{{/if}}
+      {{#if count}}<span class="mb-count">{{count}}</span>{{/if}}
       {{#if badge}}<span class="mb-badge is-accent" data-tooltip="{{badgeHint}}">{{badge}}</span>{{/if}}
     </button>
     {{/each}}
