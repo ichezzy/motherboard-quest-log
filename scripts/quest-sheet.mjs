@@ -13,6 +13,7 @@ import { currencies, resetHandOut } from "./rewards.mjs";
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
 export const EDIT_TEMPLATE = `modules/${MODULE_ID}/templates/quest-edit.hbs`;
+const EDIT_TABS_TEMPLATE = `modules/${MODULE_ID}/templates/edit-tabs.hbs`;
 const PASTE_TEMPLATE = `modules/${MODULE_ID}/templates/paste.hbs`;
 
 const L = key => game.i18n.localize(key);
@@ -78,6 +79,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
 
   static EDIT_PARTS = {
     header: super.EDIT_PARTS.header,
+    // Its own part: stays put while the content scrolls, and is outside the .standard-form.
+    tabs: { template: EDIT_TABS_TEMPLATE },
     content: {
       template: EDIT_TEMPLATE,
       // "scrollable" as a class: Foundry cuts off the content of page sheets otherwise
@@ -302,6 +305,12 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
 
     // Reward items: own handlers too. Currency and text are normal form fields.
     on("delete-reward", button => this.#saveRewardItems(removeById(this.#readRewardItems(), rowId(button))));
+    // The eye: players see this item before the hand-out, or not.
+    on("reveal-reward", button => {
+      const items = this.#readRewardItems();
+      const item = items.find(i => i.id === rowId(button));
+      if (item) this.#saveRewardItems(patchById(items, item.id, { revealed: !item.revealed }));
+    });
     on("reset-hand-out", () => resetHandOut(page));
     const rewardList = el.querySelector("[data-mql-list='reward-items']");
     if (rewardList) {
@@ -464,6 +473,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       uuid: row.dataset.uuid ?? "",
       name: row.dataset.name ?? "",
       img: row.dataset.img ?? "",
+      revealed: row.dataset.revealed === "true",
       quantity: Math.max(1, Number.parseInt(row.querySelector("input[data-field='quantity']")?.value, 10) || 1)
     }));
   }

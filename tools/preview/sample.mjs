@@ -58,9 +58,10 @@ export function questView(isGM) {
     clues: isGM ? [] : clues.filter(c => c.found),
     outcome: "",
     rewards: isGM
-      ? { show: true, handedOut: false, received: [], items: [{ img: ITEM, label: "Health Stim ×2" }], currency: "12 Bytes",
-        text: "Rook schuldet euch einen Gefallen.", canHandOut: true }
-      : { show: false },
+      ? { show: true, handedOut: false, received: [], currency: "12 Bytes",
+        items: [{ img: ITEM, label: "Health Stim ×2", hidden: false }, { img: ITEM, label: "Ersatzspule", hidden: true }],
+        text: "Rook schuldet euch einen Gefallen.", canHandOut: true, gmOnly: false, help: lang.MQL.View.RewardsPartly }
+      : { show: true, handedOut: false, received: [], items: [{ img: ITEM, label: "Health Stim ×2", hidden: false }] },
     followUps: isGM ? [
       { id: "f1", html: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 5 · due", due: true, done: false },
       { id: "f2", html: "Grims Bruder will Rache", tag: "Session 7", due: false, done: false }
@@ -227,7 +228,10 @@ export function questEdit(tab = "basics") {
       ] }
     ],
     rewards: {
-      items: [{ id: "r1", uuid: "Item.s", name: "Health Stim", img: ITEM, quantity: 2 }],
+      items: [
+        { id: "r1", uuid: "Item.s", name: "Health Stim", img: ITEM, quantity: 2, revealed: true },
+        { id: "r2", uuid: "Item.k", name: "Ersatzspule", img: ITEM, quantity: 1, revealed: false }
+      ],
       currency: [
         { key: "coins", label: "Bits", icon: "", name: "system.rewards.currency.coins", value: 0 },
         { key: "handfuls", label: "Bytes", icon: "", name: "system.rewards.currency.handfuls", value: 12 },

@@ -83,7 +83,9 @@ export class QuestData extends foundry.abstract.TypeDataModel {
           uuid: textField(),
           name: textField(),
           img: textField(),
-          quantity: new NumberField({ required: true, nullable: false, integer: true, min: 1, initial: 1 })
+          quantity: new NumberField({ required: true, nullable: false, integer: true, min: 1, initial: 1 }),
+          // Players see this item before the hand-out (everything else only once it is handed out).
+          revealed: new BooleanField({ initial: false })
         })),
         // Daggerheart's four currency slots (Ferrond: Bits, Bytes, Chunks).
         currency: new SchemaField(Object.fromEntries(CURRENCY_KEYS.map(key =>

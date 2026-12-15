@@ -141,11 +141,11 @@
   {{/if}}
 
   {{#if rewards.show}}
-  <section class="mql-rewards {{#unless rewards.handedOut}}mql-gm-only{{/unless}}">
+  <section class="mql-rewards {{#if rewards.gmOnly}}mql-gm-only{{/if}}">
     {{#if rewards.handedOut}}
     {{> sectionHead title=(localize "MQL.View.Received")}}
     {{else}}
-    {{> sectionHead title=(localize "MQL.View.Rewards") gmOnly=true help=(localize "MQL.View.RewardsGMOnly")}}
+    {{> sectionHead title=(localize "MQL.View.Rewards") gmOnly=rewards.gmOnly help=rewards.help}}
     {{/if}}
     <div class="mb-card is-column mql-reward-card">
       {{#if rewards.handedOut}}
@@ -154,7 +154,7 @@
       {{/if}}
       {{else}}
       <div class="mb-parts mql-reward-list">
-        {{#each rewards.items}}<span class="mb-part"><img src="{{img}}" alt=""> {{label}}</span>{{/each}}
+        {{#each rewards.items}}<span class="mb-part {{#if hidden}}mql-unrevealed{{/if}}" {{#if hidden}}data-tooltip="{{localize "MQL.View.RewardHidden"}}"{{/if}}>{{#if hidden}}<i class="fa-solid fa-eye-slash" inert></i>{{/if}}<img src="{{img}}" alt=""> {{label}}</span>{{/each}}
         {{#if rewards.currency}}<span class="mb-part"><i class="fa-solid fa-coins" inert></i> {{rewards.currency}}</span>{{/if}}
       </div>
       {{/if}}

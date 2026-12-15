@@ -159,7 +159,7 @@
       "AddClue": "Add clue",
       "DeleteClue": "Delete clue",
       "Rewards": "Rewards",
-      "RewardsHint": "Players only see the rewards once they are handed out. Setting the quest to Completed opens the hand-out: each item goes to the party or a character, currency to the party or split among the characters.",
+      "RewardsHint": "Players see an item before the hand-out only if you open its eye. Everything else shows up once it is handed out. Setting the quest to Completed opens the hand-out: each item goes to the party or a character, currency to the party or split among the characters.",
       "RewardDrop": "Drop items here (from the sidebar, a compendium or a sheet)",
       "RewardDropOnly": "Only items can be dropped here.",
       "Quantity": "Quantity",
@@ -181,7 +181,9 @@
       "Tabs": {
         "Label": "Quest parts",
         "Basics": "Basics"
-      }
+      },
+      "RewardShow": "Hidden from the players until the hand-out. Click to show it to them now.",
+      "RewardHide": "The players see this item already. Click to hide it until the hand-out."
     },
     "Clue": {
       "Missing": "The linked document doesn't exist any more.",
@@ -275,7 +277,9 @@
         "Clues": "Clues",
         "GM": "GM",
         "Due": "{n} follow-ups due"
-      }
+      },
+      "RewardHidden": "The players don't see this until the hand-out.",
+      "RewardsPartly": "The players already see the items without the crossed-out eye. Everything else shows up once it is handed out."
     },
     "Session": {
       "Title": "Session",

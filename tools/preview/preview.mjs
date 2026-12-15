@@ -49,7 +49,7 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "edit-tabs", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
@@ -132,6 +132,7 @@ const WINDOWS = {
           </div>
         </div>
       </header>`
+      + part(templates["edit-tabs"](sample.questEdit()), "tabs")
       + part(templates["quest-edit"](sample.questEdit()), "content", ["standard-form", "scrollable"])
       + `<footer class="form-footer journal-footer flexrow" data-application-part="footer">
         <button type="submit"><i class="fa-solid fa-floppy-disk" inert></i><label>Save Changes</label></button>
@@ -239,7 +240,8 @@ const stage = document.getElementById("pv-stage");
 stage.addEventListener("click", event => {
   const button = event.target.closest("[data-mql-tab]");
   if (!button) return;
-  const quest = button.closest(".mql-quest, .mql-edit");
+  // Quest view: the article; edit window: the whole window (the tabs are a part of their own).
+  const quest = button.closest(".mql-quest") ?? button.closest(".application");
   for (const b of quest.querySelectorAll("[data-mql-tab]")) {
     b.classList.toggle("is-active", b === button);
     b.setAttribute("aria-selected", String(b === button));

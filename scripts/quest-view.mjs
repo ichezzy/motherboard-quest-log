@@ -5,7 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -115,17 +115,23 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const clues = isGM ? [] : await Promise.all(foundClues(system.conclusions, system.clues).map(clue));
 
   // Rewards: the GM sees the plan; everyone sees what was received once it is handed out.
+  // Items the GM revealed show up for the players before the hand-out, too.
   const plan = system.rewards;
   const handedOut = plan.handedOut;
+  const shown = plan.items.filter(item => item.revealed).length;
   const rewards = {
     handedOut,
     received: handedOut ? plan.received : [],
     text: (isGM || handedOut) && plan.text?.trim() ? await enrich(plainToHtml(plan.text), page) : "",
-    items: isGM && !handedOut ? plan.items.map(item => ({ ...item, label: itemLabel(item), img: item.img || "icons/svg/item-bag.svg" })) : [],
+    items: handedOut ? [] : rewardItemsFor(plan.items, isGM).map(item => ({ ...item, label: itemLabel(item), img: item.img || "icons/svg/item-bag.svg" })),
     currency: isGM && !handedOut ? currencyLabel(plan.currency, currencies()) : "",
-    canHandOut: isGM && !handedOut && hasRewards(plan)
+    canHandOut: isGM && !handedOut && hasRewards(plan),
+    // GM view: nothing of it is visible to the players yet.
+    gmOnly: isGM && !handedOut && !shown,
+    help: isGM && !handedOut ? L(shown ? "MQL.View.RewardsPartly" : "MQL.View.RewardsGMOnly") : ""
   };
-  rewards.show = isGM ? hasRewards(plan) || handedOut : handedOut && Boolean(rewards.received.length || rewards.text);
+  rewards.show = isGM ? hasRewards(plan) || handedOut
+    : handedOut ? Boolean(rewards.received.length || rewards.text) : rewards.items.length > 0;
 
   // Follow-ups: GM only.
   const session = currentSession();

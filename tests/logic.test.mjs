@@ -6,7 +6,7 @@ import {
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
-  questEvents, escapeHtml, plainToHtml, plainLabel, questTabs } from "../scripts/logic.mjs";
+  questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -362,4 +362,13 @@ test("quest tabs: Overview always, Clues and GM only with content; the last one 
   // Nothing in Overview: the next tab with something in it.
   assert.equal(questTabs({ overview: false, clues: true }).active, "clues");
   assert.equal(questTabs({ overview: false }).active, "overview");
+});
+
+test("reward items: players only see the revealed ones before the hand-out", () => {
+  const items = [{ id: "a", name: "Stim", revealed: true }, { id: "b", name: "Coil", revealed: false }, { id: "c", name: "Old" }];
+  assert.deepEqual(rewardItemsFor(items).map(i => i.id), ["a"]);
+  assert.equal(rewardItemsFor(items)[0].hidden, false);
+  // The GM sees all of them, the hidden ones marked (also old items without the field).
+  assert.deepEqual(rewardItemsFor(items, true).map(i => [i.id, i.hidden]), [["a", false], ["b", true], ["c", true]]);
+  assert.deepEqual(rewardItemsFor(), []);
 });

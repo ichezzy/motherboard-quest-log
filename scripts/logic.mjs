@@ -313,6 +313,14 @@ export function hasRewards(rewards = {}) {
     || rewards.text?.trim());
 }
 
+/**
+ * Reward items before the hand-out: the GM sees all of them (the hidden ones marked),
+ * players only the ones the GM revealed.
+ */
+export function rewardItemsFor(items = [], isGM = false) {
+  return (isGM ? items : items.filter(item => item.revealed)).map(item => ({ ...item, hidden: !item.revealed }));
+}
+
 /** A dropped item: a new line, or one more of the same item. */
 export function addRewardItem(items, item) {
   if (items.some(i => i.uuid === item.uuid)) {
