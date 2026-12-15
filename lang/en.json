@@ -31,7 +31,7 @@
         },
         "urgent": {
           "label": "Urgent",
-          "hint": "Only one quest is urgent at a time - marking this one clears the others. Players see it, and it moves to the top of the list. Cleared when the quest closes."
+          "hint": "One quest is urgent at a time - for the group, and for each character - so marking this one clears the others. Players see it, and it moves to the top of the list. Cleared when the quest closes."
         },
         "optional": {
           "label": "Optional",
@@ -326,7 +326,7 @@
       "NewQuestName": "New Quest",
       "JournalName": "Quest Log",
       "Select": "Select a quest.",
-      "TooManyThreads": "{n} active quests - the Quest Guide suggests two to {max} threads at a time, only one of them urgent.",
+      "TooManyThreads": "{n} active group quests - the Quest Guide suggests two to {max} threads at a time, only one of them urgent. Personal quests don't count.",
       "Empty": {
         "active": "No active quests.",
         "closed": "No closed quests yet.",
@@ -390,6 +390,8 @@
       "NoClues": "No clues found yet.",
       "OpenClues": "{n} found clues not on the board yet",
       "Pin": "Pin to the board",
+      "PinShare": "Pin to the board - the whole group sees it then",
+      "PersonalHint": "A personal quest. Pinning one of its clues shows it to the whole group.",
       "ShowOnBoard": "Show on the board",
       "CantPin": "Only actors, journals, journal pages, items and quests can go on the board.",
       "Connect": "Drag onto another card to connect them",

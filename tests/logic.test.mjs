@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, questOwnership, sameSet, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
+  tabOf, ownershipFor, questOwnership, sameSet, sameAudience, groupThreads, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -39,6 +39,20 @@ test("a personal quest: only its players, and only once it is no longer hidden",
 
 test("owner entries on a quest are never touched", () => {
   assert.deepEqual(questOwnership("hidden", ["u1"], { default: 2, u1: 3, u2: 3 }), { default: 0 });
+});
+
+test("urgent: one for the group, one per character", () => {
+  assert.ok(sameAudience([], []));
+  assert.ok(!sameAudience([], ["sable"]));
+  assert.ok(!sameAudience(["sable"], []));
+  assert.ok(sameAudience(["sable"], ["kael", "sable"]));
+  assert.ok(!sameAudience(["sable"], ["kael"]));
+});
+
+test("the threads hint counts active group quests only", () => {
+  const q = (status, characters = []) => ({ system: { status, characters } });
+  assert.equal(groupThreads([q("active"), q("active", ["sable"]), q("hidden"), q("active")]), 2);
+  assert.equal(groupThreads(), 0);
 });
 
 test("sameSet ignores the order", () => {

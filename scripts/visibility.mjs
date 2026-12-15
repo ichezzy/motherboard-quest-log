@@ -9,7 +9,7 @@
  * not "secret" - see the hint on the GM brief.
  */
 import { PAGE_TYPE } from "./constants.mjs";
-import { questOwnership, sameSet, isClosed } from "./logic.mjs";
+import { questOwnership, sameSet, sameAudience, isClosed } from "./logic.mjs";
 
 /** Quest state right before an update, kept only on the client that makes the update. */
 const pending = new Map();
@@ -99,12 +99,15 @@ export function registerVisibility() {
     pending.set(page.uuid, snapshot(page));
   });
 
-  // Only one quest is urgent at a time: marking one clears the others.
+  // One urgent quest for the group and one per character: marking one clears the others of the same audience
+  // (also when an urgent quest moves to another audience).
   Hooks.on("createJournalEntryPage", (page, options, userId) => {
     if (page.type === PAGE_TYPE && userId === game.user.id && page.system.urgent) clearOtherUrgent(page);
   });
   Hooks.on("updateJournalEntryPage", (page, changes, options, userId) => {
-    if (page.type === PAGE_TYPE && userId === game.user.id && changes.system?.urgent === true) clearOtherUrgent(page);
+    if (page.type !== PAGE_TYPE || userId !== game.user.id) return;
+    const moved = Array.isArray(changes.system?.characters) && page.system.urgent;
+    if (changes.system?.urgent === true || moved) clearOtherUrgent(page);
   });
 
   // A character with personal quests changed hands.
@@ -138,6 +141,7 @@ async function clearOtherUrgent(page) {
   const byJournal = new Map();
   for (const other of allQuests()) {
     if (other.uuid === page.uuid || !other.system.urgent) continue;
+    if (!sameAudience(page.system.characters, other.system.characters)) continue;
     if (!byJournal.has(other.parent)) byJournal.set(other.parent, []);
     byJournal.get(other.parent).push({ _id: other.id, "system.urgent": false });
   }

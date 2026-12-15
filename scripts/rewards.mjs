@@ -8,6 +8,7 @@
  */
 import { MODULE_ID, PAGE_TYPE, CURRENCY_KEYS } from "./constants.mjs";
 import { hasRewards, rewardPlan, itemLabel, currencyLabel, splitAmount, canSplit, planLines, escapeHtml } from "./logic.mjs";
+import { questViewers } from "./visibility.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -34,14 +35,27 @@ export function currencies() {
 /**
  * Who can get rewards: Daggerheart's active party (if there is one) and the player characters -
  * the party's members, else every character a player owns.
+ * A personal quest's characters come first: they get the rewards (split among them), the party
+ * and the other characters stay in the pickers.
+ * @returns {{party: Actor|null, characters: Actor[], others: Actor[], personal: boolean}}
  */
-export function recipients() {
+export function recipients(page = null) {
   const party = game.actors.party ?? null;
   const members = (party?.system.partyMembers ?? []).filter(actor => actor?.type === "character");
   const characters = members.length
     ? members
     : game.actors.filter(actor => actor.type === "character" && actor.hasPlayerOwner);
-  return { party, characters };
+  const own = (page?.system.characters ?? []).map(uuid => fromUuidSync(uuid)).filter(actor => actor?.type === "character");
+  if (!own.length) return { party, characters, others: [], personal: false };
+  return { party, characters: own, others: characters.filter(actor => !own.includes(actor)), personal: true };
+}
+
+/** Who gets what. A split goes over `who.characters`; the rest to the party - or, in a personal quest, its first character. */
+function planFor(rewards, choices, who) {
+  return rewardPlan(rewards, choices, {
+    party: who.personal ? null : who.party?.id ?? null,
+    characters: who.characters.map(a => a.id)
+  });
 }
 
 /** Into the inventory: stacked onto the same item if the actor can stack it, else as copies. */
@@ -63,10 +77,12 @@ async function giveItem(actor, source, quantity) {
 }
 
 /** The dialog's form (templates/hand-out.hbs): one picker per item and per currency. */
-function dialogData(rewards, money, { party, characters }) {
+function dialogData(rewards, money, { party, characters, others, personal }) {
   const option = (value, label, selected = false) => ({ value, label, selected });
-  const first = party?.id ?? characters[0]?.id;
-  const actorOptions = [party, ...characters].filter(Boolean).map(actor => option(actor.id, actor.name, actor.id === first));
+  const first = personal ? characters[0].id : party?.id ?? characters[0]?.id;
+  const order = personal ? [...characters, party, ...others] : [party, ...characters];
+  const actorOptions = order.filter(Boolean).map(actor => option(actor.id, actor.name, actor.id === first));
+  const restTo = personal ? characters[0] : party ?? characters[0];
 
   const rows = [];
   for (const item of rewards.items) {
@@ -76,23 +92,29 @@ function dialogData(rewards, money, { party, characters }) {
     const amount = rewards.currency[c.key];
     if (!(amount > 0)) continue;
     const options = [];
-    if (party) options.push(option(party.id, party.name, true));
-    const split = splitOption(amount, c.label, party, characters);
-    if (split) options.push(split);
-    for (const actor of characters) options.push(option(actor.id, actor.name));
+    const split = splitOption(amount, c.label, restTo, characters);
+    if (personal) {
+      // A personal quest: split among its characters, or all to its one character.
+      if (split) options.push({ ...split, selected: true });
+      for (const actor of order.filter(Boolean)) options.push(option(actor.id, actor.name, !split && actor === characters[0]));
+    } else {
+      if (party) options.push(option(party.id, party.name, true));
+      if (split) options.push({ ...split, selected: !party });
+      for (const actor of characters) options.push(option(actor.id, actor.name));
+    }
     rows.push({ name: `currency.${c.key}`, icon: c.icon, label: `${amount} ${c.label}`, options });
   }
   return { rows, text: rewards.text?.trim() ?? "" };
 }
 
 /** "Split: 2 Bits each, 1 to Party" - only offered if every character gets at least one. */
-function splitOption(amount, label, party, characters) {
+function splitOption(amount, label, restTo, characters) {
   if (!canSplit(amount, characters.length)) return null;
   const { each, rest } = splitAmount(amount, characters.length);
   const text = rest
-    ? F("MQL.HandOut.SplitRest", { each, label, rest, name: (party ?? characters[0]).name })
+    ? F("MQL.HandOut.SplitRest", { each, label, rest, name: restTo.name })
     : F("MQL.HandOut.SplitEven", { each, label });
-  return { value: "split", label: text, selected: !party };
+  return { value: "split", label: text, selected: false };
 }
 
 /** Who gets what, as the dialog's pickers stand right now. */
@@ -105,10 +127,7 @@ function choicesOf(form) {
 function showSummary(form, rewards, money, who) {
   const list = form.querySelector(".mql-hand-out-summary ul");
   if (!list) return;
-  const plan = rewardPlan(rewards, choicesOf(form), {
-    party: who.party?.id ?? null,
-    characters: who.characters.map(a => a.id)
-  });
+  const plan = planFor(rewards, choicesOf(form), who);
   const lines = planLines(plan, id => game.actors.get(id)?.name ?? "?", money);
   list.innerHTML = lines.map(r => `<li><strong>${escapeHtml(r.actor)}:</strong> ${escapeHtml(r.text)}</li>`).join("");
 }
@@ -128,7 +147,7 @@ export async function handOutRewards(page) {
     ui.notifications.warn("MQL.HandOut.Nothing", { localize: true });
     return;
   }
-  const who = recipients();
+  const who = recipients(page);
   const needsActor = rewards.items.length || Object.values(rewards.currency).some(n => n > 0);
   if (needsActor && !who.party && !who.characters.length) {
     ui.notifications.warn("MQL.HandOut.NoRecipients", { localize: true });
@@ -158,10 +177,7 @@ export async function handOutRewards(page) {
   if (!data) return;
   const form = foundry.utils.expandObject(data);
 
-  const plan = rewardPlan(rewards, { items: form.item ?? {}, currency: form.currency ?? {} }, {
-    party: who.party?.id ?? null,
-    characters: who.characters.map(a => a.id)
-  });
+  const plan = planFor(rewards, { items: form.item ?? {}, currency: form.currency ?? {} }, who);
 
   const received = [];
   for (const [actorId, share] of plan) {
@@ -192,8 +208,11 @@ export async function handOutRewards(page) {
 
   const lines = received.map(r => `<li><strong>${escapeHtml(r.actor)}:</strong> ${escapeHtml(r.text)}</li>`).join("");
   const text = rewards.text?.trim() ? `<p>${escapeHtml(rewards.text)}</p>` : "";
+  // A personal quest's rewards are told only to its players (and the GMs).
+  const viewers = questViewers(page.system.characters);
   await ChatMessage.implementation.create({
     speaker: { alias: L("MQL.Title") },
+    ...(viewers ? { whisper: game.users.filter(user => user.isGM || viewers.includes(user.id)).map(user => user.id) } : {}),
     content: `<div class="mql-chat-rewards mql-ui"><h3><i class="fa-solid fa-gift" inert></i> ${escapeHtml(F("MQL.HandOut.Chat", { quest: page.name }))}</h3>${lines ? `<ul>${lines}</ul>` : ""}${text}</div>`
   });
 }

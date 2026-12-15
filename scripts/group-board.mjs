@@ -19,7 +19,7 @@ import {
   drawTraces, enableHighlight, enableConnecting, enableZoom, viewCentre
 } from "./board-surface.mjs";
 import { foundClues, clueLabel } from "./logic.mjs";
-import { allQuests, canSee } from "./visibility.mjs";
+import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { linkInfo, linkFromDrop, openLink } from "./clues.mjs";
 import { openQuestLog } from "./quest-log.mjs";
 
@@ -484,7 +484,12 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 function shelfQuests() {
   return allQuests()
     .filter(page => canSee(page) && page.system.status !== "hidden")
-    .map(page => ({ uuid: page.uuid, name: page.name, clues: foundClues(page.system.conclusions, page.system.clues) }));
+    .map(page => ({
+      uuid: page.uuid,
+      name: page.name,
+      personal: personalInfo(page)?.label ?? "",
+      clues: foundClues(page.system.conclusions, page.system.clues)
+    }));
 }
 
 /** A quest page, if this user may see it. */

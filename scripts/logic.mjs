@@ -55,6 +55,22 @@ export function questOwnership(status, viewers = null, current = {}) {
   return ownership;
 }
 
+/**
+ * Do two quests compete for "urgent"? The group has one urgent quest, and so does every character:
+ * two group quests do, two personal quests do if they share a character, a group and a personal one never.
+ * @param {string[]} a  the characters of one quest (empty = group quest)
+ * @param {string[]} b  the characters of the other
+ */
+export function sameAudience(a = [], b = []) {
+  if (!a?.length || !b?.length) return !a?.length && !b?.length;
+  return a.some(x => b.includes(x));
+}
+
+/** The Quest Guide's threads are the group's: active quests without characters. */
+export function groupThreads(quests = []) {
+  return quests.filter(q => q.system.status === "active" && !q.system.characters?.length).length;
+}
+
 /** Do two lists hold the same entries, in any order? */
 export function sameSet(a = [], b = []) {
   const left = new Set(a);

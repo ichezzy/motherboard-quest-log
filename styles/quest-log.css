@@ -535,6 +535,7 @@
 }
 .mql-ui .mql-gb-shelf + .mql-gb-shelf { margin-top: var(--mb-space-12); }
 .mql-ui .mql-gb-shelf h3 { margin: 0 0 var(--mb-space-6); border: none; color: var(--mb-muted); font-size: 11px; }
+.mql-ui .mql-gb-shelf > .mql-personal { display: inline-flex; margin: 0 0 var(--mb-space-6); }
 .mql-ui .mql-gb-shelf-clue {
   min-height: 40px;
   padding: var(--mb-space-6) var(--mb-space-6) var(--mb-space-6) var(--mb-space-10);

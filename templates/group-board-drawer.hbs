@@ -7,6 +7,9 @@
     {{#each shelf}}
     <section class="mql-gb-shelf">
       <h3 class="mb-caps">{{name}}</h3>
+      {{#if personal}}
+      <span class="mb-chip mql-personal" data-tooltip="{{localize "MQL.Group.PersonalHint"}}"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>
+      {{/if}}
       <ul class="mb-stack">
         {{#each clues}}
         <li class="mql-plate mql-gb-shelf-clue {{#if pinned}}is-pinned{{/if}}" data-quest="{{../uuid}}" data-clue="{{id}}"
@@ -22,7 +25,8 @@
           </button>
           {{else if canPin}}
           <button type="button" class="mb-icon-btn" data-action="pinClue"
-                  data-tooltip="{{localize "MQL.Group.Pin"}}" aria-label="{{localize "MQL.Group.Pin"}}">
+                  data-tooltip="{{#if ../personal}}{{localize "MQL.Group.PinShare"}}{{else}}{{localize "MQL.Group.Pin"}}{{/if}}"
+                  aria-label="{{#if ../personal}}{{localize "MQL.Group.PinShare"}}{{else}}{{localize "MQL.Group.Pin"}}{{/if}}">
             <i class="fa-solid fa-thumbtack" inert></i>
           </button>
           {{/if}}

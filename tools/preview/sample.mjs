@@ -261,7 +261,7 @@ export function groupBoard(isGM) {
     zoom: { scale: 1, width: 2400, height: 1600, label: "100%" },
     drawerOpen: true, openClues: 2, openCluesHint: "2 found clues not on the board yet",
     shelf: [
-      { uuid: "Q1", name: "Die stumme Bake", clues: [
+      { uuid: "Q1", name: "Die stumme Bake", personal: isGM ? "Personal · Sable" : "Personal", clues: [
         { id: "k1", label: "Ölspuren an der Wartungsluke – frisch.", link: null, pinned: true },
         { id: "k2", label: "Rooks Logbuch", link: link("Rooks Logbuch", "fa-solid fa-compact-disc"), pinned: false, canPin: true, draggable: true }
       ] },

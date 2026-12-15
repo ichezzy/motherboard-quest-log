@@ -3,7 +3,7 @@
  * Everyone can open it. Players see what they may see, the GM sees everything.
  */
 import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
-import { tabOf, progress, sortQuests, isUrgent } from "./logic.mjs";
+import { tabOf, progress, sortQuests, isUrgent, groupThreads } from "./logic.mjs";
 import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { questContext, activateQuestView } from "./quest-view.mjs";
 import { createQuest } from "./journal.mjs";
@@ -78,15 +78,15 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#selected = selected?.uuid ?? null;
 
     const session = isGM ? currentSession() : 0;
-    // Quest Guide: two to four threads at a time.
-    const open = groups.active.length;
+    // Quest Guide: two to four threads at a time - the group's, so personal quests don't count.
+    const open = groupThreads(groups.active);
     return Object.assign(context, {
       isGM,
       world: game.world.title,
       tracker: trackerShown(),
       sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
       due: isGM ? dueCount(session) : 0,
-      threads: isGM && this.#tab === "active" && open > MAX_THREADS
+      threads: isGM && (this.#tab === "active") && (open > MAX_THREADS)
         ? { label: F("MQL.Log.Threads", { n: open }), hint: F("MQL.Log.TooManyThreads", { n: open, max: MAX_THREADS }) } : null,
       tabs: tabs.map(id => ({
         id, label: L(`MQL.Tab.${id}`), hint: L(`MQL.Log.TabHint.${id}`), icon: TAB_ICONS[id], count: groups[id].length, active: id === this.#tab

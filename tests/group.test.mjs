@@ -53,12 +53,13 @@ test("clue text on a card: links become their label, line breaks stay", () => {
 
 test("the drawer: found clues per quest, pinned ones marked, the rest counted", () => {
   const quests = [
-    { uuid: "Q1", name: "Bake", clues: [{ id: "a", text: "Oil on the door", name: "" }, { id: "b", text: "", name: "Rook's log" }] },
+    { uuid: "Q1", name: "Bake", personal: "Personal", clues: [{ id: "a", text: "Oil on the door", name: "" }, { id: "b", text: "", name: "Rook's log" }] },
     { uuid: "Q2", name: "Empty", clues: [] }
   ];
   const { groups, open } = clueShelf(quests, new Set([clueKey("Q1", "a")]));
   assert.equal(open, 1);
   assert.deepEqual(groups.map(g => g.uuid), ["Q1"]);
+  assert.equal(groups[0].personal, "Personal");
   assert.deepEqual(groups[0].clues.map(c => [c.id, c.label, c.pinned]), [["a", "Oil on the door", true], ["b", "Rook's log", false]]);
 });
 

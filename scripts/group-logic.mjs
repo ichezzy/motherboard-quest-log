@@ -91,7 +91,7 @@ export function clueShelf(quests, pinned = new Set()) {
       if (!isPinned) open++;
       return { ...clue, label: cardText(clue.text) || clue.name || "", pinned: isPinned };
     });
-    groups.push({ uuid: quest.uuid, name: quest.name, clues });
+    groups.push({ uuid: quest.uuid, name: quest.name, personal: quest.personal ?? "", clues });
   }
   return { groups, open };
 }
