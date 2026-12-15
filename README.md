@@ -31,7 +31,7 @@ For quick tests without a release:
 
 ## Previewing the look
 
-`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window, follow-ups, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
+`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the follow-ups area, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
 - into `tools/preview/foundry/`: `public/css/foundry2.css` and `node_modules/handlebars/dist/handlebars.min.js` from Foundry's app folder
 - into `tools/preview/fonts/`: `signika-regular.woff2`, `signika-bold.woff2`, `bruno-ace.woff2`, `bruno-ace-sc.woff2` from Foundry's `public/fonts`, and the Daggerheart system's `assets/fonts/Montserrat-VariableFont_wght.ttf` as `montserrat.ttf`
 
@@ -43,38 +43,39 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **New quest:** In the Quest Log → **New quest**. The quest starts **hidden**. Everything happens in the Quest Log - creating, editing, deleting; nobody needs the journals.
 
+**The Quest Log:** a rail on the left holds the areas - **Quests** (list and the open quest), **Follow-ups** (GM only, with the number of due ones) and, at the bottom, **Group Board**, which opens its own window. In a narrow window the rail shows only the icons. On top: the session number, **New quest** and the tracker pin.
+
 **Where quests are kept:** underneath, every quest is a journal page of type **Quest** (that is how Foundry stores things each player may or may not see). New quests go into a journal "Quest Log" the module creates. Journals that only hold quests - that one and any you made yourself - stay out of the Journal sidebar for everyone; *Settings → Motherboard: Quest Log → Show quest journals* brings them back, e.g. to tidy up. A journal with other pages as well stays visible, and its quests still show up in the Quest Log. A link to a quest (`@UUID[…]` in a note or the chat) opens the Quest Log at that quest.
 
-**Edit window:**
+**Edit window:** five tabs, so it no longer grows into one long page - **Basics** (status, urgent, optional, who sees it, location, quest giver, description), **Objectives** (with the group's decision), **Clues**, **Rewards** and **GM** (brief, Obsidian note, follow-ups). The tabs show counts: objectives, clues found, follow-ups due. The open tab stays open while you add rows or save.
 - **Status** - Hidden · Active · Completed · Failed · Abandoned. Hidden quests are invisible to players; any other status shows the quest to the group - or, for a personal quest, to its players (the page's ownership follows the status and *Who sees it*).
 - **Urgent** - one quest at a time for the group, and one for each character: marking one clears the others of the same audience, closing a quest clears it. Players see a fire badge, the quest moves to the top of the list, and everyone gets "Urgent: …".
 - **Optional** - the group may leave this quest (Quest Guide: "optional doesn't mean worse"). Players see it marked *Optional*; it comes after the other quests in the list and in the tracker. A quest can be optional and urgent at once - then it is still on top. Optional is not a status: an optional quest can be completed, failed or abandoned like any other.
 - **Who sees it** - *Whole group*, or one or more player characters: a personal quest (see *Personal quests* below). A click saves right away; the tooltip on a character says who plays it.
 - **Quest giver** - drag an actor from the sidebar onto the portrait: name and image are filled in. Players see name and portrait without needing access to the actor.
 - **Location** - plain text, `@UUID[…]{…}` links work.
-- **Description** - what the group knows.
+- **Description** - what the group knows. The editor takes the free height of the window.
 - **Objectives** - text plus *Revealed*, *Done*, *Optional*; reorder and delete with the buttons. Players only see revealed objectives. Optional objectives don't count towards progress.
 - **The group's decision** - plain text; players see it in its own box as soon as it is filled in.
 - **Clues** (Three Clue Rule) - add a *conclusion* the group should draw ("The trader is a Gutter") and the clues that lead there. Drag a journal page, a Data Carrier (page or loot item), an item or an actor onto a clue to link it, or onto a conclusion for a new clue. Each conclusion shows "2 of 3 found" and a hint below three clues. Clues linked to a journal page or journal count as **found automatically** as soon as a player may see that document (e.g. the Data Carrier module unlocks it, or you show it); everything else you tick. Players only see found clues - never the conclusion - and get "New clue in …".
-- **Rewards** - drop items (same item twice adds one; set the quantity), enter currency in Daggerheart's slots (names from the Homebrew setting, e.g. Ferrond's Bits, Bytes, Chunks) and write other rewards as text (a contact, a favour, reputation). Players see nothing of it until it is handed out.
+- **Rewards** - drop items (same item twice adds one; set the quantity), enter currency in Daggerheart's slots (names from the Homebrew setting, e.g. Ferrond's Bits, Bytes, Chunks) and write other rewards as text (a contact, a favour, reputation). Each item has an **eye**: open, the players see the item in the quest before the hand-out - something to look forward to; closed (the default), it stays a surprise. Currency and text only show up once they are handed out.
 - **GM Brief** - the eight fields of the quest profile from the Quest Guide: Hook, Who wants what, What the group can do, The twist, The choice, Reward, Consequences later, Secret.
 - **Obsidian note** - where the quest lives in your notes, at the end of the GM brief: a wikilink (`[[Die stumme Bake#Quest profile]]`, an alias after `|` is fine), a path from the vault root (`Quests/Die stumme Bake`, with or without `.md` and `#Heading`) or a ready `obsidian://` link. See *Open in Obsidian* below.
 - **Paste quest profile** - paste a profile from your notes (Markdown, e.g. Obsidian) and the eight fields are filled in; the heading becomes the quest name. German labels (`**Aufhänger:**`, `**Wer will was:**`, `**Die Wendung:**` …) and English ones (`**Hook:**` …) both work; wikilinks, bold and vault markers become plain text.
 - **Follow-ups** - consequences that come back later: a text and "session 7" (new rows default to the next session). GM only.
 
-**View** (journal page and Quest Log): portrait, status, quest giver, location, progress, description, objectives, clues, received rewards. **Clues** sit on a detective board: players see the clues they found as loose cards - which ones belong together is for them to work out - and a clue they haven't seen yet lights up briefly. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
+**View** (journal page and Quest Log): portrait, status, quest giver, location and progress on top, below that the tabs **Overview** (description, objectives, the group's decision, rewards), **Clues** and - for the GM - **GM**. A tab with nothing in it doesn't show up; a quest with only an overview has no tabs at all. A new clue while *Clues* is closed puts a dot on the tab. **Clues** sit on a detective board: players see the clues they found as loose cards - which ones belong together is for them to work out - and a clue they haven't seen yet lights up briefly. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
 - **Reveal to players** / **Hide from players** and a status picker
 - the switches **Urgent** and **Optional** - they light up when on; the tooltip says what a click does
 - a checkbox and an eye per objective: mark done, reveal one by one
 - the whole board: each conclusion as a card with its clues hanging below on strings; clues not found yet are faded, tick them right on the card
-- the planned rewards and **Hand out rewards**
-- the follow-ups with a checkbox each
-- the GM brief in a collapsible box
-- on the right, as icons: **Open in Obsidian** (gem, only with an Obsidian note), **Edit** (opens the edit window "Quest: …") and **Delete** (asks first; can't be undone)
+- the planned rewards and **Hand out rewards** (items the players don't see yet are dashed, with a crossed-out eye)
+- the **GM** tab: the GM brief and the follow-ups with a checkbox each; the tab counts the due ones
+- top right of the quest, as icons: **Open in Obsidian** (gem, only with an Obsidian note), **Edit** (opens the edit window "Quest: …") and **Delete** (asks first; can't be undone)
 
 **Handing out rewards:** setting a quest with rewards to *Completed* opens the hand-out (also via **Hand out rewards**). Each item goes to the party (Daggerheart's active party) or a character; each currency to the party, a character, or split evenly among the characters - the option says what that means ("Split: 2 Bits each, 1 to Party") and only shows up if every character gets at least one. Below the pickers the dialog shows who gets what before you hand it out. Items land in the inventory - stacked if the actor has the same one - and currency in the purse. A chat message tells everyone, and players see "Received" in the quest. In a personal quest its characters come first and are picked already (currency split among them if there are several); the chat message only goes to their players and the GMs. Each quest pays out once; "Allow handing out again" in the edit window resets that (nothing is taken back).
 
-**Sessions and follow-ups:** the module counts sessions. Start one with **Start session** (calendar) in the *Ferrond* group of the scene controls on the left - it suggests the next number, which you can change. That button needs the module *Motherboard: Ferrond*; without it, click the session number in the Quest Log. The Quest Log shows the session number (click to change it) and a bell with the number of due follow-ups. When a session starts and something is due, the **Follow-ups** window opens: everything due (oldest first, with how late it is), each with *Done* or *Next session*, and what is coming up.
+**Sessions and follow-ups:** the module counts sessions. Start one with **Start session** (calendar) in the *Ferrond* group of the scene controls on the left - it suggests the next number, which you can change. That button needs the module *Motherboard: Ferrond*; without it, click the session number in the Quest Log. The Quest Log shows the session number (click to change it), and its rail shows **Follow-ups** with the number of due ones. When a session starts and something is due, the Quest Log opens at **Follow-ups**: everything due (oldest first, with how late it is), each with *Done* or *Next session*, and what is coming up. A click on a quest's name opens that quest.
 
 **Open in Obsidian:** enter your vault's name once under *Settings → Motherboard: Quest Log → Obsidian vault*, exactly as Obsidian shows it (the vault's folder name). A quest with an Obsidian note gets a gem in the GM bar that opens the note in Obsidian, at the heading if there is one - `obsidian://open?vault=…&file=Note%23Heading`. Without a vault name the gem says where to enter it; a ready `obsidian://` link works without one. The first time, the browser asks whether it may open Obsidian. Players never see the button or the link.
 
@@ -141,6 +142,8 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so is Phase 4: personal quests for single characters.
 
+Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. Next, each with its own release: a chronicle of what happened, follow-up quests and sub-objectives, Daggerheart countdowns on quests, leads, and notes for the group and for each player.
+
 ## Files
 
 | Path | What |
@@ -159,7 +162,7 @@ Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so
 | `scripts/rewards.mjs` | Hand-out dialog: items, currency, chat |
 | `scripts/session.mjs` | Session number, "Start session" dialog |
 | `scripts/controls.mjs` | Quest Log and Start session buttons in the Ferrond group |
-| `scripts/follow-ups.mjs` | Follow-ups window (reminders) |
+| `scripts/follow-ups.mjs` | Follow-ups area of the Quest Log (reminders) |
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
 | `scripts/directory.mjs` | Button in the Journal sidebar, quest journals out of the list, quest links → Quest Log |
 | `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
@@ -167,8 +170,8 @@ Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so
 | `scripts/card-model.mjs` | Fields of a Group Board card and string page |
 | `scripts/board-surface.mjs` | Group Board surface: cards, dragging, panning, zoom, traces (plain DOM, also used by the preview) |
 | `scripts/group-logic.mjs` | Group Board helpers: placing cards, the clue drawer, routing traces, zoom (tested) |
-| `scripts/logic.mjs` | Pure helpers: sorting, ownership, urgent per audience, the GM filter, the tracker's list and changes, the Obsidian link (tested) |
-| `templates/` | Quest Log, quest view, edit window, follow-ups, secret mode, the hand-out, paste and session dialogs, the Group Board (head, board, drawer) and the tracker |
+| `scripts/logic.mjs` | Pure helpers: sorting, ownership, urgent per audience, the GM filter, the tracker's list and changes, the Obsidian link, the quest tabs, which rewards players see (tested) |
+| `templates/` | Quest Log, quest view, edit window and its tabs, follow-ups, secret mode, the hand-out, paste and session dialogs, the Group Board (head, board, drawer) and the tracker |
 | `styles/motherboard-ui.css` | The Motherboard UI kit, scoped to `.mql-ui` with the amber accent - generated, don't edit |
 | `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes), the tracker included |
 | `styles/board.css` | The clue board and the Group Board (circuit board) |
