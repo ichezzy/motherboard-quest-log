@@ -30,6 +30,36 @@ function sameTexts(a, b) {
  * The lists with buttons (conclusions and clues) have no `name` in the form: they are read from
  * the form and saved by their own handlers, so a form submit never races with them.
  */
+/**
+ * "Who sees it": the whole group, or the player characters picked for a personal quest.
+ * Lists every character a player owns, plus the ones already picked (also deleted ones, to take them off).
+ */
+function audienceContext(selected = []) {
+  const chosen = new Set(selected ?? []);
+  const playersOf = actor => game.users.filter(user => !user.isGM && actor.testUserPermission(user, "OWNER")).map(user => user.name);
+  const actors = game.actors.filter(actor => actor.type === "character" && actor.hasPlayerOwner);
+  for (const uuid of chosen) {
+    const actor = fromUuidSync(uuid);
+    if (actor && !actors.includes(actor)) actors.push(actor);
+  }
+  const characters = actors.sort((a, b) => a.name.localeCompare(b.name)).map(actor => {
+    const players = playersOf(actor);
+    return {
+      uuid: actor.uuid,
+      name: actor.name,
+      img: actor.img,
+      on: chosen.has(actor.uuid),
+      tooltip: players.length ? F("MQL.Edit.PlayedBy", { names: players.join(", ") }) : L("MQL.Edit.NoPlayerYet"),
+      warning: chosen.has(actor.uuid) && !players.length ? F("MQL.Edit.NoPlayer", { name: actor.name }) : ""
+    };
+  });
+  for (const uuid of chosen) {
+    if (fromUuidSync(uuid)) continue;
+    characters.push({ uuid, name: L("MQL.Edit.DeletedCharacter"), img: "", on: true, tooltip: L("MQL.Edit.DeletedHint"), warning: "" });
+  }
+  return { group: chosen.size === 0, characters, warnings: characters.map(c => c.warning).filter(Boolean) };
+}
+
 export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   static DEFAULT_OPTIONS = {
     classes: ["mql-sheet"],
@@ -96,6 +126,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.giver = source.giver;
     context.hasGiver = Boolean(source.giver.uuid || source.giver.name || source.giver.img);
     context.objectives = source.objectives;
+    context.audience = audienceContext(source.characters);
     context.secretOn = secretModeOn();
 
     // Encrypted without key: show no secret fields, so saving can't overwrite them with blanks.
@@ -201,6 +232,14 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("move-up", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), -1)));
     on("move-down", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), 1)));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
+
+    // Who sees it: saved right away, like the lists (no name attributes).
+    on("audience-group", () => page.update({ "system.characters": [] }));
+    on("audience-character", button => {
+      const uuid = button.dataset.uuid;
+      const list = page._source.system.characters ?? [];
+      page.update({ "system.characters": list.includes(uuid) ? list.filter(u => u !== uuid) : [...list, uuid] });
+    });
     on("paste-profile", () => this.#pasteProfile());
 
     // Clues: saved by their own handlers, never by the form.

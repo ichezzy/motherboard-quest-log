@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
+  tabOf, ownershipFor, questOwnership, sameSet, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -20,6 +20,31 @@ test("tabs: hidden, active, closed", () => {
 test("ownership follows the status", () => {
   assert.equal(ownershipFor("hidden"), 0);
   for (const s of ["active", "completed", "failed", "abandoned"]) assert.equal(ownershipFor(s), 2);
+});
+
+test("a group quest: everyone by default, old player entries follow the status", () => {
+  assert.deepEqual(questOwnership("active", null), { default: 2 });
+  assert.deepEqual(questOwnership("hidden", null, { default: 2, u1: 2, u2: 0 }), { default: 0, u1: 0, u2: 0 });
+  assert.deepEqual(questOwnership("active", null, { default: 0, u1: 2, u2: 0 }), { default: 2, u1: 2, u2: 2 });
+});
+
+test("a personal quest: only its players, and only once it is no longer hidden", () => {
+  assert.deepEqual(questOwnership("active", ["u1"], { default: 2 }), { default: 0, u1: 2 });
+  assert.deepEqual(questOwnership("hidden", ["u1"], { default: 2 }), { default: 0, u1: 0 });
+  // A character changes hands: the old player is shut out again.
+  assert.deepEqual(questOwnership("active", ["u2"], { default: 0, u1: 2 }), { default: 0, u1: 0, u2: 2 });
+  // A character without a player: nobody but the GM.
+  assert.deepEqual(questOwnership("completed", [], { default: 0, u1: 2 }), { default: 0, u1: 0 });
+});
+
+test("owner entries on a quest are never touched", () => {
+  assert.deepEqual(questOwnership("hidden", ["u1"], { default: 2, u1: 3, u2: 3 }), { default: 0 });
+});
+
+test("sameSet ignores the order", () => {
+  assert.ok(sameSet(["a", "b"], ["b", "a"]));
+  assert.ok(sameSet([], undefined));
+  assert.ok(!sameSet(["a"], ["a", "b"]));
 });
 
 test("players only see revealed objectives, the GM sees all", () => {
@@ -76,7 +101,7 @@ test("tracker: active quests as players see them, open revealed objectives as pl
       o("3", { revealed: true, optional: true }),
       o("4", { revealed: false })
     ] },
-    { uuid: "c", name: "Zahnrad", status: "active", urgent: true, objectives: [] },
+    { uuid: "c", name: "Zahnrad", status: "active", urgent: true, personal: "Sable", objectives: [] },
     { uuid: "d", name: "Alt", status: "completed", objectives: [] },
     { uuid: "e", name: "Prepared", status: "hidden", objectives: [] }
   ];
@@ -91,6 +116,8 @@ test("tracker: active quests as players see them, open revealed objectives as pl
   assert.equal(list[0].urgent, true);
   assert.equal(list[2].optional, true);
   assert.equal(list[0].done, false);
+  assert.equal(list[0].personal, "Sable");
+  assert.equal(bake.personal, "");
   assert.deepEqual(trackerQuests(), []);
 });
 

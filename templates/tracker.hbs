@@ -36,6 +36,7 @@
         {{#if urgent}}<i class="fa-solid fa-fire mql-tracker-fire" role="img" aria-label="{{localize "MQL.View.Urgent"}}"></i>{{/if}}
         <span class="mql-tracker-quest-name">{{name}}</span>
         {{#if optional}}<span class="mb-chip">{{localize "MQL.Log.Optional"}}</span>{{/if}}
+        {{#if personal}}<span class="mb-chip mql-tracker-personal" data-tooltip="{{localize "MQL.Log.Personal"}}"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if}}
         {{#if progress.total}}<span class="mql-tracker-count">{{progress.done}}/{{progress.total}}</span>{{/if}}
       </button>
       {{#if objectives.length}}

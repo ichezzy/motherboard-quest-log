@@ -46,6 +46,7 @@ export function questView(isGM) {
   return {
     uuid: "JournalEntry.q.JournalEntryPage.bake", name: "Die stumme Bake", showTitle: true, headingLevel: 2, isGM,
     status: "active", hidden: false, closed: false, urgent: true,
+    personal: isGM ? "Personal · Sable" : "Personal",
     statusLabel: STATUS.active.label, statusIcon: STATUS.active.icon, stamp: "is-active",
     statuses: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, selected: value === "active" })),
     giver: { name: "Rook", img: PORTRAIT, canOpen: true },
@@ -75,7 +76,7 @@ export function questView(isGM) {
 }
 
 const LIST = [
-  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Rook · 1/2 objectives", img: PORTRAIT, selected: true },
+  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Personal · Sable · Rook · 1/2 objectives", img: PORTRAIT, selected: true },
   { name: "Ersatzteile für Kipton", status: "active", subLine: "Optional · Kipton · 0/2 objectives" },
   { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
   { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
@@ -107,7 +108,7 @@ export function questLog(isGM) {
 export function tracker({ changes = false, collapsed = false } = {}) {
   const plain = { fresh: false, done: false, age: "" };
   const quests = [
-    { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, progress: { done: 1, total: 2 }, objectives: [
+    { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, personal: "Sable", progress: { done: 1, total: 2 }, objectives: [
       { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
       { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
     ] },
@@ -170,6 +171,16 @@ export function questEdit() {
     source: { system: { status: "active", urgent: true, location: "Rostgrund, Südtor", description: "", outcome: "" } },
     document: { uuid: "JournalEntry.q.JournalEntryPage.bake" },
     giver: { name: "Rook", img: PORTRAIT }, hasGiver: true,
+    audience: {
+      group: false,
+      characters: [
+        { uuid: "Actor.kael", name: "Kael", img: PORTRAIT, on: false, tooltip: "Played by Jonas" },
+        { uuid: "Actor.mira", name: "Mira", img: PORTRAIT, on: true, tooltip: "No player owns this character yet" },
+        { uuid: "Actor.sable", name: "Sable", img: PORTRAIT, on: true, tooltip: "Played by Lena" },
+        { uuid: "Actor.gone", name: "Deleted character", img: "", on: true, tooltip: "This character no longer exists. Click to take it off." }
+      ],
+      warnings: ["Mira has no player yet, so nobody sees the quest through this character."]
+    },
     objectives: [
       { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false },
       { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false },

@@ -32,6 +32,36 @@ export function ownershipFor(status) {
   return status === "hidden" ? OWNERSHIP.NONE : OWNERSHIP.OBSERVER;
 }
 
+/**
+ * The page's ownership for a quest. The status says whether players see it at all; a personal quest
+ * (one with characters) only shows to its viewers. Every player entry already on the page below
+ * Owner is written out again, so nobody keeps a right from before - Foundry merges ownership
+ * on update instead of replacing it. Owner entries are left alone.
+ * @param {string} status
+ * @param {string[]|null} viewers  user ids who see a personal quest; null = the whole group
+ * @param {Record<string, number>} [current]  the page's ownership now
+ * @returns {Record<string, number>}
+ */
+export function questOwnership(status, viewers = null, current = {}) {
+  const level = ownershipFor(status);
+  const base = viewers ? OWNERSHIP.NONE : level;
+  const ownership = { default: base };
+  for (const [id, value] of Object.entries(current ?? {})) {
+    if ((id !== "default") && (value < OWNERSHIP.OWNER)) ownership[id] = base;
+  }
+  for (const id of viewers ?? []) {
+    if ((current?.[id] ?? OWNERSHIP.NONE) < OWNERSHIP.OWNER) ownership[id] = level;
+  }
+  return ownership;
+}
+
+/** Do two lists hold the same entries, in any order? */
+export function sameSet(a = [], b = []) {
+  const left = new Set(a);
+  const right = new Set(b);
+  return left.size === right.size && [...left].every(x => right.has(x));
+}
+
 /** Objectives a user may see: the GM sees all, players only the revealed ones. */
 export function visibleObjectives(objectives = [], isGM = false) {
   return isGM ? [...objectives] : objectives.filter(o => o.revealed);
@@ -72,7 +102,8 @@ export function sortQuests(quests) {
  * the open ones as plain text. Urgent first, optional ones last.
  * `keep` holds what was just finished and stays a moment longer, crossed out: a completed
  * quest's uuid, or "uuid/objectiveId" for a done objective (see trackerChanges).
- * @param {Array<{uuid: string, name: string, status: string, urgent?: boolean, optional?: boolean, objectives?: object[]}>} quests
+ * @param {Array<{uuid: string, name: string, status: string, urgent?: boolean, optional?: boolean, personal?: string[], objectives?: object[]}>} quests
+ *        personal: how a personal quest is marked ("Sable"), "" for a group quest
  * @param {Set<string>} [keep]
  */
 export function trackerQuests(quests = [], keep = new Set()) {
@@ -82,6 +113,7 @@ export function trackerQuests(quests = [], keep = new Set()) {
     name: q.name,
     urgent: isUrgent(q),
     optional: isOptional(q),
+    personal: q.personal ?? "",
     done: q.status !== "active",
     progress: progress(q.objectives, false),
     objectives: visibleObjectives(q.objectives, false)

@@ -18,6 +18,23 @@
     {{> row field=systemFields.status value=source.system.status localize=true}}
     {{> row field=systemFields.urgent value=source.system.urgent}}
     {{> row field=systemFields.optional value=source.system.optional}}
+    {{!-- Who sees it: saved by its own handlers, no name attributes. --}}
+    <div class="form-group mql-audience-row">
+      <label>{{localize "MQL.Edit.Audience"}} {{> help text=(localize "MQL.Edit.AudienceHint")}}</label>
+      <div class="form-fields mql-audience">
+        <button type="button" class="mb-btn is-ghost is-small {{#if audience.group}}mql-on{{/if}}" data-mql-action="audience-group"
+                aria-pressed="{{#if audience.group}}true{{else}}false{{/if}}">
+          <i class="fa-solid fa-users" inert></i> {{localize "MQL.Edit.Group"}}
+        </button>
+        {{#each audience.characters}}
+        <button type="button" class="mb-btn is-ghost is-small {{#if on}}mql-on{{/if}}" data-mql-action="audience-character" data-uuid="{{uuid}}"
+                aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
+          {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-user-slash" inert></i>{{/if}} {{name}}
+        </button>
+        {{/each}}
+      </div>
+    </div>
+    {{#each audience.warnings}}<p class="mb-warning"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
     {{> row field=systemFields.location value=source.system.location}}
   </section>
 

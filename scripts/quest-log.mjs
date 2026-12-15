@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
 import { tabOf, progress, sortQuests, isUrgent } from "./logic.mjs";
-import { allQuests, canSee } from "./visibility.mjs";
+import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { questContext, activateQuestView } from "./quest-view.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
@@ -105,6 +105,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           stamp: STATUS_STAMPS[status],
           progress: total ? `${done}/${total}` : "",
           subLine: [
+            personalInfo(page)?.label ?? "",
             page.system.optional ? L("MQL.Log.Optional") : "",
             page.system.giver.name,
             total ? F("MQL.Log.Progress", { done, total }) : ""

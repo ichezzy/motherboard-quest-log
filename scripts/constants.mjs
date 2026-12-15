@@ -48,7 +48,7 @@ export const TAB_ICONS = {
 export const BRIEF_FIELDS = ["hook", "wants", "approach", "twist", "choice", "reward", "consequences", "secret"];
 
 /** Same values as CONST.DOCUMENT_OWNERSHIP_LEVELS (kept here for the tests). */
-export const OWNERSHIP = { NONE: 0, OBSERVER: 2 };
+export const OWNERSHIP = { NONE: 0, OBSERVER: 2, OWNER: 3 };
 
 /** The Data Carrier module: shares the secret word; its pages and loot items can be clues. */
 export const DATA_CARRIER = "motherboard-data-carrier-journal";

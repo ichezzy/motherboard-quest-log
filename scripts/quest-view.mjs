@@ -9,6 +9,7 @@ import {
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
+import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
@@ -151,6 +152,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     closed: isClosed(status),
     urgent: isUrgent(page),
     optional: Boolean(system.optional),
+    personal: personalInfo(page)?.label ?? "",
     statusLabel: L(`MQL.Status.${status}`),
     statusIcon: STATUS_ICONS[status],
     stamp: STATUS_STAMPS[status],

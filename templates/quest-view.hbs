@@ -31,6 +31,7 @@
         <span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>
         {{#if urgent}}<span class="mb-hazard mql-urgent"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</span>{{/if}}
         {{#if optional}}<span class="mb-chip mql-optional">{{localize "MQL.Log.Optional"}}</span>{{/if}}
+        {{#if personal}}<span class="mb-chip mql-personal"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if}}
         {{#if giver.name}}
         <span class="mql-fact mql-giver"><i class="fa-solid fa-user" inert></i>
           {{#if giver.canOpen}}<a class="mql-giver-link" data-mql-action="open-giver" data-tooltip="{{localize "MQL.View.OpenGiver"}}">{{giver.name}}</a>{{else}}{{giver.name}}{{/if}}

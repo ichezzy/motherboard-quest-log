@@ -2,12 +2,14 @@
  * Who sees a quest.
  *
  * The status decides: "hidden" sets the page's default ownership to None, every other status
- * to Observer. Per-player entries in the page's ownership are left alone.
+ * to Observer. A personal quest (one with characters) keeps the default at None and gives the
+ * players of those characters their own entry instead (questOwnership in logic.mjs). When a
+ * character changes hands, its quests follow.
  * Note: Foundry 14 sends all journal pages to every client. "Hidden" means "not shown",
  * not "secret" - see the hint on the GM brief.
  */
 import { PAGE_TYPE } from "./constants.mjs";
-import { ownershipFor, isClosed } from "./logic.mjs";
+import { questOwnership, sameSet, isClosed } from "./logic.mjs";
 
 /** Quest state right before an update, kept only on the client that makes the update. */
 const pending = new Map();
@@ -37,6 +39,36 @@ export function canSee(page, user = game.user) {
   return page.system.status !== "hidden" && page.testUserPermission(user, "OBSERVER");
 }
 
+/**
+ * The players of a personal quest: users (not GMs) who own one of its characters.
+ * @param {string[]} characters  actor UUIDs
+ * @returns {string[]|null}  user ids; null for a group quest
+ */
+export function questViewers(characters = []) {
+  if (!characters?.length) return null;
+  const actors = characters.map(uuid => fromUuidSync(uuid)).filter(Boolean);
+  return game.users.filter(user => !user.isGM && actors.some(actor => actor.testUserPermission(user, "OWNER"))).map(user => user.id);
+}
+
+/** The names of a personal quest's characters (deleted ones are left out). */
+export function characterNames(characters = []) {
+  return (characters ?? []).map(uuid => fromUuidSync(uuid)?.name).filter(Boolean);
+}
+
+/**
+ * How a personal quest is marked. Players see "Personal"; the GM sees whose it is:
+ * "Personal · Sable" in the list and the view, "Sable" on the tracker.
+ * @returns {{label: string, short: string}|null}  null for a group quest
+ */
+export function personalInfo(page, user = game.user) {
+  const characters = page.system.characters ?? [];
+  if (!characters.length) return null;
+  const personal = game.i18n.localize("MQL.Log.Personal");
+  const names = user.isGM ? characterNames(characters).join(", ") : "";
+  if (!names) return { label: personal, short: personal };
+  return { label: game.i18n.format("MQL.Log.PersonalFor", { names }), short: names };
+}
+
 /** All quest pages of the world, in every journal. */
 export function allQuests() {
   return game.journal.contents.flatMap(journal => journal.pages.contents.filter(page => page.type === PAGE_TYPE));
@@ -46,18 +78,24 @@ export function registerVisibility() {
   // New quests start hidden - also in journals the players can read.
   Hooks.on("preCreateJournalEntryPage", page => {
     if (page.type !== PAGE_TYPE) return;
-    page.updateSource({ ownership: { default: ownershipFor(page.system.status) } });
+    const viewers = questViewers(page.system.characters);
+    page.updateSource({ ownership: questOwnership(page.system.status, viewers, page._source.ownership) });
   });
 
   // Changes arrive here already cleaned and expanded (Foundry expands "system.status" keys first).
   Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
     if (page.type !== PAGE_TYPE) return;
     const status = changes.system?.status;
-    if (status && status !== page.system.status) {
-      changes.ownership = { ...(changes.ownership ?? {}), default: ownershipFor(status) };
-      // A closed quest is no longer urgent.
-      if (isClosed(status)) changes.system.urgent = false;
+    const statusChanged = Boolean(status) && (status !== page.system.status);
+    const characters = changes.system?.characters;
+    const charactersChanged = Array.isArray(characters) && !sameSet(characters, page.system.characters);
+    if (statusChanged || charactersChanged) {
+      const viewers = questViewers(charactersChanged ? characters : page.system.characters);
+      const ownership = questOwnership(statusChanged ? status : page.system.status, viewers, page._source.ownership);
+      changes.ownership = { ...(changes.ownership ?? {}), ...ownership };
     }
+    // A closed quest is no longer urgent.
+    if (statusChanged && isClosed(status)) changes.system.urgent = false;
     pending.set(page.uuid, snapshot(page));
   });
 
@@ -68,6 +106,32 @@ export function registerVisibility() {
   Hooks.on("updateJournalEntryPage", (page, changes, options, userId) => {
     if (page.type === PAGE_TYPE && userId === game.user.id && changes.system?.urgent === true) clearOtherUrgent(page);
   });
+
+  // A character with personal quests changed hands.
+  Hooks.on("updateActor", (actor, changes, options, userId) => {
+    if ((userId === game.user.id) && ("ownership" in changes)) syncCharacterQuests(actor);
+  });
+  // A deleted character: its players lose the quest (the GM takes the character off in the edit window).
+  Hooks.on("deleteActor", (actor, options, userId) => {
+    if (userId === game.user.id) syncCharacterQuests(actor);
+  });
+}
+
+/**
+ * A character changed hands (or lost a player): its personal quests follow.
+ * Runs on the client that changed the actor - a GM, since only GMs change ownership.
+ */
+export async function syncCharacterQuests(actor) {
+  const byJournal = new Map();
+  for (const page of allQuests()) {
+    if (!page.system.characters?.includes(actor.uuid)) continue;
+    const ownership = questOwnership(page.system.status, questViewers(page.system.characters), page._source.ownership);
+    const current = page._source.ownership;
+    if (Object.entries(ownership).every(([id, level]) => current[id] === level)) continue;
+    if (!byJournal.has(page.parent)) byJournal.set(page.parent, []);
+    byJournal.get(page.parent).push({ _id: page.id, ownership });
+  }
+  for (const [journal, updates] of byJournal) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
 }
 
 async function clearOtherUrgent(page) {

@@ -30,6 +30,10 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       // Quest Guide: "Optional doesn't mean worse." The group may leave it; players see the mark.
       optional: new BooleanField({ initial: false }),
 
+      // A personal quest: only the players of these characters see it (actor UUIDs). Empty = the whole group.
+      // The page's ownership follows (visibility.mjs).
+      characters: new ArrayField(new StringField({ required: true, blank: false })),
+
       // Name and portrait are stored on the quest, so players see them without access to the actor.
       giver: new SchemaField({
         uuid: new DocumentUUIDField(),

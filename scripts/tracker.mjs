@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { trackerQuests, trackerSnapshot, trackerChanges } from "./logic.mjs";
-import { allQuests, canSee } from "./visibility.mjs";
+import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { openQuestLog, refreshQuestLog } from "./quest-log.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -70,6 +70,7 @@ export class QuestTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       status: page.system.status,
       urgent: page.system.urgent,
       optional: page.system.optional,
+      personal: personalInfo(page)?.short ?? "",
       objectives: page.system.objectives
     }));
 
