@@ -14,6 +14,20 @@
 </div>
 {{/inline}}
 <div class="mb-gm-main mql-edit">
+  {{!-- Tabs: the window stays short; the open tab is kept while the sheet re-renders. --}}
+  <nav class="mql-quest-tabs mql-edit-tabs" role="tablist" aria-label="{{localize "MQL.Edit.Tabs.Label"}}">
+    {{#each tabs}}
+    <button type="button" role="tab" class="mql-quest-tab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
+            aria-selected="{{#if active}}true{{else}}false{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
+      <i class="{{icon}}" inert></i> {{label}}
+      {{#if count}}<span class="mql-count">{{count}}</span>{{/if}}
+      {{#if badge}}<span class="mb-badge is-accent" data-tooltip="{{badgeHint}}">{{badge}}</span>{{/if}}
+    </button>
+    {{/each}}
+  </nav>
+
+  {{!-- Basics: status, who sees it, where, from whom, what it is about --}}
+  <div class="mql-edit-panel" data-mql-panel="basics" role="tabpanel" {{#unless tab.basics}}hidden{{/unless}}>
   <section class="mql-edit-basics">
     {{> row field=systemFields.status value=source.system.status localize=true}}
     {{> row field=systemFields.urgent value=source.system.urgent}}
@@ -63,6 +77,9 @@
                   data-document-uuid="{{document.uuid}}" class="mql-editor"></prose-mirror>
   </section>
 
+  </div>
+
+  <div class="mql-edit-panel" data-mql-panel="objectives" role="tabpanel" {{#unless tab.objectives}}hidden{{/unless}}>
   <section class="mql-edit-section mql-objectives-set">
     {{> head title=(localize "MQL.Edit.Objectives") help=(localize "MQL.Edit.ObjectivesHint")}}
     {{#if objectives.length}}
@@ -112,6 +129,9 @@
     {{formInput systemFields.outcome value=source.system.outcome elementType="textarea"}}
   </section>
 
+  </div>
+
+  <div class="mql-edit-panel" data-mql-panel="clues" role="tabpanel" {{#unless tab.clues}}hidden{{/unless}}>
   {{!-- No `name` attributes in here: conclusions and clues are saved by their own handlers. --}}
   <section class="mql-edit-section mql-clues-set" data-mql-list="clues">
     {{> head title=(localize "MQL.Edit.Clues") help=(localize "MQL.Edit.CluesHint")}}
@@ -172,6 +192,9 @@
     {{/unless}}
   </section>
 
+  </div>
+
+  <div class="mql-edit-panel" data-mql-panel="rewards" role="tabpanel" {{#unless tab.rewards}}hidden{{/unless}}>
   <section class="mql-edit-section mql-rewards-set">
     {{> head title=(localize "MQL.Edit.Rewards") help=(localize "MQL.Edit.RewardsHint")}}
     {{#if rewards.handedOut}}
@@ -217,6 +240,10 @@
     {{> row field=systemFields.rewards.fields.text value=rewards.text elementType="textarea" stacked=true classes="mql-reward-text"}}
   </section>
 
+  </div>
+
+  {{!-- GM: never shown to players --}}
+  <div class="mql-edit-panel" data-mql-panel="gm" role="tabpanel" {{#unless tab.gm}}hidden{{/unless}}>
   <section class="mql-edit-section mql-brief-set">
     {{#if briefLocked}}
     {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.Encrypted") chipClass="is-ready"}}
@@ -278,4 +305,5 @@
     </button>
     {{/unless}}
   </section>
+  </div>
 </div>

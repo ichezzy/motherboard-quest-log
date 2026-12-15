@@ -225,14 +225,22 @@ function toggle(page, id, key) {
 }
 
 /** Switch a quest's tab in place (no re-render), and remember it for the next render. */
-function showTab(root, uuid, id) {
-  openTabs.set(uuid, id);
+/**
+ * Show one tab: mark its button (data-mql-tab) and show only its panel (data-mql-panel) under `root`.
+ * Used by the quest view and the edit window.
+ */
+export function switchTab(root, id) {
   for (const button of root.querySelectorAll("[data-mql-tab]")) {
     const on = button.dataset.mqlTab === id;
     button.classList.toggle("is-active", on);
     button.setAttribute("aria-selected", String(on));
   }
   for (const panel of root.querySelectorAll("[data-mql-panel]")) panel.hidden = panel.dataset.mqlPanel !== id;
+}
+
+function showTab(root, uuid, id) {
+  openTabs.set(uuid, id);
+  switchTab(root, id);
   const tab = root.querySelector(`[data-mql-tab='${id}'].mql-has-new`);
   if (tab) {
     tab.classList.remove("mql-has-new");

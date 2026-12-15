@@ -328,6 +328,21 @@
 .mql-ui .mql-edit .mql-add { align-self: flex-start; }
 .mql-ui .mql-edit .mb-lead { padding: 0 2px; }
 
+/* Tabs of the edit window: the quest view's tabs, pinned to the top while the content scrolls.
+   The negative margin undoes the kit's main block padding (16px 18px), so the bar reaches both edges;
+   sticky counts from inside that padding, hence top: -16px. */
+.mql-ui.mb-page-sheet .mql-edit-tabs {
+  flex: none;
+  position: sticky;
+  top: -16px;
+  z-index: 2;
+  margin: -16px -18px 0;
+  padding: var(--mb-space-6) 18px 0;
+  background: var(--mb-main);
+}
+.mql-ui .mql-edit-panel { display: flex; flex-direction: column; gap: var(--mb-space-22); }
+.mql-ui .mql-edit-panel[hidden] { display: none; }
+
 /* Quest giver: drop zone beside the fields */
 .mql-ui .mql-giver-row { display: flex; align-items: flex-start; gap: var(--mb-space-14); }
 .mql-ui .mql-giver-drop {

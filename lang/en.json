@@ -177,7 +177,11 @@
       "SessionNotSet": "The session number is not set yet - use Start session in the Ferrond controls on the left, or set it in the Quest Log.",
       "AddFollowUp": "Add follow-up",
       "DeleteFollowUp": "Delete follow-up",
-      "NoFollowUps": "No follow-ups yet."
+      "NoFollowUps": "No follow-ups yet.",
+      "Tabs": {
+        "Label": "Quest parts",
+        "Basics": "Basics"
+      }
     },
     "Clue": {
       "Missing": "The linked document doesn't exist any more.",

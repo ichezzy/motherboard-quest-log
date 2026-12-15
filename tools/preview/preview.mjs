@@ -239,7 +239,7 @@ const stage = document.getElementById("pv-stage");
 stage.addEventListener("click", event => {
   const button = event.target.closest("[data-mql-tab]");
   if (!button) return;
-  const quest = button.closest(".mql-quest");
+  const quest = button.closest(".mql-quest, .mql-edit");
   for (const b of quest.querySelectorAll("[data-mql-tab]")) {
     b.classList.toggle("is-active", b === button);
     b.setAttribute("aria-selected", String(b === button));

@@ -182,7 +182,7 @@ const field = (name, type = "text", extra = {}) => {
   const { label, hint } = name.replace(/^system./, "").split(".").reduce((o, k) => o?.[k], lang.MQL.Quest.FIELDS) ?? {};
   return { name, label, hint, type, ...extra };
 };
-export function questEdit() {
+export function questEdit(tab = "basics") {
   return {
     systemFields: {
       status: field("system.status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
@@ -245,6 +245,15 @@ export function questEdit() {
       { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }
     ],
     sessionChip: "Session 5",
+    tabs: [
+      { id: "basics", icon: "fa-solid fa-scroll", label: lang.MQL.Edit.Tabs.Basics, active: tab === "basics" },
+      { id: "objectives", icon: "fa-solid fa-list-ol", label: lang.MQL.Edit.Objectives, active: tab === "objectives", count: 4 },
+      { id: "clues", icon: "fa-solid fa-magnifying-glass", label: lang.MQL.Edit.Clues, active: tab === "clues", count: "3/5" },
+      { id: "rewards", icon: "fa-solid fa-gift", label: lang.MQL.Edit.Rewards, active: tab === "rewards" },
+      { id: "gm", icon: "fa-solid fa-user-secret", label: lang.MQL.View.Tabs.GM, active: tab === "gm", hint: lang.MQL.View.GMOnly,
+        badge: 1, badgeHint: lang.MQL.View.Tabs.Due.replace("{n}", 1) }
+    ],
+    tab: { [tab]: true },
     followUpsHelp: `${lang.MQL.Edit.FollowUpsHint} ${lang.MQL.Edit.SessionNow.replace("{n}", 5)}`
   };
 }

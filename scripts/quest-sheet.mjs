@@ -4,7 +4,7 @@ import {
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue
 } from "./logic.mjs";
 import { currentSession } from "./session.mjs";
-import { VIEW_TEMPLATE, questContext, activateQuestView } from "./quest-view.mjs";
+import { VIEW_TEMPLATE, questContext, activateQuestView, switchTab } from "./quest-view.mjs";
 import { openSecrets, secretValues, secretsWritable, secretModeOn, isEncrypted, pickBrief } from "./secret.mjs";
 import { parseQuestProfile } from "./profile.mjs";
 import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
@@ -17,6 +17,15 @@ const PASTE_TEMPLATE = `modules/${MODULE_ID}/templates/paste.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
+
+/** The edit window's tabs, in order. */
+const EDIT_TABS = [
+  { id: "basics", icon: "fa-solid fa-scroll", label: "MQL.Edit.Tabs.Basics" },
+  { id: "objectives", icon: "fa-solid fa-list-ol", label: "MQL.Edit.Objectives" },
+  { id: "clues", icon: "fa-solid fa-magnifying-glass", label: "MQL.Edit.Clues" },
+  { id: "rewards", icon: "fa-solid fa-gift", label: "MQL.Edit.Rewards" },
+  { id: "gm", icon: "fa-solid fa-user-secret", label: "MQL.View.Tabs.GM" }
+];
 
 /** Same conclusions, same texts, same order? */
 function sameTexts(a, b) {
@@ -105,6 +114,9 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /** Field that gets the focus after the next render (a freshly added row). */
   #focus = null;
 
+  /** The open tab of the edit window: kept while the sheet re-renders after each save. */
+  #tab = EDIT_TABS[0].id;
+
   /** Can brief and conclusions be read and saved in this browser right now? */
   #secretsOpen = false;
 
@@ -167,6 +179,17 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.sessionChip = session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet");
     const sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
     context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
+
+    const found = context.clueGroups.reduce((sum, group) => sum + group.found, 0);
+    const total = context.clueGroups.reduce((sum, group) => sum + group.total, 0);
+    const due = context.followUps.filter(f => f.due && !f.done).length;
+    const tabInfo = {
+      objectives: { count: source.objectives.length || "" },
+      clues: total ? { count: `${found}/${total}`, hint: F("MQL.View.FoundCount", { found, total }) } : {},
+      gm: { hint: L("MQL.View.GMOnly"), badge: due || "", badgeHint: due ? F("MQL.View.Tabs.Due", { n: due }) : "" }
+    };
+    context.tabs = EDIT_TABS.map(tab => ({ ...tab, label: L(tab.label), active: tab.id === this.#tab, ...tabInfo[tab.id] }));
+    context.tab = { [this.#tab]: true };
     return context;
   }
 
@@ -220,6 +243,16 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         });
       }
     };
+    // Tabs: switched in place, no render.
+    for (const button of el.querySelectorAll("[data-mql-tab]")) {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        this.#tab = button.dataset.mqlTab;
+        switchTab(el, this.#tab);
+        el.querySelector(".mql-edit")?.scrollTo({ top: 0 });
+      });
+    }
+
     const rowId = button => button.closest("[data-id]")?.dataset.id;
     const conclusionId = button => button.closest(".mql-conclusion-edit")?.dataset.id;
 
