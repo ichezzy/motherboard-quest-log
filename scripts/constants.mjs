@@ -22,6 +22,19 @@ export const STATUS_ICONS = {
   abandoned: "fa-solid fa-hourglass-end"
 };
 
+/** Log entries (chronicle.mjs): icon and tone (the plate's edge) per kind; a closed quest by its status. */
+export const LOG_LOOK = {
+  revealed: { icon: "fa-solid fa-scroll" },
+  "objective-revealed": { icon: "fa-solid fa-circle-plus" },
+  "objective-done": { icon: "fa-solid fa-square-check", tone: "ok" },
+  clue: { icon: "fa-solid fa-magnifying-glass" },
+  urgent: { icon: "fa-solid fa-fire", tone: "hot" },
+  rewards: { icon: "fa-solid fa-gift", tone: "ok" },
+  completed: { icon: STATUS_ICONS.completed, tone: "ok" },
+  failed: { icon: STATUS_ICONS.failed, tone: "bad" },
+  abandoned: { icon: STATUS_ICONS.abandoned }
+};
+
 /** A status as a small stamp (Motherboard UI): the kit's colours, a neutral one for the rest. */
 export const STATUS_STAMPS = {
   hidden: "is-muted",

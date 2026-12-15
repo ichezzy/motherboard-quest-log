@@ -3,6 +3,7 @@ import { QuestData } from "./data-model.mjs";
 import { QuestSheet } from "./quest-sheet.mjs";
 import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
+import { registerChronicle } from "./chronicle.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
 import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
@@ -34,6 +35,7 @@ Hooks.once("init", () => {
   registerSecretSettings(SecretConfig);
   registerSessionSettings();
   registerVisibility();
+  registerChronicle();
   registerClues();
   registerRewards();
   registerGroupBoard();

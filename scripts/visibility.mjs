@@ -16,13 +16,19 @@ const pending = new Map();
 
 /** The parts of a quest that notifications compare. */
 export function snapshot(page) {
-  const source = page._source.system;
+  return snapshotOf(page._source.system);
+}
+
+/** The same for quest data (system source) - also for data that isn't saved yet (chronicle.mjs). */
+export function snapshotOf(source) {
   return {
     status: source.status,
     urgent: Boolean(source.urgent),
     objectives: foundry.utils.deepClone(source.objectives ?? []),
     conclusions: (source.conclusions ?? []).map(c => ({ id: c.id })),
-    clues: foundry.utils.deepClone(source.clues ?? [])
+    clues: foundry.utils.deepClone(source.clues ?? []),
+    handedOut: Boolean(source.rewards?.handedOut),
+    received: foundry.utils.deepClone(source.rewards?.received ?? [])
   };
 }
 

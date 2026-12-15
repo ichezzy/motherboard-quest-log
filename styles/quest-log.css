@@ -208,6 +208,19 @@
 .mql-ui .mql-follow-up-text { flex: 1; min-width: 0; }
 .mql-ui .mql-plate .mb-chip { flex: none; }
 
+/* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
+.mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }
+.mql-ui .mql-log-icon { flex: none; width: 18px; text-align: center; font-size: 14px; color: var(--mb-faint); }
+.mql-ui .mql-log-line { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mql-ui .mql-log-kind { font: 700 12px var(--mb-font-head); letter-spacing: 1.2px; text-transform: uppercase; color: var(--mb-text-2); }
+.mql-ui .mql-log-text { font: 400 14px/1.4 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
+.mql-ui .mql-log-entry[data-tone="ok"] { border-left-color: var(--mb-teal-light); }
+.mql-ui .mql-log-entry[data-tone="bad"] { border-left-color: var(--mb-danger); }
+.mql-ui .mql-log-entry[data-tone="hot"] { border-left-color: var(--mb-accent); }
+.mql-ui .mql-log-entry[data-tone="ok"] .mql-log-icon { color: var(--mb-teal-light); }
+.mql-ui .mql-log-entry[data-tone="bad"] .mql-log-icon { color: var(--mb-danger); }
+.mql-ui .mql-log-entry[data-tone="hot"] .mql-log-icon { color: var(--mb-accent); }
+
 /* Outcome and rewards */
 .mql-ui .mql-outcome .mb-desc,
 .mql-ui .mql-reward-note { margin: 0; color: var(--mb-text); font-size: 14px; }

@@ -43,6 +43,22 @@ export function questView(isGM) {
     { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false }
   ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
 
+  // The log, as questLog() in chronicle.mjs builds it: by session, the newest first.
+  const entry = (id, label, icon, text = "", tone = "") => ({ id, label, icon, text, tone });
+  const log = [
+    { session: 5, title: "Session 5", entries: [
+      entry("l5", "Objective complete", "fa-solid fa-square-check", "Mit Rook am Südtor sprechen", "ok"),
+      entry("l6", "Clue found", "fa-solid fa-magnifying-glass", "Eine Quittung über 40 Bytes in Grims Spind."),
+      entry("l7", "Marked urgent", "fa-solid fa-fire", "", "hot")
+    ] },
+    { session: 4, title: "Session 4", entries: [
+      entry("l1", "New quest", "fa-solid fa-scroll"),
+      entry("l2", "New objective", "fa-solid fa-circle-plus", "Den Kabelschacht unter der Bake untersuchen"),
+      entry("l3", "Clue found", "fa-solid fa-magnifying-glass", "Das Logbuch bricht mitten in Grims Schicht ab."),
+      entry("l4", "Clue found", "fa-solid fa-magnifying-glass", "Frische Ölspuren am Kabelschacht – Werkstattöl, kein Maschinenöl.")
+    ] }
+  ];
+
   return {
     uuid: "JournalEntry.q.JournalEntryPage.bake", name: "Die stumme Bake", showTitle: true, headingLevel: 2, isGM,
     status: "active", hidden: false, closed: false, urgent: true,
@@ -69,8 +85,10 @@ export function questView(isGM) {
     tabs: [
       { id: "overview", label: "Overview", icon: "fa-solid fa-scroll", active: true },
       { id: "clues", label: "Clues", icon: "fa-solid fa-magnifying-glass", count: isGM ? "3/5" : 3, hint: isGM ? "3 of 5 found" : "" },
+      { id: "log", label: "Log", icon: "fa-solid fa-clock-rotate-left", count: 7, hint: lang.MQL.View.Tabs.LogHint },
       ...(isGM ? [{ id: "gm", label: "GM", icon: "fa-solid fa-user-secret", hint: "GM only", badge: 1, badgeHint: "1 follow-ups due" }] : [])
     ],
+    log,
     tab: { overview: true }, hasOverview: true, hasClues: true, gmPanel: isGM,
     brief: isGM ? [
       { key: "hook", label: "Hook", html: "Rook bittet um Hilfe, weil die Wache abwinkt." },

@@ -276,10 +276,26 @@
         "Overview": "Overview",
         "Clues": "Clues",
         "GM": "GM",
+        "Log": "Log",
+        "LogHint": "What happened in this quest, session by session. It writes itself whenever the players see something new.",
         "Due": "{n} follow-ups due"
       },
       "RewardHidden": "The players don't see this until the hand-out.",
       "RewardsPartly": "The players already see the items without the crossed-out eye. Everything else shows up once it is handed out."
+    },
+    "Chronicle": {
+      "Kind": {
+        "revealed": "New quest",
+        "objective-revealed": "New objective",
+        "objective-done": "Objective complete",
+        "clue": "Clue found",
+        "urgent": "Marked urgent",
+        "rewards": "Rewards handed out",
+        "completed": "Quest completed",
+        "failed": "Quest failed",
+        "abandoned": "Quest abandoned"
+      },
+      "Delete": "Delete this entry"
     },
     "Session": {
       "Title": "Session",

@@ -223,6 +223,34 @@
   </div>
   {{/if}}
 
+  {{#if log.length}}
+  {{!-- What the players saw happen, by session (the newest first) --}}
+  <div class="mql-quest-panel" data-mql-panel="log" role="tabpanel" {{#unless tab.log}}hidden{{/unless}}>
+  {{#each log}}
+  <section class="mql-log-session">
+    {{> sectionHead title=title}}
+    <ul class="mb-stack">
+      {{#each entries}}
+      <li class="mql-plate mql-log-entry" {{#if tone}}data-tone="{{tone}}"{{/if}}>
+        <i class="mql-log-icon {{icon}}" inert></i>
+        <span class="mql-log-line">
+          <span class="mql-log-kind">{{label}}</span>
+          {{#if text}}<span class="mql-log-text">{{text}}</span>{{/if}}
+        </span>
+        {{#if @root.isGM}}
+        <button type="button" class="mb-icon-btn" data-mql-action="delete-log" data-id="{{id}}"
+                data-tooltip="{{localize "MQL.Chronicle.Delete"}}" aria-label="{{localize "MQL.Chronicle.Delete"}}">
+          <i class="fa-solid fa-xmark" inert></i>
+        </button>
+        {{/if}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/each}}
+  </div>
+  {{/if}}
+
   {{#if gmPanel}}
   {{!-- GM only: the brief and the follow-ups --}}
   <div class="mql-quest-panel" data-mql-panel="gm" role="tabpanel" {{#unless tab.gm}}hidden{{/unless}}>

@@ -474,6 +474,55 @@ export function questEvents(before, after) {
 }
 
 /* -------------------------------------------- */
+/*  Log and chronicle                           */
+/* -------------------------------------------- */
+
+/**
+ * What goes into a quest's log after an update: what the players heard about (questEvents),
+ * and the hand-out of the rewards (the chat already tells that one).
+ * @param {object} before   snapshot (visibility.mjs), with `handedOut` and `received`
+ * @param {object} after
+ */
+export function logEvents(before, after) {
+  const events = questEvents(before, after);
+  if (after.status !== "hidden" && after.handedOut && !before.handedOut) {
+    events.push({ kind: "rewards", text: (after.received ?? []).map(r => `${r.actor}: ${r.text}`).join("; ") });
+  }
+  return events;
+}
+
+/**
+ * Log entries for events.
+ * @param {Array<{kind: string, status?: string, text?: string}>} events
+ * @param {{session?: number, time?: number, id: () => string}} options
+ */
+export function logEntries(events, { session = 0, time = 0, id }) {
+  return events.map(event => ({
+    id: id(),
+    kind: event.kind,
+    text: plainLabel(event.text ?? ""),
+    status: event.status ?? "",
+    session: Math.max(0, Math.floor(Number(session) || 0)),
+    time
+  }));
+}
+
+/**
+ * Log entries by session: the newest session first (0 = before the session count, last),
+ * the entries of a session in the order they happened.
+ * @returns {Array<{session: number, entries: object[]}>}
+ */
+export function logBySession(entries = []) {
+  const groups = new Map();
+  for (const entry of [...entries].sort((a, b) => (a.time ?? 0) - (b.time ?? 0))) {
+    const session = entry.session || 0;
+    if (!groups.has(session)) groups.set(session, []);
+    groups.get(session).push(entry);
+  }
+  return [...groups].sort((a, b) => b[0] - a[0]).map(([session, list]) => ({ session, entries: list }));
+}
+
+/* -------------------------------------------- */
 /*  Text                                        */
 /* -------------------------------------------- */
 
@@ -498,14 +547,14 @@ export function plainLabel(text = "") {
 }
 
 /**
- * The tabs of a quest: Overview always, Clues and GM only when there is something in them.
+ * The tabs of a quest: Overview always, Clues, Log and GM only when there is something in them.
  * The tab opened last stays open while it exists; otherwise Overview - or, if Overview is
  * empty, the next tab with something in it.
- * @param {{overview?: boolean, clues?: boolean, gm?: boolean}} parts   which tabs have content
+ * @param {{overview?: boolean, clues?: boolean, log?: boolean, gm?: boolean}} parts   which tabs have content
  * @param {string} [saved]   the tab opened last for this quest
  */
-export function questTabs({ overview = true, clues = false, gm = false } = {}, saved = "") {
-  const ids = ["overview", ...(clues ? ["clues"] : []), ...(gm ? ["gm"] : [])];
+export function questTabs({ overview = true, clues = false, log = false, gm = false } = {}, saved = "") {
+  const ids = ["overview", ...(clues ? ["clues"] : []), ...(log ? ["log"] : []), ...(gm ? ["gm"] : [])];
   const active = ids.includes(saved) ? saved : (!overview && ids[1]) || "overview";
   return { ids, active };
 }

@@ -15,16 +15,19 @@ import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
+import { questLog, deleteLogEntry } from "./chronicle.mjs";
 
 export const VIEW_TEMPLATE = `modules/${MODULE_ID}/templates/quest-view.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
-/** The tab open per quest (Overview, Clues, GM) - it stays open when the view re-renders. */
+/** The tab open per quest (Overview, Clues, Log, GM) - it stays open when the view re-renders. */
 const openTabs = new Map();
 
-const TAB_ICONS = { overview: "fa-solid fa-scroll", clues: "fa-solid fa-magnifying-glass", gm: "fa-solid fa-user-secret" };
+const TAB_ICONS = {
+  overview: "fa-solid fa-scroll", clues: "fa-solid fa-magnifying-glass", log: "fa-solid fa-clock-rotate-left", gm: "fa-solid fa-user-secret"
+};
 
 /**
  * May the current user open the quest giver's actor sheet? GM always; players need at least
@@ -149,17 +152,21 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const description = system.description ? await enrich(system.description, page, { secrets: isGM }) : "";
   const outcome = system.outcome?.trim() ? await enrich(plainToHtml(system.outcome), page) : "";
 
-  // Tabs: Overview, Clues (with something on the board), GM (brief or follow-ups).
+  // Log: what the players saw happen, by session (chronicle.mjs).
+  const log = questLog(system.log);
+
+  // Tabs: Overview, Clues (with something on the board), Log (with entries), GM (brief or follow-ups).
   const hasOverview = Boolean(description || objectives.length || outcome || rewards.show);
   const hasClues = Boolean(clueSets.length || clues.length);
   const gmPanel = isGM && Boolean(brief.length || briefLocked || followUps.length);
-  const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, gm: gmPanel }, openTabs.get(page.uuid));
+  const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, log: log.length > 0, gm: gmPanel }, openTabs.get(page.uuid));
   const found = clueSets.reduce((sum, set) => sum + set.found, 0);
   const total = clueSets.reduce((sum, set) => sum + set.total, 0);
   const due = followUps.filter(f => f.due && !f.done).length;
   const tabInfo = {
     overview: {},
     clues: { count: isGM ? `${found}/${total}` : clues.length, hint: isGM ? F("MQL.View.FoundCount", { found, total }) : "" },
+    log: { count: system.log.length, hint: L("MQL.View.Tabs.LogHint") },
     gm: { hint: L("MQL.View.GMOnly"), badge: due || "", badgeHint: due ? F("MQL.View.Tabs.Due", { n: due }) : "" }
   };
   const tabs = ids.length > 1
@@ -191,6 +198,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     clues,
     rewards,
     followUps,
+    log,
     progress: progress(system.objectives, isGM),
     tabs,
     tab: { [active]: true },
@@ -313,6 +321,7 @@ export function activateQuestView(root, page) {
   on("toggle-optional", () => page.update({ "system.optional": !page.system.optional }));
   on("toggle-done", button => toggle(page, button.dataset.id, "done"));
   on("toggle-reveal", button => toggle(page, button.dataset.id, "revealed"));
+  on("delete-log", button => deleteLogEntry(page, button.dataset.id));
 
   root.querySelector("select[data-mql-status]")?.addEventListener("change", event => {
     setStatus(page, event.currentTarget.value);

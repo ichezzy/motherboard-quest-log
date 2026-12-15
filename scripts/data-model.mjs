@@ -106,6 +106,19 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         done: new BooleanField({ initial: false })
       })),
 
+      // What happened, as the players saw it: one entry per event (new objective, clue found, closed …),
+      // with the session it happened in. Written with the change itself (chronicle.mjs); the GM can delete entries.
+      log: new ArrayField(new SchemaField({
+        id: idField(),
+        kind: new StringField({ required: true, blank: false, initial: "revealed" }),
+        text: textField(),
+        // For "closed": completed, failed or abandoned
+        status: textField(),
+        // 0 = before the session count started
+        session: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
+        time: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 })
+      })),
+
       // GM only. Plain text with line breaks. Empty in secret mode - then it lives in `secret`.
       brief: new SchemaField(Object.fromEntries(
         BRIEF_FIELDS.map(key => [key, new StringField({ required: true, blank: true, initial: "" })])
