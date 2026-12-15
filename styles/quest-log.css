@@ -132,6 +132,8 @@
 .mql-ui .mql-portrait-link:hover .mql-portrait,
 .mql-ui .mql-portrait-link:focus-visible .mql-portrait { border-color: var(--mb-accent); }
 .mql-ui .mql-quest-titles { min-width: 0; display: flex; flex-direction: column; gap: var(--mb-space-8); }
+/* The GM's tools for the whole quest (Obsidian, edit, delete): top right */
+.mql-ui .mql-quest-tools { flex: none; align-self: flex-start; display: flex; gap: var(--mb-space-6); margin-left: auto; }
 .mql-ui .mql-quest-name {
   margin: 0;
   padding: 0;
@@ -168,9 +170,8 @@
 }
 .mql-ui :is(.mql-gm-bar, .mb-head, .mql-audience) .mb-btn.mql-on { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
 .mql-ui .mql-gm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-.mql-ui .mql-gm-end { margin-left: auto; }
 /* Square icon-only button in the bar's look (the kit has no bordered icon button yet). */
-.mql-ui .mql-gm-bar .mb-btn.mql-gm-icon { width: 30px; padding: 0; }
+.mql-ui .mql-quest-tools .mb-btn.mql-gm-icon { width: 30px; padding: 0; }
 .mql-ui .mql-status-pick { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
 .mql-ui .mql-status-pick select {
   width: auto;
@@ -183,6 +184,47 @@
   font: 600 13px var(--mb-font-body);
 }
 .mql-ui .mql-status-pick select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
+
+/* Tabs inside a quest: Overview, Clues, GM. The kit's mb-tabs are a window's bar; these sit in the page. */
+.mql-ui .mql-quest-tabs { display: flex; flex-wrap: wrap; gap: var(--mb-space-4); border-bottom: 1px solid var(--mb-line); }
+.mql-ui .mql-quest-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mb-space-8);
+  width: auto;
+  height: auto;
+  min-height: 38px;
+  margin: 0 0 -1px;
+  padding: 0 var(--mb-space-14);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mb-text-2);
+  font: 700 13px var(--mb-font-head);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  transition: color 0.15s, border-color 0.15s;
+}
+.mql-ui .mql-quest-tab i { color: var(--mb-faint); }
+.mql-ui .mql-quest-tab:hover { background: transparent; color: var(--mb-white); box-shadow: none; }
+.mql-ui .mql-quest-tab.is-active { color: var(--mb-white); border-bottom-color: var(--mb-accent); }
+.mql-ui .mql-quest-tab.is-active i { color: var(--mb-accent); }
+.mql-ui .mql-quest-tab:focus { outline: none; box-shadow: none; }
+.mql-ui .mql-quest-tab:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: -2px; }
+.mql-ui .mql-quest-tab .mql-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
+/* New clues in a closed Clues tab */
+.mql-ui .mql-quest-tab.mql-has-new::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mb-accent);
+  box-shadow: 0 0 6px var(--mb-accent);
+}
+.mql-ui .mql-quest-panel { display: flex; flex-direction: column; gap: var(--mb-space-18); }
+.mql-ui .mql-quest-panel[hidden] { display: none; }
 
 .mql-quest.mql-ui .mb-section-head { margin-bottom: var(--mb-space-12); }
 .mql-ui .mql-description { color: var(--mb-text); font: 400 14px/1.5 var(--mb-font-body); }
@@ -234,14 +276,13 @@
     var(--mb-card);
   color: var(--mb-text);
 }
-.mql-ui .mql-brief summary {
-  cursor: pointer;
+.mql-ui .mql-brief-title {
   font: 700 13px var(--mb-font-head);
   letter-spacing: 2px;
   text-transform: uppercase;
   color: var(--mb-accent-soft);
 }
-.mql-ui .mql-brief[open] summary { margin-bottom: var(--mb-space-10); }
+.mql-ui .mql-brief-title { margin-bottom: var(--mb-space-10); }
 .mql-ui .mql-brief dl {
   display: grid;
   grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);

@@ -6,8 +6,7 @@ import {
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
-  questEvents, escapeHtml, plainToHtml, plainLabel
-} from "../scripts/logic.mjs";
+  questEvents, escapeHtml, plainToHtml, plainLabel, questTabs } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -352,4 +351,15 @@ test("text helpers", () => {
   assert.equal(escapeHtml(`<b>"Rost" & 'Mast'</b>`), "&lt;b&gt;&quot;Rost&quot; &amp; &#39;Mast&#39;&lt;/b&gt;");
   assert.equal(plainToHtml("  Line one\nLine <two>\r\nthree "), "Line one<br>Line &lt;two&gt;<br>three");
   assert.equal(plainLabel("Talk to @UUID[Actor.abc]{Stormy} at @UUID[JournalEntry.xyz]"), "Talk to Stormy at JournalEntry.xyz");
+});
+
+test("quest tabs: Overview always, Clues and GM only with content; the last one stays open", () => {
+  assert.deepEqual(questTabs({}), { ids: ["overview"], active: "overview" });
+  assert.deepEqual(questTabs({ clues: true, gm: true }).ids, ["overview", "clues", "gm"]);
+  assert.equal(questTabs({ clues: true }, "clues").active, "clues");
+  // The saved tab is gone (no clues any more): back to Overview.
+  assert.equal(questTabs({ gm: true }, "clues").active, "overview");
+  // Nothing in Overview: the next tab with something in it.
+  assert.equal(questTabs({ overview: false, clues: true }).active, "clues");
+  assert.equal(questTabs({ overview: false }).active, "overview");
 });

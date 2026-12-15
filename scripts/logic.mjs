@@ -488,3 +488,16 @@ export function plainLabel(text = "") {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * The tabs of a quest: Overview always, Clues and GM only when there is something in them.
+ * The tab opened last stays open while it exists; otherwise Overview - or, if Overview is
+ * empty, the next tab with something in it.
+ * @param {{overview?: boolean, clues?: boolean, gm?: boolean}} parts   which tabs have content
+ * @param {string} [saved]   the tab opened last for this quest
+ */
+export function questTabs({ overview = true, clues = false, gm = false } = {}, saved = "") {
+  const ids = ["overview", ...(clues ? ["clues"] : []), ...(gm ? ["gm"] : [])];
+  const active = ids.includes(saved) ? saved : (!overview && ids[1]) || "overview";
+  return { ids, active };
+}

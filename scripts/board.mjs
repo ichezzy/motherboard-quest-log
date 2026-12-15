@@ -118,26 +118,31 @@ export function showBoards(root) {
 
 /**
  * Let clues this browser hasn't seen yet light up for a moment.
+ * With `peek` nothing lights up and new clues stay unseen - they wait in a closed tab.
  * @param {HTMLElement} root
  * @param {string} key   one quest, e.g. its uuid
+ * @param {{peek?: boolean}} [options]
+ * @returns {number} how many clues are new
  */
-export function markNewClues(root, key) {
+export function markNewClues(root, key, { peek = false } = {}) {
   const cards = [...root.querySelectorAll(".mql-card-clue[data-id]:not(.mql-unfound)")];
-  if (!cards.length) return;
+  if (!cards.length) return 0;
   let seen = {};
   try {
     seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "{}") ?? {};
   } catch { /* private window or blocked storage: nothing lights up */
-    return;
+    return 0;
   }
   const known = new Set(seen[key] ?? []);
   const first = !(key in seen); // first look at this quest: everything is "known" already
-  for (const card of cards) {
-    if (!first && !known.has(card.dataset.id)) card.classList.add("mql-new");
-    known.add(card.dataset.id);
-  }
+  const fresh = first ? [] : cards.filter(card => !known.has(card.dataset.id));
+  // Peeking leaves new clues unseen; a first look still notes what is there, so later clues count as new.
+  if (peek && fresh.length) return fresh.length;
+  if (!peek) for (const card of fresh) card.classList.add("mql-new");
+  for (const card of cards) known.add(card.dataset.id);
   seen[key] = [...known];
   try {
     localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
   } catch { /* see above */ }
+  return fresh.length;
 }

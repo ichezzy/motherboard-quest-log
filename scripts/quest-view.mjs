@@ -5,7 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml, obsidianUrl
+  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -21,8 +21,10 @@ export const VIEW_TEMPLATE = `modules/${MODULE_ID}/templates/quest-view.hbs`;
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
-/** GM brief sections opened in this session stay open when the view re-renders. */
-const openBriefs = new Set();
+/** The tab open per quest (Overview, Clues, GM) - it stays open when the view re-renders. */
+const openTabs = new Map();
+
+const TAB_ICONS = { overview: "fa-solid fa-scroll", clues: "fa-solid fa-magnifying-glass", gm: "fa-solid fa-user-secret" };
 
 /**
  * May the current user open the quest giver's actor sheet? GM always; players need at least
@@ -141,6 +143,23 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const description = system.description ? await enrich(system.description, page, { secrets: isGM }) : "";
   const outcome = system.outcome?.trim() ? await enrich(plainToHtml(system.outcome), page) : "";
 
+  // Tabs: Overview, Clues (with something on the board), GM (brief or follow-ups).
+  const hasOverview = Boolean(description || objectives.length || outcome || rewards.show);
+  const hasClues = Boolean(clueSets.length || clues.length);
+  const gmPanel = isGM && Boolean(brief.length || briefLocked || followUps.length);
+  const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, gm: gmPanel }, openTabs.get(page.uuid));
+  const found = clueSets.reduce((sum, set) => sum + set.found, 0);
+  const total = clueSets.reduce((sum, set) => sum + set.total, 0);
+  const due = followUps.filter(f => f.due && !f.done).length;
+  const tabInfo = {
+    overview: {},
+    clues: { count: isGM ? `${found}/${total}` : clues.length, hint: isGM ? F("MQL.View.FoundCount", { found, total }) : "" },
+    gm: { hint: L("MQL.View.GMOnly"), badge: due || "", badgeHint: due ? F("MQL.View.Tabs.Due", { n: due }) : "" }
+  };
+  const tabs = ids.length > 1
+    ? ids.map(id => ({ id, label: L(`MQL.View.Tabs.${id === "gm" ? "GM" : id[0].toUpperCase() + id.slice(1)}`), icon: TAB_ICONS[id], active: id === active, ...tabInfo[id] }))
+    : null;
+
   return {
     uuid: page.uuid,
     name: page.name,
@@ -167,10 +186,13 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     rewards,
     followUps,
     progress: progress(system.objectives, isGM),
-    hasContent: Boolean(description || objectives.length || outcome || clues.length || clueSets.length || rewards.show || followUps.length),
+    tabs,
+    tab: { [active]: true },
+    hasOverview,
+    hasClues,
+    gmPanel,
     brief,
     briefLocked,
-    briefOpen: openBriefs.has(page.uuid),
     obsidian
   };
 }
@@ -202,6 +224,22 @@ function toggle(page, id, key) {
   return page.update({ "system.objectives": toggleObjective(list, id, key) });
 }
 
+/** Switch a quest's tab in place (no re-render), and remember it for the next render. */
+function showTab(root, uuid, id) {
+  openTabs.set(uuid, id);
+  for (const button of root.querySelectorAll("[data-mql-tab]")) {
+    const on = button.dataset.mqlTab === id;
+    button.classList.toggle("is-active", on);
+    button.setAttribute("aria-selected", String(on));
+  }
+  for (const panel of root.querySelectorAll("[data-mql-panel]")) panel.hidden = panel.dataset.mqlPanel !== id;
+  const tab = root.querySelector(`[data-mql-tab='${id}'].mql-has-new`);
+  if (tab) {
+    tab.classList.remove("mql-has-new");
+    markNewClues(root.querySelector("[data-mql-panel='clues']"), uuid);
+  }
+}
+
 /**
  * Wire up the buttons of a rendered quest view.
  * @param {HTMLElement|null} root   Element that contains the <article class="mql-quest">
@@ -220,16 +258,23 @@ export function activateQuestView(root, page) {
     }
   };
 
-  root.querySelector(".mql-brief")?.addEventListener("toggle", event => {
-    if (event.currentTarget.open) openBriefs.add(page.uuid);
-    else openBriefs.delete(page.uuid);
-  });
   on("open-giver", () => openGiver(page));
   on("open-link", button => openLink(button.dataset.uuid));
 
   // The board: strings between the cards, and a short glow for clues this browser hasn't seen yet.
+  // In a closed Clues tab they wait - the tab gets a dot, and they light up once it is opened.
   showBoards(root);
-  markNewClues(root, page.uuid);
+  const cluesPanel = root.querySelector("[data-mql-panel='clues']");
+  if (cluesPanel && !cluesPanel.hidden) markNewClues(cluesPanel, page.uuid);
+  else if (cluesPanel && markNewClues(cluesPanel, page.uuid, { peek: true })) {
+    root.querySelector("[data-mql-tab='clues']")?.classList.add("mql-has-new");
+  }
+  for (const button of root.querySelectorAll("[data-mql-tab]")) {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      showTab(root, page.uuid, button.dataset.mqlTab);
+    });
+  }
 
   if (!game.user.isGM) return;
 

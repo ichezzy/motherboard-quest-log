@@ -65,12 +65,17 @@ export function questView(isGM) {
       { id: "f1", html: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 5 · due", due: true, done: false },
       { id: "f2", html: "Grims Bruder will Rache", tag: "Session 7", due: false, done: false }
     ] : [],
-    hasContent: true,
+    tabs: [
+      { id: "overview", label: "Overview", icon: "fa-solid fa-scroll", active: true },
+      { id: "clues", label: "Clues", icon: "fa-solid fa-magnifying-glass", count: isGM ? "3/5" : 3, hint: isGM ? "3 of 5 found" : "" },
+      ...(isGM ? [{ id: "gm", label: "GM", icon: "fa-solid fa-user-secret", hint: "GM only", badge: 1, badgeHint: "1 follow-ups due" }] : [])
+    ],
+    tab: { overview: true }, hasOverview: true, hasClues: true, gmPanel: isGM,
     brief: isGM ? [
       { key: "hook", label: "Hook", html: "Rook bittet um Hilfe, weil die Wache abwinkt." },
       { key: "twist", label: "The twist", html: "Grim hat nicht für sich gestohlen, sondern für seine Schulden." }
     ] : [],
-    briefLocked: "", briefOpen: false,
+    briefLocked: "",
     obsidian: isGM ? { url: "obsidian://open?vault=My%20Vault&file=Quests%2FDie%20stumme%20Bake" } : null
   };
 }

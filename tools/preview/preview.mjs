@@ -235,6 +235,18 @@ const params = new URLSearchParams(location.search);
 const state = { window: params.get("window") ?? "log", view: params.get("view") ?? "gm" };
 const stage = document.getElementById("pv-stage");
 
+// Quest tabs switch in place, like in Foundry.
+stage.addEventListener("click", event => {
+  const button = event.target.closest("[data-mql-tab]");
+  if (!button) return;
+  const quest = button.closest(".mql-quest");
+  for (const b of quest.querySelectorAll("[data-mql-tab]")) {
+    b.classList.toggle("is-active", b === button);
+    b.setAttribute("aria-selected", String(b === button));
+  }
+  for (const panel of quest.querySelectorAll("[data-mql-panel]")) panel.hidden = panel.dataset.mqlPanel !== button.dataset.mqlTab;
+});
+
 function render() {
   stage.innerHTML = WINDOWS[state.window](state.view === "gm");
   showBoards(stage);
