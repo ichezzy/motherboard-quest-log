@@ -1,5 +1,8 @@
 /**
- * The Quest Log window: tabs, a list of quests, the selected quest on the right.
+ * The Quest Log window. A rail on the left switches between its areas:
+ * - Quests: tabs, a list of quests, the selected quest on the right
+ * - Follow-ups (GM): what is due this session, and what is coming up
+ * and opens the Group Board in its own window.
  * Everyone can open it. Players see what they may see, the GM sees everything.
  */
 import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
@@ -8,7 +11,7 @@ import { allQuests, canSee, personalInfo, personalCharacters } from "./visibilit
 import { questContext, activateQuestView } from "./quest-view.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
-import { dueCount, openFollowUps } from "./follow-ups.mjs";
+import { dueCount, followUpsContext, markFollowUp } from "./follow-ups.mjs";
 import { openGroupBoard } from "./group-board.mjs";
 import { trackerShown, toggleTracker } from "./tracker.mjs";
 
@@ -17,20 +20,24 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 const APP_ID = "mql-quest-log";
+const AREAS = ["quests", "followUps"];
 
 export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: APP_ID,
     classes: ["mql-quest-log", "mql-ui"],
     window: { title: "MQL.Title", icon: "fa-solid fa-list-check", resizable: true },
-    position: { width: 1200, height: 800 },
+    position: { width: 1280, height: 800 },
     actions: {
       switchTab: QuestLog.#onTab,
       select: QuestLog.#onSelect,
       filter: QuestLog.#onFilter,
       create: QuestLog.#onCreate,
+      area: QuestLog.#onArea,
       session: () => editSession(),
-      followUps: () => openFollowUps(),
+      done: (event, target) => markFollowUp(target.dataset.uuid, target.dataset.id, "done"),
+      later: (event, target) => markFollowUp(target.dataset.uuid, target.dataset.id, "later"),
+      openQuest: QuestLog.#onOpenQuest,
       groupBoard: () => openGroupBoard(),
       tracker: () => toggleTracker()
     }
@@ -39,9 +46,12 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     log: {
       template: `modules/${MODULE_ID}/templates/quest-log.hbs`,
-      scrollable: [".mql-list-items", ".mql-detail"]
+      scrollable: [".mql-list-items", ".mql-detail", ".mql-fu"]
     }
   };
+
+  /** The area the rail shows: "quests" or "followUps" (GM). */
+  #area = "quests";
 
   #tab = "active";
 
@@ -55,6 +65,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   show(uuid) {
     const page = uuid ? fromUuidSync(uuid) : null;
     if (page && canSee(page)) {
+      this.#area = "quests";
       this.#tab = tabOf(page.system.status);
       this.#selected = page.uuid;
       if (!matchesAudience(page.system.characters, this.#filter)) this.#filter = "all";
@@ -62,10 +73,31 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render({ force: true });
   }
 
+  /** Open an area of the rail ("quests", "followUps"). */
+  showArea(area) {
+    if (AREAS.includes(area)) this.#area = area;
+    return this.render({ force: true });
+  }
+
   /** @inheritDoc */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const isGM = game.user.isGM;
+    if (!isGM && (this.#area === "followUps")) this.#area = "quests";
+    const session = isGM ? currentSession() : 0;
+    const due = isGM ? dueCount(session) : 0;
+    Object.assign(context, {
+      isGM,
+      world: game.world.title,
+      tracker: trackerShown(),
+      sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
+      rail: [
+        { id: "quests", label: L("MQL.Rail.Quests"), icon: "fa-solid fa-list-check" },
+        ...(isGM ? [{ id: "followUps", label: L("MQL.FollowUp.Title"), icon: "fa-solid fa-bell", badge: due || "" }] : [])
+      ].map(a => ({ ...a, active: a.id === this.#area })),
+      area: { [this.#area]: true }
+    });
+    if (this.#area === "followUps") return Object.assign(context, { followUps: await followUpsContext(session) });
 
     const quests = allQuests();
     // The filter only shows when there are personal quests; a character without any falls back to "all".
@@ -88,15 +120,9 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     const selected = list.find(p => p.uuid === this.#selected) ?? list[0] ?? null;
     this.#selected = selected?.uuid ?? null;
 
-    const session = isGM ? currentSession() : 0;
     // Quest Guide: two to four threads at a time - the group's, so personal quests don't count (and the filter doesn't either).
     const open = isGM ? groupThreads(quests) : 0;
     return Object.assign(context, {
-      isGM,
-      world: game.world.title,
-      tracker: trackerShown(),
-      sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
-      due: isGM ? dueCount(session) : 0,
       threads: isGM && (this.#tab === "active") && (open > MAX_THREADS)
         ? { label: F("MQL.Log.Threads", { n: open }), hint: F("MQL.Log.TooManyThreads", { n: open, max: MAX_THREADS }) } : null,
       tabs: tabs.map(id => ({
@@ -140,8 +166,18 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @inheritDoc */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    const page = this.#selected ? fromUuidSync(this.#selected) : null;
+    const page = (this.#area === "quests") && this.#selected ? fromUuidSync(this.#selected) : null;
     if (page) activateQuestView(this.element.querySelector(".mql-detail"), page);
+  }
+
+  static #onArea(event, target) {
+    this.#area = target.dataset.area;
+    this.render();
+  }
+
+  /** A quest's name in another area: open it in the quest list. */
+  static #onOpenQuest(event, target) {
+    this.show(target.dataset.uuid);
   }
 
   static #onTab(event, target) {
@@ -167,10 +203,11 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-/** Open the Quest Log (only one at a time), optionally at a quest. */
-export function openQuestLog(uuid) {
+/** Open the Quest Log (only one at a time), optionally at a quest or in an area of the rail. */
+export function openQuestLog(uuid, { area } = {}) {
   const app = foundry.applications.instances.get(APP_ID) ?? new QuestLog();
-  return uuid ? app.show(uuid) : app.render({ force: true });
+  if (uuid) return app.show(uuid);
+  return area ? app.showArea(area) : app.render({ force: true });
 }
 
 /** Keybinding: open, or close if it is open already. */

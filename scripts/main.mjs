@@ -13,7 +13,7 @@ import { registerClues } from "./clues.mjs";
 import { registerRewards } from "./rewards.mjs";
 import { registerSessionSettings, SESSION_CHANGED } from "./session.mjs";
 import { addFerrondTools } from "./controls.mjs";
-import { openFollowUps, refreshFollowUps, onSessionChanged } from "./follow-ups.mjs";
+import { openFollowUps, onSessionChanged, FOLLOW_UPS_TEMPLATE } from "./follow-ups.mjs";
 import { registerGroupBoard, openGroupBoard } from "./group-board.mjs";
 import { registerTracker, updateTracker, refreshTracker, toggleTracker } from "./tracker.mjs";
 import { registerObsidian } from "./obsidian.mjs";
@@ -52,7 +52,7 @@ Hooks.once("init", () => {
   });
 
   // The Quest Log window shows the quest view as a partial.
-  foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE]);
+  foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE, FOLLOW_UPS_TEMPLATE]);
 
   // For macros: game.modules.get("motherboard-quest-log").api.openQuestLog()
   game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps, openGroupBoard, toggleTracker };
@@ -75,7 +75,6 @@ function refreshSheets() {
 // Key loaded, unlocked or forgotten: redraw everything that shows secret parts.
 Hooks.on(SECRET_CHANGED, () => {
   refreshQuestLog();
-  refreshFollowUps();
   refreshSheets();
 });
 
@@ -95,7 +94,6 @@ for (const event of ["create", "update", "delete"]) {
     if (page.type !== PAGE_TYPE) return;
     refreshQuestLog();
     refreshTracker();
-    refreshFollowUps();
   });
 }
 

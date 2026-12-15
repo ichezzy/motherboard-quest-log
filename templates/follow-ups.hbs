@@ -21,38 +21,23 @@
   </ul>
 </section>
 {{/inline}}
-<div class="mb-gm-body mql-fu">
-  <header class="mb-head is-compact">
-    <div>
-      <h2 class="mb-title">{{localize "MQL.FollowUp.Title"}}</h2>
-      <div class="mb-sub">{{localize "MQL.Title"}}</div>
-    </div>
-    <div class="mb-head-side">
-      <button type="button" class="mb-btn is-ghost is-small" data-action="changeSession"
-              data-tooltip="{{localize "MQL.Session.Change"}}">
-        <i class="fa-solid fa-calendar-day" inert></i> {{sessionLabel}}
-      </button>
-      <span class="mb-brand">MOTHERBOARD</span>
-    </div>
-  </header>
+{{!-- The Quest Log's Follow-ups area (GM only) --}}
+<div class="mb-main mql-fu">
+  {{#if locked}}<p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{locked}}</p>{{/if}}
 
-  <div class="mb-gm-main">
-    {{#if locked}}<p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{locked}}</p>{{/if}}
+  <div class="mb-section-head"><span class="mb-pill">{{localize "MQL.FollowUp.DueNow"}}</span></div>
+  {{#each due}}
+  {{> quest due=true}}
+  {{else}}
+  <p class="mb-lead">{{localize "MQL.FollowUp.NothingDue"}}</p>
+  {{/each}}
 
-    <div class="mb-section-head"><span class="mb-pill">{{localize "MQL.FollowUp.DueNow"}}</span></div>
-    {{#each due}}
-    {{> quest due=true}}
-    {{else}}
-    <p class="mb-lead">{{localize "MQL.FollowUp.NothingDue"}}</p>
+  {{#if upcoming.length}}
+  <details class="mb-rules mql-fu-upcoming">
+    <summary>{{localize "MQL.FollowUp.Upcoming"}} ({{upcomingCount}})</summary>
+    {{#each upcoming}}
+    {{> quest}}
     {{/each}}
-
-    {{#if upcoming.length}}
-    <details class="mb-rules mql-fu-upcoming">
-      <summary>{{localize "MQL.FollowUp.Upcoming"}} ({{upcomingCount}})</summary>
-      {{#each upcoming}}
-      {{> quest}}
-      {{/each}}
-    </details>
-    {{/if}}
-  </div>
+  </details>
+  {{/if}}
 </div>

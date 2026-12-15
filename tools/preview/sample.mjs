@@ -83,6 +83,22 @@ const LIST = [
 ];
 const STAMPS = { hidden: "is-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "is-muted" };
 
+/** The rail on the left of the Quest Log (players only have the quests). */
+export function rail(isGM, active = "quests") {
+  return [
+    { id: "quests", label: "Quests", icon: "fa-solid fa-list-check" },
+    ...(isGM ? [{ id: "followUps", label: "Follow-ups", icon: "fa-solid fa-bell", badge: 2 }] : [])
+  ].map(a => ({ ...a, active: a.id === active }));
+}
+
+/** The Quest Log at the GM's follow-ups. */
+export function questLogFollowUps() {
+  return {
+    isGM: true, world: "White Signal", sessionLabel: "Session 5", tracker: true,
+    rail: rail(true, "followUps"), area: { followUps: true }, followUps: followUps()
+  };
+}
+
 /** The Quest Log window (quest-log.hbs). */
 export function questLog(isGM) {
   const tabs = [
@@ -102,7 +118,7 @@ export function questLog(isGM) {
     ] } : null,
     empty: "No active quests.",
     quest: questView(isGM),
-    sessionLabel: "Session 5", due: isGM ? 1 : 0,
+    sessionLabel: "Session 5", tracker: true, rail: rail(isGM), area: { quests: true },
     threads: isGM ? { label: "4 threads", hint: "4 active quests - the Quest Guide suggests two to 3 threads at a time, only one of them urgent." } : null
   };
 }

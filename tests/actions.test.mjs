@@ -33,7 +33,7 @@ function actionNames() {
 
 test("the scan finds the module's actions", () => {
   const names = actionNames().map(a => a.name);
-  for (const name of ["switchTab", "select", "session", "followUps", "create", "done", "later", "openQuest"]) {
+  for (const name of ["switchTab", "select", "area", "session", "create", "done", "later", "openQuest"]) {
     assert.ok(names.includes(name), name);
   }
 });

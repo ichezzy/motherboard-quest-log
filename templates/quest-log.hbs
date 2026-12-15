@@ -9,10 +9,6 @@
       <button type="button" class="mb-btn is-ghost is-small" data-action="session" data-tooltip="{{localize "MQL.Session.Change"}}">
         <i class="fa-solid fa-calendar-day" inert></i> {{sessionLabel}}
       </button>
-      <button type="button" class="mb-btn is-ghost is-small mql-due-button {{#if due}}mql-has-due{{/if}}" data-action="followUps"
-              data-tooltip="{{localize "MQL.FollowUp.Title"}}" aria-label="{{localize "MQL.FollowUp.Title"}}">
-        <i class="fa-solid fa-bell" inert></i>{{#if due}}<span class="mb-badge is-accent">{{due}}</span>{{/if}}
-      </button>
       <button type="button" class="mb-btn is-small" data-action="create">
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
@@ -22,65 +18,82 @@
               aria-label="{{localize "MQL.Tracker.Title"}}" aria-pressed="{{#if tracker}}true{{else}}false{{/if}}">
         <i class="fa-solid fa-thumbtack" inert></i>
       </button>
-      {{!-- The GM's head is full: the icon alone, like the bell --}}
-      <button type="button" class="mb-btn is-ghost is-small" data-action="groupBoard"
-              {{#if isGM}}data-tooltip="{{localize "MQL.Group.Open"}}" aria-label="{{localize "MQL.Group.Open"}}"{{/if}}>
-        <i class="fa-solid fa-diagram-project" inert></i>{{#unless isGM}} {{localize "MQL.Group.Open"}}{{/unless}}
-      </button>
       <span class="mb-brand">MOTHERBOARD</span>
     </div>
   </header>
 
-  <nav class="mb-tabs" aria-label="{{localize "MQL.Title"}}">
-    {{#each tabs}}
-    <button type="button" class="mb-tab {{#if active}}is-active{{/if}}" data-action="switchTab" data-tab="{{id}}"
-            data-tooltip="{{hint}}" {{#if active}}aria-current="page"{{/if}}>
-      <i class="{{icon}}" inert></i> {{label}} <span class="mql-count">{{count}}</span>
-    </button>
-    {{/each}}
-    {{#if threads}}
-    <span class="mb-hazard mql-threads" data-tooltip="{{threads.hint}}" aria-label="{{threads.hint}}">
-      <i class="fa-solid fa-triangle-exclamation" inert></i> {{threads.label}}
-    </span>
-    {{/if}}
-  </nav>
-
   <div class="mb-body">
-    <ol class="mql-list-items">
-      {{#if filter}}
-      {{!-- GM only, and only with personal quests: all, the group's, or one character's --}}
-      <li class="mql-audience mql-filter" role="group" aria-label="{{localize "MQL.Log.Filter.Label"}}">
-        {{#each filter.options}}
-        <button type="button" class="mb-btn is-ghost is-small {{#if on}}mql-on{{/if}}" data-action="filter" data-filter="{{id}}"
-                aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
-          {{#if img}}<img src="{{img}}" alt="">{{else if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}
+    <nav class="mb-rail mql-rail" aria-label="{{localize "MQL.Rail.Label"}}">
+      {{#each rail}}
+      <button type="button" class="mb-rail-btn {{#if active}}is-active{{/if}}" data-action="area" data-area="{{id}}"
+              data-tooltip="{{label}}" {{#if active}}aria-current="page"{{/if}}>
+        <i class="{{icon}}" inert></i><span>{{label}}</span>{{#if badge}}<span class="mb-badge is-accent">{{badge}}</span>{{/if}}
+      </button>
+      {{/each}}
+      {{!-- Not an area: the Group Board opens in its own window --}}
+      <button type="button" class="mb-rail-btn mql-rail-launch" data-action="groupBoard" data-tooltip="{{localize "MQL.Group.Open"}}">
+        <i class="fa-solid fa-diagram-project" inert></i><span>{{localize "MQL.Group.Open"}}</span>
+        <i class="fa-solid fa-up-right-from-square mql-rail-out" inert></i>
+      </button>
+    </nav>
+
+    <div class="mql-area">
+      {{#if area.followUps}}
+      {{> "modules/motherboard-quest-log/templates/follow-ups.hbs" followUps}}
+      {{else}}
+      <nav class="mb-tabs" aria-label="{{localize "MQL.Rail.Quests"}}">
+        {{#each tabs}}
+        <button type="button" class="mb-tab {{#if active}}is-active{{/if}}" data-action="switchTab" data-tab="{{id}}"
+                data-tooltip="{{hint}}" {{#if active}}aria-current="page"{{/if}}>
+          <i class="{{icon}}" inert></i> {{label}} <span class="mql-count">{{count}}</span>
         </button>
         {{/each}}
-      </li>
-      {{/if}}
-      {{#each quests}}
-      <li>
-        <button type="button" class="mb-pick mql-edge {{#if selected}}is-active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
-          {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-pick-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
-          <span class="mb-pick-text">
-            <span class="mb-name">{{name}}</span>
-            {{#if subLine}}<span class="mb-sub-line">{{subLine}}</span>{{/if}}
-            {{#if ../showStamps}}<span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>{{/if}}
-          </span>
-          {{#if urgent}}<span class="mb-hazard" data-tooltip="{{localize "MQL.View.Urgent"}}" aria-label="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
-        </button>
-      </li>
-      {{else}}
-      <li class="mb-lead">{{empty}}</li>
-      {{/each}}
-    </ol>
+        {{#if threads}}
+        <span class="mb-hazard mql-threads" data-tooltip="{{threads.hint}}" aria-label="{{threads.hint}}">
+          <i class="fa-solid fa-triangle-exclamation" inert></i> {{threads.label}}
+        </span>
+        {{/if}}
+      </nav>
 
-    <section class="mb-main mql-detail">
-      {{#if quest}}
-      {{> "modules/motherboard-quest-log/templates/quest-view.hbs" quest}}
-      {{else}}
-      <p class="mb-lead">{{localize "MQL.Log.Select"}}</p>
+      <div class="mql-area-body">
+        <ol class="mql-list-items">
+          {{#if filter}}
+          {{!-- GM only, and only with personal quests: all, the group's, or one character's --}}
+          <li class="mql-audience mql-filter" role="group" aria-label="{{localize "MQL.Log.Filter.Label"}}">
+            {{#each filter.options}}
+            <button type="button" class="mb-btn is-ghost is-small {{#if on}}mql-on{{/if}}" data-action="filter" data-filter="{{id}}"
+                    aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
+              {{#if img}}<img src="{{img}}" alt="">{{else if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}
+            </button>
+            {{/each}}
+          </li>
+          {{/if}}
+          {{#each quests}}
+          <li>
+            <button type="button" class="mb-pick mql-edge {{#if selected}}is-active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
+              {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-pick-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
+              <span class="mb-pick-text">
+                <span class="mb-name">{{name}}</span>
+                {{#if subLine}}<span class="mb-sub-line">{{subLine}}</span>{{/if}}
+                {{#if ../showStamps}}<span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>{{/if}}
+              </span>
+              {{#if urgent}}<span class="mb-hazard" data-tooltip="{{localize "MQL.View.Urgent"}}" aria-label="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
+            </button>
+          </li>
+          {{else}}
+          <li class="mb-lead">{{empty}}</li>
+          {{/each}}
+        </ol>
+
+        <section class="mb-main mql-detail">
+          {{#if quest}}
+          {{> "modules/motherboard-quest-log/templates/quest-view.hbs" quest}}
+          {{else}}
+          <p class="mb-lead">{{localize "MQL.Log.Select"}}</p>
+          {{/if}}
+        </section>
+      </div>
       {{/if}}
-    </section>
+    </div>
   </div>
 </div>

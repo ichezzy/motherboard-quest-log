@@ -30,8 +30,14 @@
 /* ---------- Quest Log window ---------- */
 
 .mql-ui .mql-log { container-type: inline-size; }
+/* The rail: the Quest Log's areas, and the Group Board (its own window) at the bottom */
+.mql-ui .mql-log .mql-rail { overflow-y: auto; }
+.mql-ui .mql-log .mql-rail .mql-rail-launch { margin-top: auto; }
+.mql-ui .mql-log .mql-rail .mql-rail-out { width: auto; font-size: 11px; }
+.mql-ui .mql-log .mql-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mql-ui .mql-log .mql-area-body { flex: 1; min-height: 0; display: flex; }
+.mql-ui .mql-log .mql-fu { flex: 1; min-height: 0; overflow-y: auto; }
 .mql-ui .mql-log .mb-head-side .mb-btn { gap: var(--mb-space-6); }
-.mql-ui .mql-log .mql-has-due { border-color: var(--mb-accent); color: var(--mb-white); }
 .mql-ui .mql-log .mb-tab .mql-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
 .mql-ui .mql-log .mb-tab.is-active .mql-count { color: var(--mb-text-2); }
 .mql-ui .mql-log .mql-threads { margin-left: auto; cursor: help; }
@@ -83,10 +89,19 @@
 .mql-ui .mb-pick-text .mb-stamp { align-self: flex-start; margin: var(--mb-space-4) 0 2px 2px; }
 .mql-ui .mb-pick .mb-hazard { padding: 1px var(--mb-space-6); }
 
+/* Narrower window: the rail keeps only its icons */
+@container (max-width: 900px) {
+  .mql-ui .mql-log .mql-rail { width: 56px; padding-inline: var(--mb-space-6); }
+  .mql-ui .mql-log .mql-rail .mb-rail-btn { justify-content: center; padding: 0; position: relative; }
+  .mql-ui .mql-log .mql-rail .mb-rail-btn > span:not(.mb-badge),
+  .mql-ui .mql-log .mql-rail .mql-rail-out { display: none; }
+  .mql-ui .mql-log .mql-rail .mb-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; font-size: 10px; }
+}
+
 /* Narrow window: the list on top, the quest below */
 @container (max-width: 600px) {
   .mql-ui .mql-log .mb-tabs { flex-wrap: wrap; }
-  .mql-ui .mql-log .mb-body { flex-direction: column; }
+  .mql-ui .mql-log .mql-area-body { flex-direction: column; }
   .mql-ui .mql-log .mql-list-items {
     width: auto;
     max-height: 40%;
@@ -450,9 +465,6 @@
 
 /* ---------- Follow-ups window ---------- */
 
-.application.mql-ui.mql-follow-ups-window .window-content { overflow: hidden; }
-.mql-ui .mql-fu { height: 100%; }
-.mql-ui .mql-fu .mb-gm-main { flex: 1; min-height: 0; overflow-y: auto; }
 .mql-ui .mql-fu-quest { display: flex; flex-direction: column; gap: var(--mb-space-8); }
 .mql-ui .mql-fu-quest + .mql-fu-quest { margin-top: var(--mb-space-10); }
 .mql-ui .mql-fu-quest-name {

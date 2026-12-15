@@ -352,6 +352,10 @@
         "hidden": "Prepared quests. Players don't see them."
       }
     },
+    "Rail": {
+      "Label": "Areas",
+      "Quests": "Quests"
+    },
     "Notify": {
       "Revealed": "New quest: {quest}",
       "Urgent": "Urgent: {quest}",

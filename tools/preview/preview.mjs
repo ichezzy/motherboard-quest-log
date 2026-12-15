@@ -53,6 +53,7 @@ for (const name of ["quest-log", "quest-view", "quest-edit", "follow-ups", "secr
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
+Handlebars.registerPartial("modules/motherboard-quest-log/templates/follow-ups.hbs", templates["follow-ups"]);
 
 /** The module's stylesheets, in the order module.json lists them. */
 const manifest = await fetch(`${ROOT}/module.json`).then(r => r.json());
@@ -109,11 +110,11 @@ function dialog({ classes, title, icon, width, content, buttons }) {
  */
 const WINDOWS = {
   log: gm => app({
-    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1200, height: 800,
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1280, height: 800,
     content: part(templates["quest-log"](sample.questLog(gm)), "log")
   }),
   closed: gm => app({
-    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1200, height: 800,
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1280, height: 800,
     content: part(templates["quest-log"](sample.questLogClosed(gm)), "log")
   }),
   edit: () => app({
@@ -136,9 +137,10 @@ const WINDOWS = {
         <button type="submit"><i class="fa-solid fa-floppy-disk" inert></i><label>Save Changes</label></button>
       </footer>`
   }),
+  // The follow-ups are an area of the Quest Log now (GM only).
   followUps: () => app({
-    classes: ["mql-follow-ups-window", "mql-ui", "mb-gm"], title: localize("MQL.FollowUp.Title"), icon: "fa-solid fa-bell", width: 520, height: 560,
-    content: part(templates["follow-ups"](sample.followUps()), "body")
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1280, height: 800,
+    content: part(templates["quest-log"](sample.questLogFollowUps()), "log")
   }),
   secret: () => app({
     classes: ["mql-secret", "mql-ui", "mb-gm"], title: localize("MQL.Secret.Name"), icon: "fa-solid fa-key", width: 520,
