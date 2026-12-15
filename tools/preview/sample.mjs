@@ -92,8 +92,14 @@ export function questLog(isGM) {
   ];
   return {
     isGM, tabs, world: "White Signal",
-    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
+    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, subLine: isGM ? q.subLine : q.subLine.replace("Personal · Sable", "Personal"), statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
     showStamps: false,
+    filter: isGM ? { options: [
+      { id: "all", label: "All", tooltip: "All quests", on: true },
+      { id: "group", label: "Group", tooltip: "Group quests only", icon: "fa-solid fa-users" },
+      { id: "Actor.kael", label: "Kael", img: PORTRAIT, tooltip: "Kael's personal quests" },
+      { id: "Actor.sable", label: "Sable", img: PORTRAIT, tooltip: "Sable's personal quests" }
+    ] } : null,
     empty: "No active quests.",
     quest: questView(isGM),
     sessionLabel: "Session 5", due: isGM ? 1 : 0,

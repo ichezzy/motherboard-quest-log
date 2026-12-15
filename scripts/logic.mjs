@@ -66,6 +66,17 @@ export function sameAudience(a = [], b = []) {
   return a.some(x => b.includes(x));
 }
 
+/**
+ * The GM's filter in the Quest Log: "all", "group" (no characters) or one character's personal quests.
+ * @param {string[]} characters  the quest's characters
+ * @param {string} filter        "all", "group" or an actor UUID
+ */
+export function matchesAudience(characters = [], filter = "all") {
+  if (filter === "all") return true;
+  if (filter === "group") return !characters?.length;
+  return Boolean(characters?.includes(filter));
+}
+
 /** The Quest Guide's threads are the group's: active quests without characters. */
 export function groupThreads(quests = []) {
   return quests.filter(q => q.system.status === "active" && !q.system.characters?.length).length;

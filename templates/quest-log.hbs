@@ -47,6 +47,17 @@
 
   <div class="mb-body">
     <ol class="mql-list-items">
+      {{#if filter}}
+      {{!-- GM only, and only with personal quests: all, the group's, or one character's --}}
+      <li class="mql-audience mql-filter" role="group" aria-label="{{localize "MQL.Log.Filter.Label"}}">
+        {{#each filter.options}}
+        <button type="button" class="mb-btn is-ghost is-small {{#if on}}mql-on{{/if}}" data-action="filter" data-filter="{{id}}"
+                aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
+          {{#if img}}<img src="{{img}}" alt="">{{else if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}
+        </button>
+        {{/each}}
+      </li>
+      {{/if}}
       {{#each quests}}
       <li>
         <button type="button" class="mb-pick mql-edge {{#if selected}}is-active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">

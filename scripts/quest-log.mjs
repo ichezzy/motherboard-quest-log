@@ -3,8 +3,8 @@
  * Everyone can open it. Players see what they may see, the GM sees everything.
  */
 import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
-import { tabOf, progress, sortQuests, isUrgent, groupThreads } from "./logic.mjs";
-import { allQuests, canSee, personalInfo } from "./visibility.mjs";
+import { tabOf, progress, sortQuests, isUrgent, groupThreads, matchesAudience } from "./logic.mjs";
+import { allQuests, canSee, personalInfo, personalCharacters } from "./visibility.mjs";
 import { questContext, activateQuestView } from "./quest-view.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
@@ -27,6 +27,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       switchTab: QuestLog.#onTab,
       select: QuestLog.#onSelect,
+      filter: QuestLog.#onFilter,
       create: QuestLog.#onCreate,
       session: () => editSession(),
       followUps: () => openFollowUps(),
@@ -47,12 +48,16 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** UUID of the selected quest page. */
   #selected = null;
 
+  /** The GM's filter: "all", "group" or a character's UUID (personal quests). */
+  #filter = "all";
+
   /** Show a quest: switch to its tab and select it. */
   show(uuid) {
     const page = uuid ? fromUuidSync(uuid) : null;
     if (page && canSee(page)) {
       this.#tab = tabOf(page.system.status);
       this.#selected = page.uuid;
+      if (!matchesAudience(page.system.characters, this.#filter)) this.#filter = "all";
     }
     return this.render({ force: true });
   }
@@ -62,9 +67,15 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const isGM = game.user.isGM;
 
+    const quests = allQuests();
+    // The filter only shows when there are personal quests; a character without any falls back to "all".
+    const characters = isGM ? personalCharacters(quests) : [];
+    const known = this.#filter === "all" || (characters.length && (this.#filter === "group" || characters.some(c => c.uuid === this.#filter)));
+    if (!known) this.#filter = "all";
+
     const groups = Object.fromEntries(TABS.map(tab => [tab, []]));
-    for (const page of allQuests()) {
-      if (canSee(page)) groups[tabOf(page.system.status)].push(page);
+    for (const page of quests) {
+      if (canSee(page) && matchesAudience(page.system.characters, this.#filter)) groups[tabOf(page.system.status)].push(page);
     }
     const tabs = TABS.filter(tab => isGM || tab !== "hidden");
     // Selection only happens inside a tab - if the selected quest is elsewhere now,
@@ -78,8 +89,8 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#selected = selected?.uuid ?? null;
 
     const session = isGM ? currentSession() : 0;
-    // Quest Guide: two to four threads at a time - the group's, so personal quests don't count.
-    const open = groupThreads(groups.active);
+    // Quest Guide: two to four threads at a time - the group's, so personal quests don't count (and the filter doesn't either).
+    const open = isGM ? groupThreads(quests) : 0;
     return Object.assign(context, {
       isGM,
       world: game.world.title,
@@ -92,6 +103,13 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
         id, label: L(`MQL.Tab.${id}`), hint: L(`MQL.Log.TabHint.${id}`), icon: TAB_ICONS[id], count: groups[id].length, active: id === this.#tab
       })),
       showStamps: this.#tab === "closed",
+      filter: characters.length ? {
+        options: [
+          { id: "all", label: L("MQL.Log.Filter.All"), tooltip: L("MQL.Log.Filter.AllHint") },
+          { id: "group", label: L("MQL.Log.Filter.Group"), tooltip: L("MQL.Log.Filter.GroupHint"), icon: "fa-solid fa-users" },
+          ...characters.map(c => ({ id: c.uuid, label: c.name, img: c.img, tooltip: F("MQL.Log.Filter.CharacterHint", { name: c.name }) }))
+        ].map(o => ({ ...o, on: o.id === this.#filter }))
+      } : null,
       quests: list.map(page => {
         const { done, total } = progress(page.system.objectives, isGM);
         const status = page.system.status;
@@ -114,7 +132,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           selected: page.uuid === this.#selected
         };
       }),
-      empty: L(`MQL.Log.Empty.${this.#tab}`),
+      empty: this.#filter === "all" ? L(`MQL.Log.Empty.${this.#tab}`) : L("MQL.Log.Filter.Empty"),
       quest: selected ? await questContext(selected, { showTitle: true, headingLevel: 2 }) : null
     });
   }
@@ -128,6 +146,12 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onTab(event, target) {
     this.#tab = target.dataset.tab;
+    this.#selected = null;
+    this.render();
+  }
+
+  static #onFilter(event, target) {
+    this.#filter = target.dataset.filter;
     this.#selected = null;
     this.render();
   }

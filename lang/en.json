@@ -336,6 +336,15 @@
       "Optional": "Optional",
       "Personal": "Personal",
       "PersonalFor": "Personal · {names}",
+      "Filter": {
+        "Label": "Show",
+        "All": "All",
+        "AllHint": "All quests",
+        "Group": "Group",
+        "GroupHint": "Group quests only",
+        "CharacterHint": "{name}'s personal quests",
+        "Empty": "Nothing here for this filter."
+      },
       "Progress": "{done}/{total} objectives",
       "TabHint": {
         "active": "Quests the group is on.",

@@ -52,6 +52,15 @@
 }
 .mql-ui .mql-log .mql-list-items > li { margin: 0; }
 .mql-ui .mql-log .mql-list-items > li.mb-lead { padding: var(--mb-space-8); }
+/* The GM's filter on top of the list: all, the group's, one character's */
+.mql-ui .mql-log .mql-list-items > li.mql-filter {
+  display: flex;
+  padding-bottom: var(--mb-space-8);
+  margin-bottom: var(--mb-space-4);
+  border-bottom: 1px solid var(--mb-seam);
+}
+.mql-ui .mql-log .mql-filter .mb-btn { min-height: 26px; gap: var(--mb-space-4); padding: 0 var(--mb-space-8); font-size: 12px; letter-spacing: 0.6px; }
+.mql-ui .mql-log .mql-filter .mb-btn img { width: 16px; height: 16px; }
 .mql-ui .mql-edge { --mql-status: var(--mb-line-2); border-left: 4px solid var(--mql-status); }
 .mql-ui .mql-edge[data-status="active"] { --mql-status: var(--mb-amber); }
 .mql-ui .mql-edge[data-status="completed"] { --mql-status: var(--mb-teal-light); }

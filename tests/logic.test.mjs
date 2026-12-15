@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, questOwnership, sameSet, sameAudience, groupThreads, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
+  tabOf, ownershipFor, questOwnership, sameSet, sameAudience, groupThreads, matchesAudience, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -47,6 +47,16 @@ test("urgent: one for the group, one per character", () => {
   assert.ok(!sameAudience(["sable"], []));
   assert.ok(sameAudience(["sable"], ["kael", "sable"]));
   assert.ok(!sameAudience(["sable"], ["kael"]));
+});
+
+test("the GM filter: all, the group, one character", () => {
+  assert.ok(matchesAudience([], "all"));
+  assert.ok(matchesAudience(["sable"], "all"));
+  assert.ok(matchesAudience([], "group"));
+  assert.ok(!matchesAudience(["sable"], "group"));
+  assert.ok(matchesAudience(["kael", "sable"], "sable"));
+  assert.ok(!matchesAudience([], "sable"));
+  assert.ok(!matchesAudience(["kael"], "sable"));
 });
 
 test("the threads hint counts active group quests only", () => {

@@ -69,6 +69,19 @@ export function personalInfo(page, user = game.user) {
   return { label: game.i18n.format("MQL.Log.PersonalFor", { names }), short: names };
 }
 
+/**
+ * The characters that have personal quests, by name - the GM's filter in the Quest Log.
+ * @returns {Array<{uuid: string, name: string, img: string}>}
+ */
+export function personalCharacters(quests = allQuests()) {
+  const uuids = new Set(quests.flatMap(page => page.system.characters ?? []));
+  return [...uuids]
+    .map(uuid => fromUuidSync(uuid))
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(actor => ({ uuid: actor.uuid, name: actor.name, img: actor.img }));
+}
+
 /** All quest pages of the world, in every journal. */
 export function allQuests() {
   return game.journal.contents.flatMap(journal => journal.pages.contents.filter(page => page.type === PAGE_TYPE));
