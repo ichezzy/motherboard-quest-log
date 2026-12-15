@@ -40,6 +40,8 @@
     <div class="mql-area">
       {{#if area.followUps}}
       {{> "modules/motherboard-quest-log/templates/follow-ups.hbs" followUps}}
+      {{else if area.chronicle}}
+      {{> "modules/motherboard-quest-log/templates/chronicle.hbs" chronicle}}
       {{else}}
       <nav class="mb-tabs" aria-label="{{localize "MQL.Rail.Quests"}}">
         {{#each tabs}}

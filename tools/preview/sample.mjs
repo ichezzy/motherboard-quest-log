@@ -107,12 +107,51 @@ const LIST = [
 ];
 const STAMPS = { hidden: "is-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "is-muted" };
 
-/** The rail on the left of the Quest Log (players only have the quests). */
+/** The rail on the left of the Quest Log (players have no follow-ups). */
 export function rail(isGM, active = "quests") {
   return [
     { id: "quests", label: "Quests", icon: "fa-solid fa-list-check" },
+    { id: "chronicle", label: "Chronicle", icon: "fa-solid fa-book-open" },
     ...(isGM ? [{ id: "followUps", label: "Follow-ups", icon: "fa-solid fa-bell", badge: 2 }] : [])
   ].map(a => ({ ...a, active: a.id === active }));
+}
+
+/** The Quest Log's Chronicle area, as chronicleContext() in chronicle.mjs builds it. */
+export function questLogChronicle(isGM) {
+  const entry = (id, label, icon, text = "", tone = "") => ({ id, label, icon, text, tone, questUuid: "bake" });
+  const bake = { uuid: "bake", name: "Die stumme Bake" };
+  const lied = { uuid: "lied", name: "Ein Lied für Nachglut" };
+  const options = [{ value: "all", label: "All quests", selected: true }, { value: "bake", label: bake.name }, { value: "lied", label: lied.name }];
+  return {
+    isGM, world: "White Signal", sessionLabel: "Session 5", tracker: false,
+    rail: rail(isGM, "chronicle"), area: { chronicle: true },
+    chronicle: {
+      pick: "all", options,
+      sessions: [
+        { session: 5, title: "Session 5", quests: [
+          { ...lied, entries: [
+            entry("n1", "New objective", "fa-solid fa-circle-plus", "Die Sängerin im Rostgrund finden"),
+            entry("n2", "Clue found", "fa-solid fa-magnifying-glass", "Ein Notenblatt mit Ferrond-Stempel.")
+          ] },
+          { ...bake, entries: [
+            entry("l5", "Objective complete", "fa-solid fa-square-check", "Mit Rook am Südtor sprechen", "ok"),
+            entry("l6", "Clue found", "fa-solid fa-magnifying-glass", "Eine Quittung über 40 Bytes in Grims Spind."),
+            entry("l7", "Marked urgent", "fa-solid fa-fire", "", "hot")
+          ] }
+        ] },
+        { session: 4, title: "Session 4", quests: [
+          { ...bake, entries: [
+            entry("l1", "New quest", "fa-solid fa-scroll"),
+            entry("l2", "New objective", "fa-solid fa-circle-plus", "Den Kabelschacht unter der Bake untersuchen")
+          ] },
+          { uuid: "zahn", name: "Das Gewicht des Zahnrads", entries: [
+            entry("z1", "Quest failed", "fa-solid fa-circle-xmark", "", "bad"),
+            entry("z2", "Rewards handed out", "fa-solid fa-gift", "Kael: Health Stim ×2; Sable: 12 Bytes", "ok")
+          ] }
+        ] }
+      ]
+    }
+  };
 }
 
 /** The Quest Log at the GM's follow-ups. */

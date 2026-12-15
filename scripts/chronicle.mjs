@@ -6,10 +6,14 @@
  * compares the quest before and after, and adds the entries to the same update - one save.
  * Nothing is logged while a quest is hidden.
  */
-import { PAGE_TYPE, LOG_LOOK } from "./constants.mjs";
-import { logEvents, logEntries, logBySession } from "./logic.mjs";
-import { snapshotOf } from "./visibility.mjs";
+import { MODULE_ID, PAGE_TYPE, LOG_LOOK } from "./constants.mjs";
+import { logEvents, logEntries, logBySession, chronicle } from "./logic.mjs";
+import { snapshotOf, allQuests, canSee } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
+
+/** The Chronicle area of the Quest Log, and one log entry (also used by the quest view's Log tab). */
+export const CHRONICLE_TEMPLATE = `modules/${MODULE_ID}/templates/chronicle.hbs`;
+export const LOG_ENTRY_TEMPLATE = `modules/${MODULE_ID}/templates/log-entry.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -62,6 +66,31 @@ export function questLog(log = []) {
     title: sessionTitle(group.session),
     entries: group.entries.map(logEntryView)
   }));
+}
+
+/**
+ * The Chronicle area: the logs of all quests the user can see, by session and quest.
+ * @param {string} [only]   one quest's uuid, or "all"
+ */
+export function chronicleContext(only = "all") {
+  const quests = allQuests()
+    .filter(page => canSee(page) && page.system.log.length)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const pick = quests.some(page => page.uuid === only) ? only : "all";
+  const sessions = chronicle(quests.map(page => ({ uuid: page.uuid, name: page.name, log: page.system.log })), pick);
+  return {
+    pick,
+    options: [{ value: "all", label: L("MQL.Chronicle.AllQuests") }, ...quests.map(page => ({ value: page.uuid, label: page.name }))]
+      .map(option => ({ ...option, selected: option.value === pick })),
+    sessions: sessions.map(group => ({
+      session: group.session,
+      title: sessionTitle(group.session),
+      quests: group.quests.map(quest => ({
+        ...quest,
+        entries: quest.entries.map(entry => ({ ...logEntryView(entry), questUuid: quest.uuid }))
+      }))
+    }))
+  };
 }
 
 /** GM: delete one entry. */

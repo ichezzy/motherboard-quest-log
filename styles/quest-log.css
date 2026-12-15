@@ -37,7 +37,7 @@
 .mql-ui .mql-log .mql-rail .mb-rail-btn.is-launch:not(#mb):not(#mb) { gap: var(--mb-space-8); }
 .mql-ui .mql-log .mql-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mql-ui .mql-log .mql-area-body { flex: 1; min-height: 0; display: flex; }
-.mql-ui .mql-log .mql-fu { flex: 1; min-height: 0; overflow-y: auto; }
+.mql-ui .mql-log :is(.mql-fu, .mql-chronicle) { flex: 1; min-height: 0; overflow-y: auto; }
 .mql-ui .mql-log .mql-threads { margin-left: auto; cursor: help; }
 
 /* The list: a column of pick rows with a status edge (the Quest Log's plates) */
@@ -160,8 +160,8 @@
   background: var(--mb-head);
 }
 .mql-ui .mql-gm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-.mql-ui .mql-status-pick { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
-.mql-ui .mql-status-pick select {
+.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
+.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) select {
   width: auto;
   height: 30px;
   padding: 0 var(--mb-space-8);
@@ -171,7 +171,7 @@
   border-radius: var(--mb-radius);
   font: 600 13px var(--mb-font-body);
 }
-.mql-ui .mql-status-pick select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
+.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
 
 /* Tabs inside a quest (Overview, Clues, GM) and in the edit window: the kit's mb-subtabs */
 .mql-ui .mql-quest-panel { display: flex; flex-direction: column; gap: var(--mb-space-18); }
@@ -513,6 +513,14 @@
 .mql-ui .mql-plate.mql-overdue { border-left-color: var(--mb-danger); }
 .mql-ui .mql-fu-buttons { display: flex; gap: var(--mb-space-6); margin-left: auto; }
 .mql-ui .mql-fu-upcoming { margin-top: var(--mb-space-10); }
+
+/* ---------- Chronicle area ---------- */
+
+.mql-ui .mql-chronicle-bar { display: flex; align-items: center; gap: var(--mb-space-12); }
+.mql-ui .mql-chronicle-pick select { min-width: 220px; max-width: 100%; }
+.mql-ui .mql-chronicle-session { display: flex; flex-direction: column; gap: var(--mb-space-14); }
+.mql-ui .mql-chronicle-session > .mb-section-head { margin: 0; }
+.mql-ui .mql-chronicle-quest { display: flex; flex-direction: column; gap: var(--mb-space-8); }
 
 /* ---------- Secret mode window ---------- */
 

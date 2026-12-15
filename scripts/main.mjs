@@ -3,7 +3,7 @@ import { QuestData } from "./data-model.mjs";
 import { QuestSheet } from "./quest-sheet.mjs";
 import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
-import { registerChronicle } from "./chronicle.mjs";
+import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
 import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
@@ -54,7 +54,7 @@ Hooks.once("init", () => {
   });
 
   // The Quest Log window shows the quest view as a partial.
-  foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE, FOLLOW_UPS_TEMPLATE]);
+  foundry.applications.handlebars.loadTemplates([VIEW_TEMPLATE, FOLLOW_UPS_TEMPLATE, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE]);
 
   // For macros: game.modules.get("motherboard-quest-log").api.openQuestLog()
   game.modules.get(MODULE_ID).api = { openQuestLog, createQuest, openFollowUps, openGroupBoard, toggleTracker };

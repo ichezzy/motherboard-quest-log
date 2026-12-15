@@ -7,7 +7,7 @@ import {
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
-  logEvents, logEntries, logBySession } from "../scripts/logic.mjs";
+  logEvents, logEntries, logBySession, chronicle } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -413,4 +413,23 @@ test("log by session: newest session first, entries in order, no session last", 
   const groups = logBySession([e("a", 4, 30), e("b", 5, 50), e("c", 0, 1), e("d", 4, 10), e("f", 5, 40)]);
   assert.deepEqual(groups.map(g => [g.session, g.entries.map(x => x.id)]), [[5, ["f", "b"]], [4, ["d", "a"]], [0, ["c"]]]);
   assert.deepEqual(logBySession(), []);
+});
+
+test("chronicle: by session, then by quest in the order they came up", () => {
+  const e = (id, session, time) => ({ id, session, time });
+  const quests = [
+    { uuid: "bake", name: "Die stumme Bake", log: [e("b1", 4, 10), e("b2", 5, 60), e("b3", 5, 70)] },
+    { uuid: "lied", name: "Ein Lied", log: [e("l1", 5, 50), e("l2", 0, 1)] },
+    { uuid: "none", name: "Empty", log: [] }
+  ];
+  const groups = chronicle(quests);
+  assert.deepEqual(groups.map(g => [g.session, g.quests.map(q => [q.uuid, q.entries.map(x => x.id)])]), [
+    [5, [["lied", ["l1"]], ["bake", ["b2", "b3"]]]],
+    [4, [["bake", ["b1"]]]],
+    [0, [["lied", ["l2"]]]]
+  ]);
+  // One quest only.
+  assert.deepEqual(chronicle(quests, "bake").map(g => g.session), [5, 4]);
+  assert.deepEqual(chronicle(quests, "gone"), []);
+  assert.deepEqual(chronicle(), []);
 });

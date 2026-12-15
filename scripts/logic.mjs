@@ -522,6 +522,29 @@ export function logBySession(entries = []) {
   return [...groups].sort((a, b) => b[0] - a[0]).map(([session, list]) => ({ session, entries: list }));
 }
 
+/**
+ * The chronicle: the logs of several quests, by session (the newest first), and within a session
+ * by quest - in the order the quests came up in that session.
+ * @param {Array<{uuid: string, name: string, log: object[]}>} quests
+ * @param {string} [only]   one quest's uuid, or "all"
+ * @returns {Array<{session: number, quests: Array<{uuid: string, name: string, entries: object[]}>}>}
+ */
+export function chronicle(quests = [], only = "all") {
+  const sessions = new Map();
+  for (const quest of quests) {
+    if (only !== "all" && quest.uuid !== only) continue;
+    for (const { session, entries } of logBySession(quest.log)) {
+      if (!sessions.has(session)) sessions.set(session, []);
+      sessions.get(session).push({ uuid: quest.uuid, name: quest.name, entries });
+    }
+  }
+  const first = quest => quest.entries[0]?.time ?? 0;
+  return [...sessions].sort((a, b) => b[0] - a[0]).map(([session, list]) => ({
+    session,
+    quests: list.sort((a, b) => (first(a) - first(b)) || a.name.localeCompare(b.name))
+  }));
+}
+
 /* -------------------------------------------- */
 /*  Text                                        */
 /* -------------------------------------------- */

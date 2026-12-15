@@ -1,6 +1,7 @@
 /**
  * The Quest Log window. A rail on the left switches between its areas:
  * - Quests: tabs, a list of quests, the selected quest on the right
+ * - Chronicle: what the players saw happen in the quests, by session
  * - Follow-ups (GM): what is due this session, and what is coming up
  * and opens the Group Board in its own window.
  * Everyone can open it. Players see what they may see, the GM sees everything.
@@ -8,7 +9,8 @@
 import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } from "./constants.mjs";
 import { tabOf, progress, sortQuests, isUrgent, groupThreads, matchesAudience } from "./logic.mjs";
 import { allQuests, canSee, personalInfo, personalCharacters } from "./visibility.mjs";
-import { questContext, activateQuestView } from "./quest-view.mjs";
+import { questContext, activateQuestView, openQuestTab } from "./quest-view.mjs";
+import { chronicleContext, deleteLogEntry } from "./chronicle.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
 import { dueCount, followUpsContext, markFollowUp } from "./follow-ups.mjs";
@@ -20,7 +22,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 const APP_ID = "mql-quest-log";
-const AREAS = ["quests", "followUps"];
+const AREAS = ["quests", "chronicle", "followUps"];
 
 export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -46,11 +48,11 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     log: {
       template: `modules/${MODULE_ID}/templates/quest-log.hbs`,
-      scrollable: [".mql-list-items", ".mql-detail", ".mql-fu"]
+      scrollable: [".mql-list-items", ".mql-detail", ".mql-fu", ".mql-chronicle"]
     }
   };
 
-  /** The area the rail shows: "quests" or "followUps" (GM). */
+  /** The area the rail shows: "quests", "chronicle" or "followUps" (GM). */
   #area = "quests";
 
   #tab = "active";
@@ -61,10 +63,18 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The GM's filter: "all", "group" or a character's UUID (personal quests). */
   #filter = "all";
 
-  /** Show a quest: switch to its tab and select it. */
-  show(uuid) {
+  /** The Chronicle's quest: "all" or a quest's UUID. */
+  #chronicleQuest = "all";
+
+  /**
+   * Show a quest: switch to its tab and select it.
+   * @param {string} uuid
+   * @param {{tab?: string}} [options]   open the quest at one of its own tabs (e.g. "log")
+   */
+  show(uuid, { tab } = {}) {
     const page = uuid ? fromUuidSync(uuid) : null;
     if (page && canSee(page)) {
+      openQuestTab(page.uuid, tab);
       this.#area = "quests";
       this.#tab = tabOf(page.system.status);
       this.#selected = page.uuid;
@@ -73,7 +83,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render({ force: true });
   }
 
-  /** Open an area of the rail ("quests", "followUps"). */
+  /** Open an area of the rail ("quests", "chronicle", "followUps"). */
   showArea(area) {
     if (AREAS.includes(area)) this.#area = area;
     return this.render({ force: true });
@@ -93,11 +103,17 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
       sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
       rail: [
         { id: "quests", label: L("MQL.Rail.Quests"), icon: "fa-solid fa-list-check" },
+        { id: "chronicle", label: L("MQL.Rail.Chronicle"), icon: "fa-solid fa-book-open" },
         ...(isGM ? [{ id: "followUps", label: L("MQL.FollowUp.Title"), icon: "fa-solid fa-bell", badge: due || "" }] : [])
       ].map(a => ({ ...a, active: a.id === this.#area })),
       area: { [this.#area]: true }
     });
     if (this.#area === "followUps") return Object.assign(context, { followUps: await followUpsContext(session) });
+    if (this.#area === "chronicle") {
+      const chronicle = chronicleContext(this.#chronicleQuest);
+      this.#chronicleQuest = chronicle.pick;
+      return Object.assign(context, { chronicle });
+    }
 
     const quests = allQuests();
     // The filter only shows when there are personal quests; a character without any falls back to "all".
@@ -168,6 +184,25 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const page = (this.#area === "quests") && this.#selected ? fromUuidSync(this.#selected) : null;
     if (page) activateQuestView(this.element.querySelector(".mql-detail"), page);
+    if (this.#area === "chronicle") this.#activateChronicle();
+  }
+
+  /** The Chronicle's quest filter, and the GM's delete buttons on its entries. */
+  #activateChronicle() {
+    const area = this.element.querySelector(".mql-chronicle");
+    if (!area) return;
+    area.querySelector("select[data-mql-chronicle-quest]")?.addEventListener("change", event => {
+      this.#chronicleQuest = event.currentTarget.value;
+      this.render();
+    });
+    if (!game.user.isGM) return;
+    for (const button of area.querySelectorAll("[data-mql-action='delete-log']")) {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const page = fromUuidSync(button.dataset.uuid);
+        if (page) deleteLogEntry(page, button.dataset.id);
+      });
+    }
   }
 
   static #onArea(event, target) {
@@ -177,7 +212,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** A quest's name in another area: open it in the quest list. */
   static #onOpenQuest(event, target) {
-    this.show(target.dataset.uuid);
+    this.show(target.dataset.uuid, { tab: target.dataset.tab });
   }
 
   static #onTab(event, target) {

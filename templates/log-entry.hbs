@@ -1,0 +1,14 @@
+{{!-- One log entry: the quest view's Log tab and the Quest Log's Chronicle area --}}
+<li class="mql-plate mql-log-entry" {{#if tone}}data-tone="{{tone}}"{{/if}}>
+  <i class="mql-log-icon {{icon}}" inert></i>
+  <span class="mql-log-line">
+    <span class="mql-log-kind">{{label}}</span>
+    {{#if text}}<span class="mql-log-text">{{text}}</span>{{/if}}
+  </span>
+  {{#if @root.isGM}}
+  <button type="button" class="mb-icon-btn" data-mql-action="delete-log" data-id="{{id}}" {{#if questUuid}}data-uuid="{{questUuid}}"{{/if}}
+          data-tooltip="{{localize "MQL.Chronicle.Delete"}}" aria-label="{{localize "MQL.Chronicle.Delete"}}">
+    <i class="fa-solid fa-xmark" inert></i>
+  </button>
+  {{/if}}
+</li>

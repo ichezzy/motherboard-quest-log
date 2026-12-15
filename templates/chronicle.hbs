@@ -1,0 +1,32 @@
+{{!-- The Quest Log's Chronicle area: what the players saw happen, by session (the newest first) and quest --}}
+<div class="mb-main mql-chronicle">
+  {{#if sessions.length}}
+  <div class="mql-chronicle-bar">
+    <label class="mql-chronicle-pick">
+      <span class="mb-caps">{{localize "MQL.Chronicle.Quest"}}</span>
+      <select data-mql-chronicle-quest aria-label="{{localize "MQL.Chronicle.Quest"}}">
+        {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+  </div>
+
+  {{#each sessions}}
+  <section class="mql-chronicle-session">
+    <div class="mb-section-head"><span class="mb-pill">{{title}}</span></div>
+    {{#each quests}}
+    <div class="mql-chronicle-quest">
+      <button type="button" class="mql-fu-quest-name" data-action="openQuest" data-uuid="{{uuid}}" data-tab="log"
+              data-tooltip="{{localize "MQL.Chronicle.OpenQuest"}}">
+        <i class="fa-solid fa-scroll" inert></i> {{name}}
+      </button>
+      <ul class="mb-stack">
+        {{#each entries}}{{> "modules/motherboard-quest-log/templates/log-entry.hbs"}}{{/each}}
+      </ul>
+    </div>
+    {{/each}}
+  </section>
+  {{/each}}
+  {{else}}
+  <p class="mb-lead">{{localize "MQL.Chronicle.Empty"}}</p>
+  {{/if}}
+</div>

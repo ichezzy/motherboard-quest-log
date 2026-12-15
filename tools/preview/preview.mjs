@@ -49,11 +49,13 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "edit-tabs", "follow-ups", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "edit-tabs", "follow-ups", "chronicle", "log-entry", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/follow-ups.hbs", templates["follow-ups"]);
+Handlebars.registerPartial("modules/motherboard-quest-log/templates/chronicle.hbs", templates.chronicle);
+Handlebars.registerPartial("modules/motherboard-quest-log/templates/log-entry.hbs", templates["log-entry"]);
 
 /** The module's stylesheets, in the order module.json lists them. */
 const manifest = await fetch(`${ROOT}/module.json`).then(r => r.json());
@@ -116,6 +118,10 @@ const WINDOWS = {
   closed: gm => app({
     classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1280, height: 800,
     content: part(templates["quest-log"](sample.questLogClosed(gm)), "log")
+  }),
+  chronicle: gm => app({
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1280, height: 800,
+    content: part(templates["quest-log"](sample.questLogChronicle(gm)), "log")
   }),
   edit: () => app({
     tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet", "mql-ui", "mb-gm", "mb-page-sheet"],

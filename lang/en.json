@@ -295,7 +295,11 @@
         "failed": "Quest failed",
         "abandoned": "Quest abandoned"
       },
-      "Delete": "Delete this entry"
+      "Delete": "Delete this entry",
+      "Quest": "Quest",
+      "AllQuests": "All quests",
+      "OpenQuest": "Open the quest at its log",
+      "Empty": "Nothing in the chronicle yet. It writes itself whenever the players see something new in a quest."
     },
     "Session": {
       "Title": "Session",
@@ -385,7 +389,8 @@
     },
     "Rail": {
       "Label": "Areas",
-      "Quests": "Quests"
+      "Quests": "Quests",
+      "Chronicle": "Chronicle"
     },
     "Notify": {
       "Revealed": "New quest: {quest}",

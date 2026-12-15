@@ -25,6 +25,11 @@ const F = (key, data) => game.i18n.format(key, data);
 /** The tab open per quest (Overview, Clues, Log, GM) - it stays open when the view re-renders. */
 const openTabs = new Map();
 
+/** Open a quest at one of its tabs next time it renders (if it has that tab). */
+export function openQuestTab(uuid, tab) {
+  if (uuid && tab) openTabs.set(uuid, tab);
+}
+
 const TAB_ICONS = {
   overview: "fa-solid fa-scroll", clues: "fa-solid fa-magnifying-glass", log: "fa-solid fa-clock-rotate-left", gm: "fa-solid fa-user-secret"
 };
