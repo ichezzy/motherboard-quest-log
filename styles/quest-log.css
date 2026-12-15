@@ -31,9 +31,9 @@
 
 .mql-ui .mql-log { container-type: inline-size; }
 /* The rail: the Quest Log's areas, and the Group Board (its own window) at the bottom */
-.mql-ui .mql-log .mql-rail { overflow-y: auto; }
-.mql-ui .mql-log .mql-rail .mql-rail-launch { margin-top: auto; }
-.mql-ui .mql-log .mql-rail .mql-rail-out { width: auto; font-size: 11px; }
+.mql-ui .mql-log .mql-rail { flex: none; overflow-y: auto; }
+.mql-ui .mql-log .mql-rail .mql-rail-launch { margin-top: auto; gap: var(--mb-space-8); }
+.mql-ui .mql-log .mql-rail .mql-rail-out { width: auto; font-size: 10px; }
 .mql-ui .mql-log .mql-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mql-ui .mql-log .mql-area-body { flex: 1; min-height: 0; display: flex; }
 .mql-ui .mql-log .mql-fu { flex: 1; min-height: 0; overflow-y: auto; }
