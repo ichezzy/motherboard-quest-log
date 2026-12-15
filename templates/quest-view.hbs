@@ -73,6 +73,10 @@
       </button>
     </div>
     <div class="mql-gm-group mql-gm-end">
+      {{#if obsidian}}
+      <button type="button" class="mb-btn is-ghost is-small mql-gm-icon" data-mql-action="open-obsidian" data-url="{{obsidian.url}}"
+              data-tooltip="{{localize "MQL.View.OpenObsidian"}}" aria-label="{{localize "MQL.View.OpenObsidian"}}"><i class="fa-solid fa-gem" inert></i></button>
+      {{/if}}
       <button type="button" class="mb-btn is-ghost is-small mql-gm-icon" data-mql-action="edit"
               data-tooltip="{{localize "MQL.View.Edit"}}" aria-label="{{localize "MQL.View.Edit"}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
       <button type="button" class="mb-btn is-ghost is-small is-danger mql-gm-icon" data-mql-action="delete"

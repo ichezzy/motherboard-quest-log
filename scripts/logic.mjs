@@ -92,6 +92,27 @@ export function trackerQuests(quests = [], keep = new Set()) {
 }
 
 /**
+ * "Open in Obsidian": the link to a quest's note. Takes a wikilink ([[Note#Heading|Alias]]),
+ * a path from the vault root (Quests/Die stumme Bake.md#Heading) or a ready obsidian:// URL.
+ * @param {string} link   what the GM wrote in the quest
+ * @param {string} vault  the vault's name (world setting)
+ * @returns {string}  the obsidian:// URL; "" without a link, or for a note without a vault name
+ */
+export function obsidianUrl(link = "", vault = "") {
+  const text = String(link ?? "").trim();
+  if (!text) return "";
+  if (/^obsidian:\/\//i.test(text)) return text;
+  const wiki = text.match(/^!?\[\[([^\]]+)\]\]$/);
+  const file = (wiki ? wiki[1] : text).split("|")[0].trim()
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .replace(/\.md(?=#|$)/i, "");
+  const name = String(vault ?? "").trim();
+  if (!file || !name) return "";
+  return `obsidian://open?vault=${encodeURIComponent(name)}&file=${encodeURIComponent(file)}`;
+}
+
+/**
  * What the tracker has open right now: quest uuid → ids of its open objectives.
  * @param {ReturnType<typeof trackerQuests>} list
  * @returns {Map<string, Set<string>>}

@@ -1,6 +1,6 @@
 /**
  * Secret mode: the GM's parts of a quest are stored encrypted (`system.secret`), never in plain text.
- * These are the GM brief and the texts of the lists in SECRET_LISTS (e.g. the conclusions);
+ * These are the GM brief, the Obsidian note link and the texts of the lists in SECRET_LISTS (e.g. the conclusions);
  * the lists themselves stay in place with empty texts, so ids and flags keep working.
  *
  * - Foundry 14 sends every journal page to every client - ownership hides nothing.
@@ -9,8 +9,8 @@
  * - Players never need these parts, so only the GM ever decrypts.
  * - If the Data Carrier module knows a secret word in this browser, it is used too:
  *   one word for both modules.
- * - Package: {brief, conclusions: {id: text}, followUps: {id: text}}. Packages from 0.2 hold
- *   only the brief fields.
+ * - Package: {brief, obsidian, conclusions: {id: text}, followUps: {id: text}}. Packages from 0.2 hold
+ *   only the brief fields; packages before 0.8 have no obsidian.
  */
 import { MODULE_ID, BRIEF_FIELDS, DATA_CARRIER } from "./constants.mjs";
 import { cryptoAvailable, newSalt, keyFrom, encrypt, decrypt, createProbe, probeMatches } from "./crypto.mjs";
@@ -85,13 +85,14 @@ const textsById = list => Object.fromEntries(list.filter(e => e.text?.trim()).ma
 /** Does a set of parts (from openSecrets) hold any text worth hiding? */
 function hasText(parts) {
   return BRIEF_FIELDS.some(f => parts.brief[f]?.trim())
+    || Boolean(parts.obsidian?.trim())
     || SECRET_LISTS.some(name => parts[name].some(e => e.text?.trim()));
 }
 
 /** The parts as they stand in plain text on the page (nothing decrypted). */
 function plainParts(page) {
   const system = page.system;
-  const parts = { brief: pickBrief(system.brief) };
+  const parts = { brief: pickBrief(system.brief), obsidian: system.obsidian ?? "" };
   for (const name of SECRET_LISTS) parts[name] = asList(system[name]).map(e => ({ ...e, text: e.text ?? "" }));
   return parts;
 }
@@ -99,9 +100,13 @@ function plainParts(page) {
 /** A decrypted package. Packages from 0.2 are the brief fields alone. */
 function unpack(data) {
   if (data?.brief && typeof data.brief === "object") {
-    return { brief: pickBrief(data.brief), texts: Object.fromEntries(SECRET_LISTS.map(name => [name, data[name] ?? {}])) };
+    return {
+      brief: pickBrief(data.brief),
+      obsidian: data.obsidian ?? "",
+      texts: Object.fromEntries(SECRET_LISTS.map(name => [name, data[name] ?? {}]))
+    };
   }
-  return { brief: pickBrief(data), texts: {} };
+  return { brief: pickBrief(data), obsidian: "", texts: {} };
 }
 
 export function isEncrypted(page) {
@@ -114,9 +119,9 @@ export async function keyReady() {
 }
 
 /**
- * Everything secret mode protects, in plain text: the brief and the SECRET_LISTS with their texts.
- * Encrypted quests only open for the GM with the key.
- * @returns {Promise<{brief: Record<string, string>, conclusions: object[], followUps: object[]}>}
+ * Everything secret mode protects, in plain text: the brief, the Obsidian note and the SECRET_LISTS
+ * with their texts. Encrypted quests only open for the GM with the key.
+ * @returns {Promise<{brief: Record<string, string>, obsidian: string, conclusions: object[], followUps: object[]}>}
  */
 export async function openSecrets(page) {
   const parts = plainParts(page);
@@ -124,8 +129,9 @@ export async function openSecrets(page) {
   if (!secret) return parts;
   if (!game.user.isGM) throw new Error(L("MQL.Secret.GMOnly"));
   if (!(await keyReady())) throw new Error(L("MQL.Secret.Locked"));
-  const { brief, texts } = unpack(await decrypt(key, secret));
+  const { brief, obsidian, texts } = unpack(await decrypt(key, secret));
   parts.brief = brief;
+  if (!parts.obsidian.trim()) parts.obsidian = obsidian;
   for (const name of SECRET_LISTS) {
     // Text that is still in plain text wins (written by a macro, say) - it gets sealed on the next save.
     parts[name] = parts[name].map(e => ({ ...e, text: e.text.trim() ? e.text : (texts[name]?.[e.id] ?? "") }));
@@ -152,14 +158,15 @@ async function pack(parts, encrypted) {
   const brief = pickBrief(parts.brief);
   const lists = Object.fromEntries(SECRET_LISTS.map(name =>
     [name, asList(parts[name]).map(e => ({ ...e, text: e.text ?? "" }))]));
-  if (!encrypted) return { brief, ...lists, secret: "" };
-  const sealed = { brief };
+  const obsidian = parts.obsidian ?? "";
+  if (!encrypted) return { brief, obsidian, ...lists, secret: "" };
+  const sealed = { brief, obsidian };
   const stripped = {};
   for (const name of SECRET_LISTS) {
     sealed[name] = textsById(lists[name]);
     stripped[name] = lists[name].map(e => ({ ...e, text: "" }));
   }
-  return { brief: pickBrief(), ...stripped, secret: await encrypt(key, sealed) };
+  return { brief: pickBrief(), obsidian: "", ...stripped, secret: await encrypt(key, sealed) };
 }
 
 /**
@@ -176,12 +183,13 @@ export async function secretValues(parts) {
 /**
  * Change some secret parts of a quest and save them the right way (merged with the rest).
  * @param {JournalEntryPage} page
- * @param {object} changes   e.g. {conclusions: [...]} or {brief: {hook: "…"}} (brief fields are merged)
+ * @param {object} changes   e.g. {conclusions: [...]}, {obsidian: "…"} or {brief: {hook: "…"}} (brief fields are merged)
  * @param {object} [extra]   further `system` values to save in the same update
  */
 export async function saveSecrets(page, changes, extra = {}) {
   const parts = await openSecrets(page);
   if (changes.brief) parts.brief = { ...parts.brief, ...changes.brief };
+  if ("obsidian" in changes) parts.obsidian = changes.obsidian ?? "";
   for (const name of SECRET_LISTS) if (name in changes) parts[name] = asList(changes[name]);
   return page.update({ system: { ...extra, ...(await secretValues(parts)) } });
 }

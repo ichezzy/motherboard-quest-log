@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges,
+  tabOf, ownershipFor, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
   blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
@@ -104,6 +104,20 @@ test("tracker: something just finished stays a moment, crossed out, in its place
   assert.deepEqual(list.map(q => [q.uuid, q.done]), [["d", true], ["b", false]]);
   assert.deepEqual(list[1].objectives.map(x => [x.id, x.done]), [["1", true], ["2", false]]);
   assert.deepEqual([...trackerSnapshot(list)], [["b", new Set(["2"])]]);
+});
+
+test("obsidian: wikilinks, paths and ready links become an obsidian:// link", () => {
+  const vault = "My Vault";
+  const open = file => `obsidian://open?vault=My%20Vault&file=${file}`;
+  assert.equal(obsidianUrl("[[Die stumme Bake#Quest-Profil]]", vault), open("Die%20stumme%20Bake%23Quest-Profil"));
+  assert.equal(obsidianUrl("[[Quests/Bake#Profil|die Bake]]", vault), open("Quests%2FBake%23Profil"));
+  assert.equal(obsidianUrl("1_Kampagnen\\Quests\\Die stumme Bake.md", vault), open("1_Kampagnen%2FQuests%2FDie%20stumme%20Bake"));
+  assert.equal(obsidianUrl("/Quests/Bake.md#Profil", vault), open("Quests%2FBake%23Profil"));
+  assert.equal(obsidianUrl("Größe & Gewicht", vault), open("Gr%C3%B6%C3%9Fe%20%26%20Gewicht"));
+  const ready = "obsidian://open?vault=Other&file=Note";
+  assert.equal(obsidianUrl(`  ${ready} `, ""), ready, "a ready link is used as it is, even without a vault name");
+  assert.equal(obsidianUrl("[[Bake]]", ""), "", "no vault name: nothing to open yet");
+  assert.equal(obsidianUrl("", vault), "");
 });
 
 test("tracker: what lights up and what fades", () => {

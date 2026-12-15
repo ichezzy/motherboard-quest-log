@@ -109,11 +109,11 @@ function dialog({ classes, title, icon, width, content, buttons }) {
  */
 const WINDOWS = {
   log: gm => app({
-    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1160, height: 800,
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1200, height: 800,
     content: part(templates["quest-log"](sample.questLog(gm)), "log")
   }),
   closed: gm => app({
-    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1160, height: 800,
+    classes: ["mql-quest-log", "mql-ui"], title: "Quest Log", icon: "fa-solid fa-list-check", width: 1200, height: 800,
     content: part(templates["quest-log"](sample.questLogClosed(gm)), "log")
   }),
   edit: () => app({

@@ -69,7 +69,8 @@ export function questView(isGM) {
       { key: "hook", label: "Hook", html: "Rook bittet um Hilfe, weil die Wache abwinkt." },
       { key: "twist", label: "The twist", html: "Grim hat nicht für sich gestohlen, sondern für seine Schulden." }
     ] : [],
-    briefLocked: "", briefOpen: false
+    briefLocked: "", briefOpen: false,
+    obsidian: isGM ? { url: "obsidian://open?vault=My%20Vault&file=Quests%2FDie%20stumme%20Bake" } : null
   };
 }
 
@@ -165,6 +166,7 @@ export function questEdit() {
       giver: { fields: { name: field("system.giver.name"), img: field("system.giver.img", "file") } },
       rewards: { fields: { text: field("system.rewards.text", "textarea") } }
     },
+    obsidianField: { field: field("system.obsidian"), value: "[[Die stumme Bake#Quest-Profil]]" },
     source: { system: { status: "active", urgent: true, location: "Rostgrund, Südtor", description: "", outcome: "" } },
     document: { uuid: "JournalEntry.q.JournalEntryPage.bake" },
     giver: { name: "Rook", img: PORTRAIT }, hasGiver: true,

@@ -16,6 +16,7 @@ import { addFerrondTools } from "./controls.mjs";
 import { openFollowUps, refreshFollowUps, onSessionChanged } from "./follow-ups.mjs";
 import { registerGroupBoard, openGroupBoard } from "./group-board.mjs";
 import { registerTracker, updateTracker, refreshTracker, toggleTracker } from "./tracker.mjs";
+import { registerObsidian } from "./obsidian.mjs";
 
 Hooks.once("init", () => {
   CONFIG.JournalEntryPage.dataModels[PAGE_TYPE] = QuestData;
@@ -37,6 +38,7 @@ Hooks.once("init", () => {
   registerRewards();
   registerGroupBoard();
   registerTracker();
+  registerObsidian();
   // "Quest Log" and "Start session" in Ferrond's group on the left. Registered here so it runs after Ferrond's own hook.
   Hooks.on("getSceneControlButtons", addFerrondTools);
 

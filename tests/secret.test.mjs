@@ -32,6 +32,7 @@ const page = (id, brief, conclusions = [], followUps = []) => ({
 const withTwist = page("a", { twist: "Der Händler ist ein Gutter." },
   [{ id: "k1", text: "Der Händler lügt" }, { id: "k2", text: "" }],
   [{ id: "f1", text: "Sein Bruder taucht auf", session: 7, done: false }]);
+withTwist.system.obsidian = "[[Händler#Das Geheimnis]]";
 const empty = page("b", {});
 journal.pages.contents.push(withTwist, empty);
 
@@ -58,6 +59,7 @@ test("first start with the Data Carrier's word: secret mode is set up, brief and
   assert.ok(stored, "encrypted");
   assert.ok(!stored.includes("Gutter") && !stored.includes("lügt") && !stored.includes("Bruder"), "no plain text in the world");
   assert.equal(withTwist.system.brief.twist, "", "plain brief field is emptied");
+  assert.equal(withTwist.system.obsidian, "", "the note link is sealed with the brief");
   assert.deepEqual(withTwist.system.conclusions, [{ id: "k1", text: "" }, { id: "k2", text: "" }], "ids stay, texts go");
   assert.deepEqual(withTwist.system.followUps, [{ id: "f1", text: "", session: 7, done: false }], "session and tick stay readable");
   assert.equal(empty.system.secret, "", "a quest without secret text stays as it is");
@@ -65,6 +67,7 @@ test("first start with the Data Carrier's word: secret mode is set up, brief and
 
   const open = await secret.openSecrets(withTwist);
   assert.equal(open.brief.twist, "Der Händler ist ein Gutter.");
+  assert.equal(open.obsidian, "[[Händler#Das Geheimnis]]");
   assert.deepEqual(open.conclusions, [{ id: "k1", text: "Der Händler lügt" }, { id: "k2", text: "" }]);
   assert.equal(open.followUps[0].text, "Sein Bruder taucht auf");
 });
@@ -74,6 +77,9 @@ test("saving in secret mode stores only the encrypted package", async () => {
   assert.deepEqual(values.brief, blank());
   assert.deepEqual(values.conclusions, [{ id: "k", text: "" }]);
   assert.ok(values.secret && !values.secret.includes("Klopfen") && !values.secret.includes("Geheim"));
+  const linkOnly = await secret.secretValues({ brief: {}, obsidian: "[[Bake]]" });
+  assert.equal(linkOnly.obsidian, "");
+  assert.ok(linkOnly.secret, "a note link alone is sealed too");
 });
 
 test("a package from 0.2 (brief fields only) still opens", async () => {
@@ -81,6 +87,7 @@ test("a package from 0.2 (brief fields only) still opens", async () => {
   old.system.secret = await encrypt(await keyFrom(WORD, store.get("motherboard-quest-log.secretSalt")), { ...blank(), hook: "Alt" });
   const open = await secret.openSecrets(old);
   assert.equal(open.brief.hook, "Alt");
+  assert.equal(open.obsidian, "");
   assert.deepEqual(open.conclusions, [{ id: "k9", text: "" }]);
 });
 
@@ -116,6 +123,7 @@ test("turning secret mode off makes everything readable again", async () => {
   assert.equal(secret.secretModeOn(), false);
   assert.equal(withTwist.system.secret, "");
   assert.equal(withTwist.system.brief.twist, "Der Händler ist ein Gutter.");
+  assert.equal(withTwist.system.obsidian, "[[Händler#Das Geheimnis]]");
   assert.deepEqual(withTwist.system.conclusions, [{ id: "k1", text: "Der Händler lügt" }, { id: "k2", text: "" }]);
   assert.equal(withTwist.system.followUps[0].text, "Sein Bruder taucht auf");
   assert.deepEqual(secret.secretStatus(), { total: 2, encrypted: 0, open: 1 });

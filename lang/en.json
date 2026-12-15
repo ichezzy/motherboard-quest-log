@@ -54,6 +54,10 @@
           "label": "Location",
           "hint": "Where it happens. Links like @UUID[…]{Nachglut} work."
         },
+        "obsidian": {
+          "label": "Obsidian note",
+          "hint": "Where this quest lives in your notes: [[Note#Heading]], a path like Quests/Die stumme Bake, or an obsidian:// link. The GM bar gets a button that opens it. Kept with the brief - encrypted in secret mode."
+        },
         "description": {
           "label": "Description",
           "hint": "What the group knows. Players see this as soon as the quest is revealed."
@@ -222,6 +226,7 @@
       "Reveal": "Reveal to players",
       "Hide": "Hide from players",
       "Edit": "Edit",
+      "OpenObsidian": "Open in Obsidian",
       "Delete": "Delete",
       "DeleteTitle": "Delete quest",
       "DeleteConfirm": "Delete the quest <strong>{name}</strong>? This can't be undone.",
@@ -294,7 +299,14 @@
       "Nothing": "This quest has no rewards.",
       "NoRecipients": "No party and no player characters to hand rewards to."
     },
+    "Obsidian": {
+      "NoVault": "Enter your Obsidian vault's name in the module settings first (Obsidian vault)."
+    },
     "Settings": {
+      "Obsidian": {
+        "Name": "Obsidian vault",
+        "Hint": "The name of your Obsidian vault, exactly as Obsidian shows it. Quests with an Obsidian note get a button in the GM bar that opens the note."
+      },
       "ShowJournals": {
         "Name": "Show quest journals",
         "Hint": "Quests live in the Quest Log - journals that only hold quests stay out of the Journal sidebar. Turn this on to see them again, e.g. to tidy up."

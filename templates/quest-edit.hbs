@@ -217,6 +217,7 @@
     {{#each briefFields}}
     {{> row field=field value=value elementType="textarea" stacked=true}}
     {{/each}}
+    {{#if obsidianField}}{{> row field=obsidianField.field value=obsidianField.value}}{{/if}}
   </section>
 
   {{!-- No `name` attributes in here: follow-ups are saved by their own handlers. --}}

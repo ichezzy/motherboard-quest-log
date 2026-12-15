@@ -136,7 +136,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--mb-space-8) var(--mb-space-16);
+  gap: var(--mb-space-8) var(--mb-space-12);
   padding: var(--mb-space-8) var(--mb-space-10);
   border: 1px dashed var(--mb-line-2);
   border-radius: var(--mb-radius);

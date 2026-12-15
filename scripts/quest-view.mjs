@@ -5,8 +5,9 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml
+  hasRewards, itemLabel, currencyLabel, isDue, escapeHtml, obsidianUrl
 } from "./logic.mjs";
+import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
@@ -87,6 +88,9 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
       briefLocked = err.message;
     }
   }
+  // "Open in Obsidian": only when the quest names a note. Without a vault name the button says so.
+  const obsidianLink = secrets?.obsidian?.trim() ?? "";
+  const obsidian = obsidianLink ? { url: obsidianUrl(obsidianLink, obsidianVault()) } : null;
 
   const clue = async c => ({
     ...c,
@@ -164,7 +168,8 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     hasContent: Boolean(description || objectives.length || outcome || clues.length || clueSets.length || rewards.show || followUps.length),
     brief,
     briefLocked,
-    briefOpen: openBriefs.has(page.uuid)
+    briefOpen: openBriefs.has(page.uuid),
+    obsidian
   };
 }
 
@@ -238,6 +243,10 @@ export function activateQuestView(root, page) {
   on("reveal", () => setStatus(page, "active"));
   on("hide", () => setStatus(page, "hidden"));
   on("edit", () => page.sheet.render({ force: true }));
+  on("open-obsidian", button => {
+    if (button.dataset.url) openInObsidian(button.dataset.url);
+    else ui.notifications.warn("MQL.Obsidian.NoVault", { localize: true });
+  });
   on("delete", () => deleteQuest(page));
   on("toggle-urgent", () => page.update({ "system.urgent": !page.system.urgent }));
   on("toggle-optional", () => page.update({ "system.optional": !page.system.optional }));

@@ -111,6 +111,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.briefFields = this.#secretsOpen
       ? BRIEF_FIELDS.map(key => ({ field: fields.brief.fields[key], value: secrets.brief[key] }))
       : [];
+    context.obsidianField = this.#secretsOpen ? { field: fields.obsidian, value: secrets.obsidian } : null;
 
     const conclusions = this.#secretsOpen ? secrets.conclusions : source.conclusions;
     context.clueGroups = clueGroups(conclusions, source.clues).map(group => ({
@@ -139,20 +140,24 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   }
 
   /**
-   * In secret mode the brief is never saved in plain text: it is merged with the stored
-   * secret parts and encrypted before the update - only if it really changed.
+   * In secret mode the brief and the Obsidian note are never saved in plain text: they are merged
+   * with the stored secret parts and encrypted before the update - only if they really changed.
    * @inheritDoc
    */
   async _processSubmitData(event, form, submitData, options) {
     const system = submitData.system;
     const page = this.document;
-    if (system?.brief && (secretModeOn() || isEncrypted(page))) {
-      const submitted = system.brief;
+    if (system && ("brief" in system || "obsidian" in system) && (secretModeOn() || isEncrypted(page))) {
+      const submitted = system.brief ?? {};
+      const link = system.obsidian;
       delete system.brief;
+      delete system.obsidian;
       if (this.#secretsOpen) {
         const parts = await openSecrets(page);
         const brief = pickBrief({ ...parts.brief, ...submitted });
-        if (BRIEF_FIELDS.some(f => brief[f] !== parts.brief[f])) Object.assign(system, await secretValues({ ...parts, brief }));
+        const obsidian = link ?? parts.obsidian;
+        const changed = BRIEF_FIELDS.some(f => brief[f] !== parts.brief[f]) || (obsidian !== parts.obsidian);
+        if (changed) Object.assign(system, await secretValues({ ...parts, brief, obsidian }));
       }
     }
     return super._processSubmitData(event, form, submitData, options);

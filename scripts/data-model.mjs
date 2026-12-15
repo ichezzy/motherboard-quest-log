@@ -105,7 +105,11 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         BRIEF_FIELDS.map(key => [key, new StringField({ required: true, blank: true, initial: "" })])
       )),
 
-      // Secret mode: brief, conclusion and follow-up texts, encrypted as one package (see secret.mjs).
+      // Where the quest lives in the GM's Obsidian notes: [[Note#Heading]], a path or an obsidian:// URL.
+      // GM only - like the brief, empty in secret mode and then in `secret` (obsidian.mjs).
+      obsidian: new StringField({ required: true, blank: true, initial: "" }),
+
+      // Secret mode: brief, Obsidian note, conclusion and follow-up texts, encrypted as one package (see secret.mjs).
       // Empty = everything is in plain text.
       secret: new StringField({ required: true, blank: true, initial: "" })
     };
