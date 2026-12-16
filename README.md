@@ -1,6 +1,6 @@
 # Motherboard: Quest Log
 
-Foundry VTT module for *White Signal* (Daggerheart, Foundryborne). Module id `motherboard-quest-log`. A simple quest log built on a new journal page type **Quest**: objectives you reveal one by one, a GM brief per quest, and a **Quest Log** window for everyone. A quest belongs to the whole group or, as a **personal quest**, to single characters. Plus a **Quest tracker** on screen with the active quests, and a **Group Board**: one board the players build together for the whole campaign.
+Foundry VTT module for *White Signal* (Daggerheart, Foundryborne). Module id `motherboard-quest-log`. A simple quest log built on a new journal page type **Quest**: objectives you reveal one by one, a GM brief per quest, and a **Quest Log** window for everyone. A quest belongs to the whole group or, as a **personal quest**, to single characters. Plus a **Chronicle** that writes down what happened, session by session, a **Quest tracker** on screen with the active quests, and a **Group Board**: one board the players build together for the whole campaign.
 
 - Foundry **v14** (checked against the client code of 14.365), Daggerheart **2.12.9**
 - Plain ESM, no build step. Tests with `node --test`.
@@ -31,7 +31,7 @@ For quick tests without a release:
 
 ## Previewing the look
 
-`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the follow-ups area, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
+`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the Chronicle, the follow-ups area, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
 - into `tools/preview/foundry/`: `public/css/foundry2.css` and `node_modules/handlebars/dist/handlebars.min.js` from Foundry's app folder
 - into `tools/preview/fonts/`: `signika-regular.woff2`, `signika-bold.woff2`, `bruno-ace.woff2`, `bruno-ace-sc.woff2` from Foundry's `public/fonts`, and the Daggerheart system's `assets/fonts/Montserrat-VariableFont_wght.ttf` as `montserrat.ttf`
 
@@ -43,7 +43,7 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **New quest:** In the Quest Log → **New quest**. The quest starts **hidden**. Everything happens in the Quest Log - creating, editing, deleting; nobody needs the journals.
 
-**The Quest Log:** a rail on the left holds the areas - **Quests** (list and the open quest), **Follow-ups** (GM only, with the number of due ones) and, at the bottom, **Group Board**, which opens its own window. In a narrow window the rail shows only the icons. On top: the session number, **New quest** and the tracker pin.
+**The Quest Log:** a rail on the left holds the areas - **Quests** (list and the open quest), **Chronicle** (see *Chronicle* below), **Follow-ups** (GM only, with the number of due ones) and, at the bottom, **Group Board**, which opens its own window. In a narrow window the rail shows only the icons. On top: the session number, **New quest** and the tracker pin.
 
 **Where quests are kept:** underneath, every quest is a journal page of type **Quest** (that is how Foundry stores things each player may or may not see). New quests go into a journal "Quest Log" the module creates. Journals that only hold quests - that one and any you made yourself - stay out of the Journal sidebar for everyone; *Settings → Motherboard: Quest Log → Show quest journals* brings them back, e.g. to tidy up. A journal with other pages as well stays visible, and its quests still show up in the Quest Log. A link to a quest (`@UUID[…]` in a note or the chat) opens the Quest Log at that quest.
 
@@ -64,7 +64,7 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 - **Paste quest profile** - paste a profile from your notes (Markdown, e.g. Obsidian) and the eight fields are filled in; the heading becomes the quest name. German labels (`**Aufhänger:**`, `**Wer will was:**`, `**Die Wendung:**` …) and English ones (`**Hook:**` …) both work; wikilinks, bold and vault markers become plain text.
 - **Follow-ups** - consequences that come back later: a text and "session 7" (new rows default to the next session). GM only.
 
-**View** (journal page and Quest Log): portrait, status, quest giver, location and progress on top, below that the tabs **Overview** (description, objectives, the group's decision, rewards), **Clues** and - for the GM - **GM**. A tab with nothing in it doesn't show up; a quest with only an overview has no tabs at all. A new clue while *Clues* is closed puts a dot on the tab. **Clues** sit on a detective board: players see the clues they found as loose cards - which ones belong together is for them to work out - and a clue they haven't seen yet lights up briefly. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
+**View** (journal page and Quest Log): portrait, status, quest giver, location and progress on top, below that the tabs **Overview** (description, objectives, the group's decision, rewards), **Clues**, **Log** (what happened in this quest, see *Chronicle* below) and - for the GM - **GM**. A tab with nothing in it doesn't show up; a quest with only an overview has no tabs at all. A new clue while *Clues* is closed puts a dot on the tab. **Clues** sit on a detective board: players see the clues they found as loose cards - which ones belong together is for them to work out - and a clue they haven't seen yet lights up briefly. Name and portrait of the quest giver open the actor sheet for everyone with at least *Limited* permission on the actor (the GM always); for everyone else they are plain text. Linked clue documents open the same way. The GM additionally has:
 - **Reveal to players** / **Hide from players** and a status picker
 - the switches **Urgent** and **Optional** - they light up when on; the tooltip says what a click does
 - a checkbox and an eye per objective: mark done, reveal one by one
@@ -108,6 +108,18 @@ A small panel on screen with the active quests: progress, and the open objective
 - **What changed:** a new quest or a newly revealed objective lights up once. An objective ticked done - or a quest set to *Completed* - is crossed out, fades and goes after a few seconds. Something hidden again or deleted just goes. With *reduce motion* on in the system there is no animation.
 - **On or off** for yourself: the pin in the Quest Log's head, the **×** in the tracker, *Settings → Motherboard: Quest Log → Quest tracker*, or a keybinding under *Configure Controls* (none by default).
 
+## Chronicle
+
+What happened, session by session - written by itself, nobody has to keep it.
+
+- **What goes in:** whatever the players get to see - a quest revealed, a new objective, an objective done, a clue found, a quest marked urgent, rewards handed out, a quest completed, failed or abandoned. Each entry carries the session it happened in. Editing text stays out, and so does everything while a quest is hidden.
+- **Undo:** taking something back removes its entry again - an objective unticked or hidden again, a clue unticked, a closed quest reopened, urgent switched off, the hand-out reset, a quest hidden again. A quest losing urgent because another one took over, or because it closed, keeps its entry; so does deleting an objective or clue.
+- **Log tab:** each quest shows its own entries in the tab **Log**, the newest session first.
+- **Chronicle area:** **Chronicle** in the Quest Log's rail shows the logs of all quests you can see, by session (the newest first) and within a session by quest, in the order they came up. The **Quest** picker narrows it to one quest; a quest's name opens it at its Log tab. Players see only the quests they can see - personal quests included.
+- **Copy as Markdown:** copies what the Chronicle shows; the copy button on a session copies just that session - ready for your session notes in Obsidian. A heading per session (`## Session 5`), one per quest (`### Die stumme Bake`), a line per entry (`- Clue found: …`).
+- **Deleting entries:** the GM has a **×** on every entry, in the Log tab and in the Chronicle.
+- The Chronicle starts with 0.11: what happened before that isn't in it.
+
 ## Group Board
 
 One board for the whole group and the whole campaign, in its own window: the players pin what they found, write their own notes and connect it all - between sessions too, without the GM online.
@@ -142,7 +154,7 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so is Phase 4: personal quests for single characters.
 
-Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. Next, each with its own release: a chronicle of what happened, follow-up quests and sub-objectives, Daggerheart countdowns on quests, leads, and notes for the group and for each player.
+Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. 0.11 adds the Chronicle. Next, each with its own release: follow-up quests and sub-objectives, Daggerheart countdowns on quests, leads, and notes for the group and for each player.
 
 ## Files
 
@@ -163,6 +175,7 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `scripts/session.mjs` | Session number, "Start session" dialog |
 | `scripts/controls.mjs` | Quest Log and Start session buttons in the Ferrond group |
 | `scripts/follow-ups.mjs` | Follow-ups area of the Quest Log (reminders) |
+| `scripts/chronicle.mjs` | Chronicle: writing log entries with each change (and removing them on undo), the Log tab, the Chronicle area, copying as Markdown |
 | `scripts/profile.mjs` | "Paste quest profile" parser (tested) |
 | `scripts/directory.mjs` | Button in the Journal sidebar, quest journals out of the list, quest links → Quest Log |
 | `scripts/board.mjs` | Detective board: strings and traces, new-clue glow (tested) |
@@ -170,8 +183,8 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `scripts/card-model.mjs` | Fields of a Group Board card and string page |
 | `scripts/board-surface.mjs` | Group Board surface: cards, dragging, panning, zoom, traces (plain DOM, also used by the preview) |
 | `scripts/group-logic.mjs` | Group Board helpers: placing cards, the clue drawer, routing traces, zoom (tested) |
-| `scripts/logic.mjs` | Pure helpers: sorting, ownership, urgent per audience, the GM filter, the tracker's list and changes, the Obsidian link, the quest tabs, which rewards players see (tested) |
-| `templates/` | Quest Log, quest view, edit window and its tabs, follow-ups, secret mode, the hand-out, paste and session dialogs, the Group Board (head, board, drawer) and the tracker |
+| `scripts/logic.mjs` | Pure helpers: sorting, ownership, urgent per audience, the GM filter, the tracker's list and changes, the Obsidian link, the quest tabs, which rewards players see, log entries, undo and the Chronicle (tested) |
+| `templates/` | Quest Log, quest view, edit window and its tabs, follow-ups, the Chronicle and its log entry, secret mode, the hand-out, paste and session dialogs, the Group Board (head, board, drawer) and the tracker |
 | `styles/motherboard-ui.css` | The Motherboard UI kit, scoped to `.mql-ui` with the amber accent - generated, don't edit |
 | `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes), the tracker included |
 | `styles/board.css` | The clue board and the Group Board (circuit board) |
