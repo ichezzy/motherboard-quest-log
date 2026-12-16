@@ -164,5 +164,8 @@ async function clearOtherUrgent(page) {
     if (!byJournal.has(other.parent)) byJournal.set(other.parent, []);
     byJournal.get(other.parent).push({ _id: other.id, "system.urgent": false });
   }
-  for (const [journal, updates] of byJournal) await journal.updateEmbeddedDocuments("JournalEntryPage", updates);
+  // mqlUrgentMoved: the other quest's "Marked urgent" log entry stays (chronicle.mjs).
+  for (const [journal, updates] of byJournal) {
+    await journal.updateEmbeddedDocuments("JournalEntryPage", updates, { mqlUrgentMoved: true });
+  }
 }

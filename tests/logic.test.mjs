@@ -7,7 +7,7 @@ import {
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
-  logEvents, logEntries, logBySession, chronicle } from "../scripts/logic.mjs";
+  logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -232,8 +232,8 @@ test("events: new objective, objective done, quest closed", () => {
     objectives: [o("a", { revealed: true, done: true }), o("b", { revealed: true })]
   };
   assert.deepEqual(questEvents(before, after), [
-    { kind: "objective-done", text: "Objective a" },
-    { kind: "objective-revealed", text: "Objective b" },
+    { kind: "objective-done", ref: "a", text: "Objective a" },
+    { kind: "objective-revealed", ref: "b", text: "Objective b" },
     { kind: "closed", status: "completed" }
   ]);
 });
@@ -279,7 +279,7 @@ test("events: a found clue is announced, with the link name if it has no text", 
   const conclusions = [{ id: "k1" }];
   const before = { status: "active", objectives: [], conclusions, clues: [clue("a", "k1"), clue("b", "k1", { text: "", name: "Disc 7" })] };
   const after = { ...before, clues: [clue("a", "k1", { found: true }), clue("b", "k1", { text: "", name: "Disc 7", found: true })] };
-  assert.deepEqual(questEvents(before, after), [{ kind: "clue", text: "Clue a" }, { kind: "clue", text: "Disc 7" }]);
+  assert.deepEqual(questEvents(before, after), [{ kind: "clue", ref: "a", text: "Clue a" }, { kind: "clue", ref: "b", text: "Disc 7" }]);
   assert.deepEqual(questEvents(after, before), [], "unticking is silent");
   assert.deepEqual(questEvents({ ...before, status: "hidden" }, { ...after, status: "hidden" }), [], "silent while hidden");
 });
@@ -384,7 +384,7 @@ test("log: the players' events, plus the hand-out", () => {
   const after = { ...base, status: "completed", objectives: [o("a", { revealed: true, done: true })], handedOut: true,
     received: [{ actor: "Kael", text: "Health Stim ×2" }, { actor: "Sable", text: "12 Bytes" }] };
   assert.deepEqual(logEvents(base, after), [
-    { kind: "objective-done", text: "Objective a" },
+    { kind: "objective-done", ref: "a", text: "Objective a" },
     { kind: "closed", status: "completed" },
     { kind: "rewards", text: "Kael: Health Stim ×2; Sable: 12 Bytes" }
   ]);
@@ -397,12 +397,12 @@ test("log: the players' events, plus the hand-out", () => {
 test("log entries: plain text, the session, an id each", () => {
   let n = 0;
   const entries = logEntries(
-    [{ kind: "clue", text: "@UUID[Actor.x]{Rook} lied" }, { kind: "closed", status: "failed" }],
+    [{ kind: "clue", ref: "k1", text: "@UUID[Actor.x]{Rook} lied" }, { kind: "closed", status: "failed" }],
     { session: 5, time: 1000, id: () => `id${++n}` }
   );
   assert.deepEqual(entries, [
-    { id: "id1", kind: "clue", text: "Rook lied", status: "", session: 5, time: 1000 },
-    { id: "id2", kind: "closed", text: "", status: "failed", session: 5, time: 1000 }
+    { id: "id1", kind: "clue", ref: "k1", text: "Rook lied", status: "", session: 5, time: 1000 },
+    { id: "id2", kind: "closed", ref: "", text: "", status: "failed", session: 5, time: 1000 }
   ]);
   // No session number yet: 0.
   assert.equal(logEntries([{ kind: "urgent" }], { id: () => "x" })[0].session, 0);
@@ -432,4 +432,47 @@ test("chronicle: by session, then by quest in the order they came up", () => {
   assert.deepEqual(chronicle(quests, "bake").map(g => g.session), [5, 4]);
   assert.deepEqual(chronicle(quests, "gone"), []);
   assert.deepEqual(chronicle(), []);
+});
+
+test("log undo: taking something back names the entry to remove", () => {
+  const k = [{ id: "k1" }];
+  const base = { status: "active", urgent: true, objectives: [o("a", { revealed: true, done: true }), o("b", { revealed: true })],
+    conclusions: k, clues: [clue("c", "k1", { found: true })], handedOut: true, received: [] };
+  // An objective unticked, a clue unticked, the hand-out reset.
+  assert.deepEqual(logUndos(base, { ...base, objectives: [o("a", { revealed: true }), o("b", { revealed: true })],
+    clues: [clue("c", "k1")], handedOut: false }), [
+    { kind: "objective-done", ref: "a", text: "Objective a" },
+    { kind: "clue", ref: "c", text: "Clue c" },
+    { kind: "rewards" }
+  ]);
+  // An objective hidden again: its "new" and its "done" entry.
+  assert.deepEqual(logUndos(base, { ...base, objectives: [o("a", { done: true }), o("b", { revealed: true })] }).map(u => u.kind),
+    ["objective-revealed", "objective-done"]);
+  // Urgent switched off by hand - but not when another quest takes it over, nor when the quest closes.
+  assert.deepEqual(logUndos(base, { ...base, urgent: false }), [{ kind: "urgent" }]);
+  assert.deepEqual(logUndos(base, { ...base, urgent: false }, { urgentMoved: true }), []);
+  assert.deepEqual(logUndos(base, { ...base, status: "completed", urgent: false }), []);
+  // Reopened, or hidden again.
+  assert.deepEqual(logUndos({ ...base, status: "failed" }, base), [{ kind: "closed", status: "failed" }]);
+  assert.deepEqual(logUndos(base, { ...base, status: "hidden" }).map(u => u.kind), ["revealed"]);
+  // A deleted objective or clue is no undo.
+  assert.deepEqual(logUndos(base, { ...base, objectives: [o("b", { revealed: true })], clues: [] }), []);
+  assert.deepEqual(logUndos(base, base), []);
+});
+
+test("log undo: the newest matching entry goes, by ref - older entries without one by their text", () => {
+  const log = [
+    { id: "1", kind: "objective-done", ref: "a", text: "Objective a", time: 10 },
+    { id: "2", kind: "objective-done", ref: "a", text: "Objective a", time: 30 },
+    { id: "3", kind: "objective-done", ref: "b", text: "Objective b", time: 40 },
+    { id: "4", kind: "clue", ref: "", text: "Rook lied", time: 5 },
+    { id: "5", kind: "closed", status: "completed", time: 50 }
+  ];
+  const ids = undos => removeUndone(log, undos).map(e => e.id);
+  assert.deepEqual(ids([{ kind: "objective-done", ref: "a", text: "Objective a" }]), ["1", "3", "4", "5"]);
+  assert.deepEqual(ids([{ kind: "clue", ref: "k9", text: "@UUID[Actor.x]{Rook} lied" }]), ["1", "2", "3", "5"]);
+  assert.deepEqual(ids([{ kind: "closed", status: "failed" }]), ["1", "2", "3", "4", "5"], "another status stays");
+  assert.deepEqual(ids([{ kind: "closed", status: "completed" }]), ["1", "2", "3", "4"]);
+  assert.deepEqual(ids([{ kind: "urgent" }]), ["1", "2", "3", "4", "5"], "nothing to remove");
+  assert.equal(log.length, 5, "the log itself stays untouched");
 });

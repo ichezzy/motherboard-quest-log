@@ -4,10 +4,11 @@
  *
  * Entries are written with the change itself: the client that updates a quest (the GM's)
  * compares the quest before and after, and adds the entries to the same update - one save.
- * Nothing is logged while a quest is hidden.
+ * Nothing is logged while a quest is hidden. Taking something back (an objective unticked,
+ * a quest reopened …) removes its entry again in the same way.
  */
 import { MODULE_ID, PAGE_TYPE, LOG_LOOK } from "./constants.mjs";
-import { logEvents, logEntries, logBySession, chronicle } from "./logic.mjs";
+import { logEvents, logEntries, logUndos, removeUndone, logBySession, chronicle } from "./logic.mjs";
 import { snapshotOf, allQuests, canSee } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
 
@@ -27,13 +28,18 @@ function entriesFor(before, after) {
 
 export function registerChronicle() {
   // Changes arrive here cleaned and expanded; what is added to them is saved with them.
-  Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
+  // Another quest taking over "urgent" (visibility.mjs) is no undo: its entry stays.
+  Hooks.on("preUpdateJournalEntryPage", (page, changes, options) => {
     if (page.type !== PAGE_TYPE || !changes.system) return;
     const source = page._source.system;
     const after = foundry.utils.mergeObject(source, changes.system, { inplace: false });
+    const undos = logUndos(snapshotOf(source), snapshotOf(after), { urgentMoved: Boolean(options?.mqlUrgentMoved) });
     const entries = entriesFor(source, after);
-    if (!entries.length) return;
-    changes.system.log = [...(changes.system.log ?? foundry.utils.deepClone(source.log ?? [])), ...entries];
+    if (!undos.length && !entries.length) return;
+    const log = changes.system.log ?? foundry.utils.deepClone(source.log ?? []);
+    const kept = removeUndone(log, undos);
+    if (kept.length === log.length && !entries.length) return;
+    changes.system.log = [...kept, ...entries];
   });
 
   // A quest that is visible from the start (pasted, copied without a log): "New quest".

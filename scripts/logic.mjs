@@ -447,7 +447,7 @@ export function upcomingFollowUps(followUps = [], session = 0) {
  * What players should hear about after an update.
  * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[]}} before
  * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[]}} after
- * @returns {Array<{kind: string, status?: string, text?: string}>}
+ * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}   ref: the objective's or clue's id
  */
 export function questEvents(before, after) {
   const wasVisible = before.status !== "hidden";
@@ -462,12 +462,12 @@ export function questEvents(before, after) {
   for (const o of after.objectives ?? []) {
     if (!o.revealed) continue;
     const prev = old.get(o.id);
-    if (!prev?.revealed) events.push({ kind: "objective-revealed", text: o.text });
-    else if (o.done && !prev.done) events.push({ kind: "objective-done", text: o.text });
+    if (!prev?.revealed) events.push({ kind: "objective-revealed", ref: o.id, text: o.text });
+    else if (o.done && !prev.done) events.push({ kind: "objective-done", ref: o.id, text: o.text });
   }
   const wasFound = new Set(foundClues(before.conclusions, before.clues).map(c => c.id));
   for (const clue of foundClues(after.conclusions, after.clues)) {
-    if (!wasFound.has(clue.id)) events.push({ kind: "clue", text: clueLabel(clue) });
+    if (!wasFound.has(clue.id)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   }
   if (after.status !== before.status && isClosed(after.status)) events.push({ kind: "closed", status: after.status });
   return events;
@@ -500,11 +500,61 @@ export function logEntries(events, { session = 0, time = 0, id }) {
   return events.map(event => ({
     id: id(),
     kind: event.kind,
+    ref: event.ref ?? "",
     text: plainLabel(event.text ?? ""),
     status: event.status ?? "",
     session: Math.max(0, Math.floor(Number(session) || 0)),
     time
   }));
+}
+
+/**
+ * What an update takes back, so its log entry goes again: an objective ticked off or revealed by mistake,
+ * a clue unticked, a quest reopened or hidden again, urgent switched off, a hand-out reset.
+ * Not when another quest takes over "urgent" (urgentMoved), nor when closing the quest clears it.
+ * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}
+ */
+export function logUndos(before, after, { urgentMoved = false } = {}) {
+  const undos = [];
+  if (before.status !== "hidden" && after.status === "hidden") undos.push({ kind: "revealed" });
+  if (isClosed(before.status) && after.status !== before.status) undos.push({ kind: "closed", status: before.status });
+  if (before.urgent && !after.urgent && !urgentMoved && !isClosed(after.status) && before.status !== "hidden") undos.push({ kind: "urgent" });
+  const now = new Map((after.objectives ?? []).map(o => [o.id, o]));
+  for (const o of before.objectives ?? []) {
+    const next = now.get(o.id);
+    if (!next) continue;
+    const ref = { ref: o.id, text: o.text };
+    if (o.revealed && !next.revealed) {
+      undos.push({ kind: "objective-revealed", ...ref });
+      if (o.done) undos.push({ kind: "objective-done", ...ref });
+    } else if (o.done && !next.done) undos.push({ kind: "objective-done", ...ref });
+  }
+  const stillFound = new Set(foundClues(after.conclusions, after.clues).map(c => c.id));
+  const stillThere = new Set((after.clues ?? []).map(c => c.id));
+  for (const clue of foundClues(before.conclusions, before.clues)) {
+    if (stillThere.has(clue.id) && !stillFound.has(clue.id)) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
+  }
+  if (before.handedOut && !after.handedOut) undos.push({ kind: "rewards" });
+  return undos;
+}
+
+/**
+ * The log without the entries an update took back: for each undo the newest entry that matches
+ * (same kind and status; the same objective or clue - older entries without a ref by their text).
+ */
+export function removeUndone(log = [], undos = []) {
+  const list = [...log];
+  const matches = (entry, undo) => entry.kind === undo.kind
+    && (!undo.status || entry.status === undo.status)
+    && (!undo.ref || (entry.ref ? entry.ref === undo.ref : entry.text === plainLabel(undo.text ?? "")));
+  for (const undo of undos) {
+    let index = -1;
+    list.forEach((entry, i) => {
+      if (matches(entry, undo) && (index < 0 || (entry.time ?? 0) >= (list[index].time ?? 0))) index = i;
+    });
+    if (index >= 0) list.splice(index, 1);
+  }
+  return list;
 }
 
 /**
