@@ -76,6 +76,8 @@
 }
 
 /* ---------- Window (Foundry ApplicationV2) ---------- */
+/* Text weight is the kit's: crlngn-ui sets 500 on the body, which everything without its own weight would inherit */
+.mql-ui { font-weight: 400; }
 .application.mql-ui .window-content {
   padding: 0;
   background: var(--mb-bg);
@@ -752,8 +754,10 @@
 /* When the main has a fixed height and scrolls, its blocks keep their height (an editor would fall to Foundry's 150px) */
 .mql-ui.mb-gm .mb-gm-main > * { flex-shrink: 0; }
 .mql-ui.mb-gm .mb-section-head { margin: 4px 0 16px; }
-.mql-ui.mb-gm .form-group { margin: 0; }
-.mql-ui.mb-gm .form-group > label {
+/* Form rows carry the weight guard: crlngn-ui adds 4px above and below and aligns them to the top */
+.mql-ui.mb-gm .form-group:not(#mb):not(#mb) { margin: 0; align-items: center; }
+.mql-ui.mb-gm .form-group:not(#mb):not(#mb) > label {
+  min-width: auto;
   font: 700 13px var(--mb-font-head);
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -816,6 +820,7 @@
 }
 .mql-ui.mb-gm prose-mirror:focus-within { border-color: var(--mb-accent); }
 /* File picker (Foundry's <file-picker>): the path is a text field, the button a square */
+.mql-ui:is(.mb-gm, .mb-panel) file-picker { height: var(--mb-field-height); }
 .mql-ui.mb-gm file-picker button:not(#mb):not(#mb) {
   flex: none;
   width: var(--mb-field-height);

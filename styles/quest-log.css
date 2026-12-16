@@ -534,7 +534,8 @@
 
 /* ---------- Dialogs: hand-out, paste ---------- */
 
-.mql-ui .mql-hand-out-body .form-group > label { display: flex; align-items: center; gap: var(--mb-space-8); }
+/* Kit form rows carry the weight guard; a rule on a form row or its label needs it too */
+.mql-ui .mql-hand-out-body .form-group:not(#mb):not(#mb) > label { display: flex; align-items: center; gap: var(--mb-space-8); }
 .mql-ui .mql-reward-img { width: 28px; height: 28px; border: none; border-radius: var(--mb-radius-sm); object-fit: cover; }
 .mql-ui .mql-hand-out-summary { gap: var(--mb-space-6); border-left: 4px solid var(--mb-accent); }
 .mql-ui .mql-hand-out-summary ul { margin: 0; padding-left: 1.1rem; font: 400 13px/1.5 var(--mb-font-body); color: var(--mb-text); }
