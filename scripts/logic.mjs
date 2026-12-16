@@ -223,14 +223,23 @@ export function trackerChanges(before, after, quests = []) {
 /* -------------------------------------------- */
 
 export function blankObjective(id) {
-  return { id, text: "", revealed: false, done: false, optional: false, chained: false };
+  return { id, text: "", revealed: false, done: false, optional: false, after: [] };
 }
 
 /**
- * Objectives in order: a chained objective is revealed as soon as the one above is done
- * (and revealed), and hidden again when that is taken back - unless it is done itself.
+ * The objectives one waits for: those of its `after` ids that stand above it
+ * (only those - so a chain can't go round in a circle; moved below, a link counts no more).
+ */
+export function waitsFor(objectives = [], index = 0) {
+  const above = new Map(objectives.slice(0, index).map(o => [o.id, o]));
+  return (objectives[index]?.after ?? []).map(id => above.get(id)).filter(Boolean);
+}
+
+/**
+ * Objectives in order: an objective that waits for others is revealed as soon as all of them
+ * are done (and revealed), and hidden again when one of them is taken back - done or not, so the
+ * whole chain below goes too. Its tick stays: done again, the chain comes back as it was.
  * Only changes in this update count, so the GM can still reveal or hide one by hand.
- * Goes down the list, so a chain can carry on (the one below an objective that was done already).
  * @param {object[]} before   objectives before the update
  * @param {object[]} after    objectives after the update, in order
  * @returns {object[]|null}   the objectives with the chain applied, or null if nothing changes
@@ -241,16 +250,36 @@ export function chainObjectives(before = [], after = []) {
   const list = after.map(o => ({ ...o }));
   let changed = false;
   list.forEach((objective, i) => {
-    if (!objective.chained || i === 0) return;
-    const above = list[i - 1];
-    const was = shown(old.get(above.id)), is = shown(above);
+    const needs = waitsFor(list, i);
+    if (!needs.length) return;
+    const was = needs.every(o => shown(old.get(o.id)));
+    const is = needs.every(shown);
     if (!was && is && !objective.revealed) objective.revealed = changed = true;
-    else if (was && !is && objective.revealed && !objective.done) {
+    else if (was && !is && objective.revealed) {
       objective.revealed = false;
       changed = true;
     }
   });
   return changed ? list : null;
+}
+
+/** Wait for one more objective, or no longer. */
+export function toggleAfter(list = [], id, other) {
+  return list.map(o => {
+    if (o.id !== id) return o;
+    const after = o.after ?? [];
+    return { ...o, after: after.includes(other) ? after.filter(x => x !== other) : [...after, other] };
+  });
+}
+
+/** Objectives from before the After field: a chain tick becomes "after the objective above". */
+export function migrateChained(objectives = []) {
+  return objectives.map((o, i) => {
+    if (!("chained" in o)) return o;
+    const { chained, ...rest } = o;
+    if (chained && i > 0 && !rest.after?.length) rest.after = [objectives[i - 1].id];
+    return rest;
+  });
 }
 
 export function addObjective(list, id) {
@@ -489,8 +518,11 @@ export function questEvents(before, after) {
   for (const o of after.objectives ?? []) {
     if (!o.revealed) continue;
     const prev = old.get(o.id);
-    if (!prev?.revealed) events.push({ kind: "objective-revealed", ref: o.id, text: o.text });
-    else if (o.done && !prev.done) events.push({ kind: "objective-done", ref: o.id, text: o.text });
+    if (!prev?.revealed) {
+      events.push({ kind: "objective-revealed", ref: o.id, text: o.text });
+      // Done already (e.g. a chain coming back): both, so the log has it again.
+      if (o.done && prev) events.push({ kind: "objective-done", ref: o.id, text: o.text });
+    } else if (o.done && !prev.done) events.push({ kind: "objective-done", ref: o.id, text: o.text });
   }
   const wasFound = new Set(foundClues(before.conclusions, before.clues).map(c => c.id));
   for (const clue of foundClues(after.conclusions, after.clues)) {

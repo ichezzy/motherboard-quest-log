@@ -8,7 +8,7 @@ import {
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
-  chronicleMarkdown, chainObjectives } from "../scripts/logic.mjs";
+  chronicleMarkdown, chainObjectives, toggleAfter, waitsFor, migrateChained } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -205,7 +205,7 @@ test("objectives: add, remove, move, toggle", () => {
   let list = [o("a"), o("b")];
   list = addObjective(list, "c");
   assert.deepEqual(list.map(x => x.id), ["a", "b", "c"]);
-  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, chained: false });
+  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, after: [] });
   assert.deepEqual(moveObjective(list, "c", -1).map(x => x.id), ["a", "c", "b"]);
   assert.deepEqual(moveObjective(list, "a", -1).map(x => x.id), ["a", "b", "c"]);
   assert.deepEqual(moveObjective(list, "c", 1).map(x => x.id), ["a", "b", "c"]);
@@ -493,34 +493,56 @@ test("chronicle as Markdown: a heading per session and quest, a line per entry",
   assert.equal(chronicleMarkdown([]), "");
 });
 
-test("objectives in order: the one below is revealed when the one above is done, and hidden again", () => {
-  const before = [o("a", { revealed: true }), o("b", { chained: true }), o("c", { chained: true })];
-  // A ticked done: B comes, C waits for B.
-  const done = chainObjectives(before, [o("a", { revealed: true, done: true }), ...before.slice(1)]);
-  assert.deepEqual(done.map(x => x.revealed), [true, true, false]);
-  // A unticked again: B goes again.
-  const undone = chainObjectives(done, [o("a", { revealed: true }), ...done.slice(1)]);
-  assert.deepEqual(undone.map(x => x.revealed), [true, false, false]);
-  // ... unless B is done already.
-  const bDone = [o("a", { revealed: true, done: true }), o("b", { chained: true, revealed: true, done: true }), o("c", { chained: true })];
-  assert.equal(chainObjectives(bDone, [o("a", { revealed: true }), ...bDone.slice(1)]), null);
-  // Nothing changed, or no chain: null.
+test("objectives in order: revealed once all it waits for are done; several can wait for one", () => {
+  const before = [o("a", { revealed: true }), o("b", { revealed: true }), o("c", { after: ["a"] }), o("d", { after: ["a", "b"] })];
+  const aDone = chainObjectives(before, [o("a", { revealed: true, done: true }), ...before.slice(1)]);
+  assert.deepEqual(aDone.map(x => x.revealed), [true, true, true, false], "C comes, D still waits for B");
+  const bDone = chainObjectives(aDone, [aDone[0], o("b", { revealed: true, done: true }), ...aDone.slice(2)]);
+  assert.deepEqual(bDone.map(x => x.revealed), [true, true, true, true]);
+  // Several wait for one.
+  const fan = [o("a", { revealed: true }), o("b", { after: ["a"] }), o("c", { after: ["a"] })];
+  assert.deepEqual(chainObjectives(fan, [o("a", { revealed: true, done: true }), ...fan.slice(1)]).map(x => x.revealed), [true, true, true]);
+  // Nothing changed, no links, or a link to an objective below: null.
   assert.equal(chainObjectives(before, before), null);
   assert.equal(chainObjectives([o("a", { revealed: true })], [o("a", { revealed: true, done: true }), o("b")]), null);
-  // The first objective has nothing above it.
-  assert.equal(chainObjectives([o("a", { chained: true })], [o("a", { chained: true, revealed: true, done: true })]), null);
+  assert.equal(chainObjectives([o("a", { after: ["b"] }), o("b", { revealed: true })],
+    [o("a", { after: ["b"] }), o("b", { revealed: true, done: true })]), null);
 });
 
-test("objectives in order: a chain carries on, only changes count, and the lists stay untouched", () => {
+test("objectives in order: taking one back hides the whole chain below, done or not; done again, it comes back", () => {
+  const full = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true, done: true }), o("c", { after: ["b"], revealed: true })];
+  const undone = chainObjectives(full, [o("a", { revealed: true }), ...full.slice(1)]);
+  assert.deepEqual(undone.map(x => x.revealed), [true, false, false]);
+  assert.deepEqual(undone.map(x => x.done), [false, true, false], "ticks stay");
+  const again = chainObjectives(undone, [o("a", { revealed: true, done: true }), ...undone.slice(1)]);
+  assert.deepEqual(again.map(x => x.revealed), [true, true, true]);
   // A hidden objective ticked done is no trigger; revealing it is.
-  const hiddenDone = [o("a", { done: true }), o("b", { chained: true, done: true }), o("c", { chained: true })];
-  assert.equal(chainObjectives([o("a"), ...hiddenDone.slice(1)], hiddenDone), null);
-  const revealed = chainObjectives(hiddenDone, [o("a", { done: true, revealed: true }), ...hiddenDone.slice(1)]);
-  assert.deepEqual(revealed.map(x => x.revealed), [true, true, true], "B was done already, so C comes too");
-  // B hidden again by hand while A stays done: stays hidden.
-  const state = [o("a", { revealed: true, done: true }), o("b", { chained: true, revealed: true })];
-  assert.equal(chainObjectives(state, [state[0], o("b", { chained: true })]), null);
-  // A new objective under a done one: no change in this update, so it waits for the GM.
-  assert.equal(chainObjectives([state[0]], [state[0], o("n", { chained: true })]), null);
-  assert.equal(state[1].revealed, true, "input untouched");
+  const hiddenDone = [o("a", { done: true }), o("b", { after: ["a"] })];
+  assert.equal(chainObjectives([o("a"), hiddenDone[1]], hiddenDone), null);
+  assert.equal(chainObjectives(hiddenDone, [o("a", { done: true, revealed: true }), hiddenDone[1]])[1].revealed, true);
+  // Hidden again by hand while A stays done: stays hidden. A new link under a done one waits for the GM.
+  const state = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true })];
+  assert.equal(chainObjectives(state, [state[0], o("b", { after: ["a"] })]), null);
+  assert.equal(chainObjectives([state[0], o("n")], [state[0], o("n", { after: ["a"] })]), null);
+  assert.equal(full[1].revealed, true, "input untouched");
+});
+
+test("objectives in order: links are toggled, waitsFor only counts objectives above, old chain ticks carry over", () => {
+  const list = [o("a"), o("b"), o("c", { after: ["a"] })];
+  assert.deepEqual(toggleAfter(list, "c", "b")[2].after, ["a", "b"]);
+  assert.deepEqual(toggleAfter(list, "c", "a")[2].after, []);
+  assert.deepEqual(waitsFor([o("a", { after: ["b"] }), o("b"), o("c", { after: ["a", "x"] })], 2).map(x => x.id), ["a"]);
+  assert.equal(waitsFor([o("a", { after: ["b"] }), o("b")], 0).length, 0);
+  const old = [{ ...o("a"), chained: true }, { ...o("b"), chained: true }, { ...o("c"), chained: false }];
+  const migrated = migrateChained(old);
+  assert.deepEqual(migrated.map(x => x.after), [undefined, ["a"], undefined]);
+  assert.ok(migrated.every(x => !("chained" in x)));
+  const current = [o("a"), o("b", { after: ["a"] })];
+  assert.deepEqual(migrateChained(current), current);
+});
+
+test("events: an objective revealed done (a chain coming back) is logged as new and done", () => {
+  const before = { status: "active", objectives: [o("a", { done: true })], conclusions: [], clues: [] };
+  const after = { ...before, objectives: [o("a", { done: true, revealed: true })] };
+  assert.deepEqual(questEvents(before, after).map(e => e.kind), ["objective-revealed", "objective-done"]);
 });

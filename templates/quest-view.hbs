@@ -121,7 +121,7 @@
         {{/if}}
         <span class="mql-objective-text">{{{html}}}</span>
         {{#if optional}}<span class="mb-chip">{{localize "MQL.View.Optional"}}</span>{{/if}}
-        {{#if waits}}<i class="fa-solid fa-link mql-waits" data-tooltip="{{localize "MQL.View.Waits"}}" aria-label="{{localize "MQL.View.Waits"}}"></i>{{/if}}
+        {{#if waits}}<i class="fa-solid fa-link mql-waits" data-tooltip="{{waits}}" aria-label="{{waits}}"></i>{{/if}}
         {{#if gm}}
         <button type="button" class="mb-icon-btn mql-reveal-toggle" data-mql-action="toggle-reveal" data-id="{{id}}"
                 data-tooltip="{{revealLabel}}" aria-label="{{revealLabel}}">

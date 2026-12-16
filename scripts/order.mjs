@@ -1,8 +1,9 @@
 /**
  * Order: objectives that come one after the other.
  *
- * A chained objective is revealed by itself as soon as the one above is done, and hidden
- * again when that is taken back (chainObjectives in logic.mjs). It happens in the update
+ * An objective that waits for others (its After field) is revealed by itself as soon as all of
+ * them are done, and hidden again - with the chain below it - when one is taken back
+ * (chainObjectives in logic.mjs). It happens in the update
  * itself, on the client that makes it (the GM's) - before the chronicle writes its entries,
  * so the log and the announcements see it like a reveal by hand.
  */

@@ -40,8 +40,8 @@ export function questView(isGM) {
     { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
     { id: "o2", html: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false },
     { id: "o3", html: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
-    { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false, chained: true }
-  ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, waits: isGM && o.chained && !o.revealed, revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
+    { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false, waitsFor: "Den Kabelschacht unter der Bake untersuchen, Die Ersatzspule auftreiben" }
+  ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, waits: isGM && o.waitsFor ? `Revealed by itself once done: ${o.waitsFor}` : "", revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
 
   // The log, as questLog() in chronicle.mjs builds it: by session, the newest first.
   const entry = (id, label, icon, text = "", tone = "") => ({ id, label, icon, text, tone });
@@ -266,12 +266,21 @@ export function questEdit(tab = "basics") {
       ],
       warnings: ["Mira has no player yet, so nobody sees the quest through this character."]
     },
-    objectives: [
-      { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false },
-      { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false },
-      { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
-      { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, chained: true }
-    ],
+    // As #objectiveRows in quest-sheet.mjs builds them: each with its After picker.
+    objectives: (() => {
+      const list = [
+        { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false, after: [] },
+        { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false, after: ["o1"] },
+        { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true, after: ["o1"] },
+        { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, after: ["o2", "o3"], open: true }
+      ];
+      return list.map((o, i) => {
+        const options = list.slice(0, i).map(other => ({ id: other.id, label: other.text, on: o.after.includes(other.id) }));
+        const picked = options.filter(x => x.on);
+        return { ...o, afterIds: picked.map(x => x.id), afterOptions: options, afterOpen: Boolean(o.open),
+          afterTooltip: picked.length ? `Comes after: ${picked.map(x => x.label).join(", ")}` : "Waits for nothing - click to pick objectives it comes after" };
+      });
+    })(),
     clueGroups: [
       { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", clues: [
         { id: "k1", text: "Das Logbuch bricht mitten in Grims Schicht ab.", uuid: "J.x", name: "Logbuch der Bake", found: true,

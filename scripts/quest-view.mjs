@@ -5,7 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -71,16 +71,23 @@ function enrich(html, page, { secrets = false } = {}) {
  * @param {JournalEntryPage} page
  * @param {{showTitle?: boolean, headingLevel?: number}} [options]
  */
+/** "Waits for: …" for a hidden objective that waits for others, else "". */
+function waitsLabel(objectives, index) {
+  const needs = waitsFor(objectives, index);
+  if (!needs.length) return "";
+  return F("MQL.View.Waits", { list: needs.map(o => plainLabel(o.text).trim() || F("MQL.Edit.ObjectiveN", { n: objectives.indexOf(o) + 1 })).join(", ") });
+}
+
 export async function questContext(page, { showTitle = true, headingLevel = 2 } = {}) {
   const system = page.system;
   const isGM = game.user.isGM;
   const status = system.status;
 
-  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i) => ({
+  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i, list) => ({
     ...o,
     gm: isGM,
-    // GM: still hidden, waiting for the objective above (order.mjs)
-    waits: isGM && o.chained && !o.revealed && i > 0,
+    // GM: still hidden, waiting for other objectives (order.mjs)
+    waits: isGM && !o.revealed ? waitsLabel(list, i) : "",
     html: await enrich(plainToHtml(o.text), page),
     revealLabel: L(o.revealed ? "MQL.View.HideObjective" : "MQL.View.RevealObjective")
   })));

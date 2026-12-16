@@ -1,4 +1,5 @@
 import { STATUSES, BRIEF_FIELDS, CURRENCY_KEYS } from "./constants.mjs";
+import { migrateChained } from "./logic.mjs";
 
 const {
   HTMLField, StringField, BooleanField, NumberField, ArrayField, SchemaField, DocumentUUIDField, FilePathField
@@ -13,6 +14,13 @@ const textField = () => new StringField({ required: true, blank: true, initial: 
  */
 export class QuestData extends foundry.abstract.TypeDataModel {
   static LOCALIZATION_PREFIXES = ["MQL.Quest"];
+
+  /** @inheritDoc */
+  static migrateData(source) {
+    // The chain tick of 0.12's first test build became the After field.
+    if (Array.isArray(source.objectives)) source.objectives = migrateChained(source.objectives);
+    return super.migrateData(source);
+  }
 
   static defineSchema() {
     return {
@@ -53,8 +61,8 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         revealed: new BooleanField({ initial: false }),
         done: new BooleanField({ initial: false }),
         optional: new BooleanField({ initial: false }),
-        // Revealed by itself as soon as the objective above is done (order.mjs)
-        chained: new BooleanField({ initial: false })
+        // Waits for these objectives (ids, above it): revealed by itself once all are done (order.mjs)
+        after: new ArrayField(new StringField({ required: true, blank: false }))
       })),
 
       // What the group decided in the end. Plain text; players see it once it is filled in.

@@ -1,6 +1,6 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  addObjective, removeObjective, moveObjective, removeById, patchById,
+  addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, plainLabel,
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue
 } from "./logic.mjs";
 import { currentSession } from "./session.mjs";
@@ -117,6 +117,9 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /** Field that gets the focus after the next render (a freshly added row). */
   #focus = null;
 
+  /** Objectives whose After picker is open: kept while the sheet re-renders. */
+  #openAfter = new Set();
+
   /** The open tab of the edit window: kept while the sheet re-renders after each save. */
   #tab = EDIT_TABS[0].id;
 
@@ -140,7 +143,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const source = page._source.system;
     context.giver = source.giver;
     context.hasGiver = Boolean(source.giver.uuid || source.giver.name || source.giver.img);
-    context.objectives = source.objectives;
+    context.objectives = this.#objectiveRows(source.objectives);
     context.audience = audienceContext(source.characters);
     context.secretOn = secretModeOn();
 
@@ -267,6 +270,17 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("delete-objective", button => this.#saveObjectives(removeObjective(this.#readObjectives(), rowId(button))));
     on("move-up", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), -1)));
     on("move-down", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), 1)));
+    // After: open the picker in place; a pick saves right away.
+    on("after-picker", button => {
+      const id = rowId(button);
+      const open = !this.#openAfter.has(id);
+      if (open) this.#openAfter.add(id);
+      else this.#openAfter.delete(id);
+      button.setAttribute("aria-expanded", String(open));
+      const picker = button.closest(".mql-objective-row")?.querySelector(".mql-after-picker");
+      if (picker) picker.hidden = !open;
+    });
+    on("toggle-after", button => this.#saveObjectives(toggleAfter(this.#readObjectives(), rowId(button), button.dataset.after)));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
 
     // Who sees it: saved right away, like the lists (no name attributes).
@@ -375,7 +389,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         revealed: Boolean(value("revealed")?.checked),
         done: Boolean(value("done")?.checked),
         optional: Boolean(value("optional")?.checked),
-        chained: Boolean(value("chained")?.checked)
+        after: [...row.querySelectorAll("input[data-field='after']")].map(input => input.value)
       };
     });
   }
@@ -532,6 +546,29 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     } catch (err) {
       ui.notifications.error(err.message);
     }
+  }
+
+  /**
+   * Objective rows for the edit window, each with its After picker: the objectives above it,
+   * the ones it waits for pressed. Links to objectives no longer above it are left out (and go on save).
+   */
+  #objectiveRows(objectives = []) {
+    return objectives.map((objective, index) => {
+      const chosen = new Set(objective.after ?? []);
+      const options = objectives.slice(0, index).map((other, n) => ({
+        id: other.id,
+        label: plainLabel(other.text).trim() || F("MQL.Edit.ObjectiveN", { n: n + 1 }),
+        on: chosen.has(other.id)
+      }));
+      const picked = options.filter(option => option.on);
+      return {
+        ...objective,
+        afterIds: picked.map(option => option.id),
+        afterOptions: options,
+        afterOpen: this.#openAfter.has(objective.id),
+        afterTooltip: picked.length ? F("MQL.Edit.AfterSome", { list: picked.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone")
+      };
+    });
   }
 
   #saveObjectives(objectives) {

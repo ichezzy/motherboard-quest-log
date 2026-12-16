@@ -209,8 +209,22 @@
 .mql-ui .mql-plate .mb-chip { flex: none; }
 /* GM: an objective waiting for the one above */
 .mql-ui .mql-plate > .mql-waits { flex: none; font-size: 13px; color: var(--mb-muted); }
-.mql-ui .mql-objective-row input[data-field="chained"]:disabled { visibility: hidden; }
-.mql-ui .mql-objective-head > .mql-chained-head { font-size: 12px; }
+/* After: the chain button and its picker below the row */
+.mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
+.mql-ui .mql-objective-row .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
+.mql-ui .mql-objective-row .mql-after-toggle.is-linked:not(#mb):not(#mb) { color: var(--mb-accent); }
+.mql-ui .mql-after-count { position: absolute; right: -2px; bottom: -2px; font: 700 10px/1 var(--mb-font-head); color: var(--mb-accent); }
+.mql-ui .mql-after-picker {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mb-space-6);
+  padding: var(--mb-space-6) var(--mb-space-8);
+  border-left: 2px solid var(--mb-accent);
+}
+.mql-ui .mql-after-picker[hidden] { display: none; }
+.mql-ui .mql-after-picker .mb-btn:not(#mb):not(#mb) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 
 /* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
 .mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }
