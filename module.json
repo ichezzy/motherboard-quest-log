@@ -17,9 +17,9 @@
     "scripts/main.mjs"
   ],
   "styles": [
-    "styles/motherboard-ui.css",
-    "styles/quest-log.css",
-    "styles/board.css"
+    { "src": "styles/motherboard-ui.css", "layer": null },
+    { "src": "styles/quest-log.css", "layer": null },
+    { "src": "styles/board.css", "layer": null }
   ],
   "languages": [
     {

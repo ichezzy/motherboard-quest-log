@@ -57,15 +57,23 @@ Handlebars.registerPartial("modules/motherboard-quest-log/templates/follow-ups.h
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/chronicle.hbs", templates.chronicle);
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/log-entry.hbs", templates["log-entry"]);
 
-/** The module's stylesheets, in the order module.json lists them. */
+/**
+ * The module's stylesheets, in the order module.json lists them - loaded as Foundry 14 does:
+ * into the cascade layer "modules" unless the entry says `"layer": null` (then unlayered).
+ * Unlayered sheets (Carolingian UI's, for one) beat everything layered, whatever its specificity.
+ */
 const manifest = await fetch(`${ROOT}/module.json`).then(r => r.json());
 const loading = [];
-for (const href of manifest.styles) {
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = `${ROOT}/${href}?v=${Date.now()}`;
-  loading.push(new Promise(resolve => link.addEventListener("load", resolve, { once: true })));
-  document.head.append(link);
+for (const entry of manifest.styles) {
+  const { src, layer } = typeof entry === "string" ? { src: entry } : entry;
+  const href = `${ROOT}/${src}?v=${Date.now()}`;
+  const sheet = document.createElement(layer === null ? "link" : "style");
+  if (layer === null) {
+    sheet.rel = "stylesheet";
+    sheet.href = href;
+  } else sheet.textContent = `@import url("${href}") layer(${layer ?? "modules"});`;
+  loading.push(new Promise(resolve => sheet.addEventListener("load", resolve, { once: true })));
+  document.head.append(sheet);
 }
 /** Measuring (traces between cards) only works once the stylesheets are in. */
 const stylesLoaded = Promise.all(loading);
