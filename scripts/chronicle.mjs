@@ -8,7 +8,7 @@
  * a quest reopened …) removes its entry again in the same way.
  */
 import { MODULE_ID, PAGE_TYPE, LOG_LOOK } from "./constants.mjs";
-import { logEvents, logEntries, logUndos, removeUndone, logBySession, chronicle } from "./logic.mjs";
+import { logEvents, logEntries, logUndos, removeUndone, logBySession, chronicle, chronicleMarkdown } from "./logic.mjs";
 import { snapshotOf, allQuests, canSee } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
 
@@ -97,6 +97,20 @@ export function chronicleContext(only = "all") {
       }))
     }))
   };
+}
+
+/**
+ * Copy what the Chronicle shows as Markdown - all of it, or one session.
+ * @param {string} only        "all" or a quest's uuid (the Chronicle's quest filter)
+ * @param {number} [session]   one session only
+ */
+export async function copyChronicle(only = "all", session) {
+  const { sessions } = chronicleContext(only);
+  const picked = Number.isInteger(session) ? sessions.filter(group => group.session === session) : sessions;
+  const text = chronicleMarkdown(picked);
+  if (!text) return;
+  await game.clipboard.copyPlainText(text);
+  ui.notifications.info("MQL.Chronicle.Copied", { localize: true });
 }
 
 /** GM: delete one entry. */

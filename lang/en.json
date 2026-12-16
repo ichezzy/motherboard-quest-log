@@ -299,6 +299,10 @@
       "Quest": "Quest",
       "AllQuests": "All quests",
       "OpenQuest": "Open the quest at its log",
+      "Copy": "Copy as Markdown",
+      "CopyHint": "Copies what the chronicle shows as Markdown - for your session notes.",
+      "CopySession": "Copy this session as Markdown",
+      "Copied": "Chronicle copied as Markdown.",
       "Empty": "Nothing in the chronicle yet. It writes itself whenever the players see something new in a quest."
     },
     "Session": {

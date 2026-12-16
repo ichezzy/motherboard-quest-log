@@ -518,6 +518,9 @@
 
 .mql-ui .mql-chronicle-bar { display: flex; align-items: center; gap: var(--mb-space-12); }
 .mql-ui .mql-chronicle-pick select { min-width: 220px; max-width: 100%; }
+.mql-ui .mql-chronicle-copy { margin-left: auto; }
+/* A session's copy button sits at the end of its title line */
+.mql-ui .mql-chronicle-session > .mb-section-head > .mb-icon-btn:not(#mb):not(#mb) { order: 3; width: 26px; height: 26px; font-size: 13px; }
 .mql-ui .mql-chronicle-session { display: flex; flex-direction: column; gap: var(--mb-space-14); }
 .mql-ui .mql-chronicle-session > .mb-section-head { margin: 0; }
 .mql-ui .mql-chronicle-quest { display: flex; flex-direction: column; gap: var(--mb-space-8); }

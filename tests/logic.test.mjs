@@ -7,7 +7,8 @@ import {
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
-  logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone } from "../scripts/logic.mjs";
+  logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
+  chronicleMarkdown } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -475,4 +476,19 @@ test("log undo: the newest matching entry goes, by ref - older entries without o
   assert.deepEqual(ids([{ kind: "closed", status: "completed" }]), ["1", "2", "3", "4"]);
   assert.deepEqual(ids([{ kind: "urgent" }]), ["1", "2", "3", "4", "5"], "nothing to remove");
   assert.equal(log.length, 5, "the log itself stays untouched");
+});
+
+test("chronicle as Markdown: a heading per session and quest, a line per entry", () => {
+  const sessions = [
+    { title: "Session 5", quests: [
+      { name: "Ein Lied", entries: [{ label: "Clue found", text: "Ein Notenblatt." }] },
+      { name: "Die stumme Bake", entries: [{ label: "Objective complete", text: "Mit Rook sprechen" }, { label: "Marked urgent", text: "" }] }
+    ] },
+    { title: "No session", quests: [{ name: "Ein Lied", entries: [{ label: "New quest" }] }] }
+  ];
+  assert.equal(chronicleMarkdown(sessions), [
+    "## Session 5", "", "### Ein Lied", "- Clue found: Ein Notenblatt.", "", "### Die stumme Bake",
+    "- Objective complete: Mit Rook sprechen", "- Marked urgent", "", "## No session", "", "### Ein Lied", "- New quest", ""
+  ].join("\n"));
+  assert.equal(chronicleMarkdown([]), "");
 });

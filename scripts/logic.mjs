@@ -595,6 +595,23 @@ export function chronicle(quests = [], only = "all") {
   }));
 }
 
+/**
+ * The chronicle as Markdown (for session notes): a heading per session, one per quest, a line per entry.
+ * @param {Array<{title: string, quests: Array<{name: string, entries: Array<{label: string, text?: string}>}>}>} sessions
+ *        as the Chronicle area shows them (labels already translated)
+ */
+export function chronicleMarkdown(sessions = []) {
+  const blocks = sessions.map(session => [
+    `## ${session.title}`,
+    ...session.quests.map(quest => [
+      "",
+      `### ${quest.name}`,
+      ...quest.entries.map(entry => `- ${entry.text ? `${entry.label}: ${entry.text}` : entry.label}`)
+    ].join("\n"))
+  ].join("\n"));
+  return blocks.length ? `${blocks.join("\n\n")}\n` : "";
+}
+
 /* -------------------------------------------- */
 /*  Text                                        */
 /* -------------------------------------------- */

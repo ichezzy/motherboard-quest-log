@@ -10,7 +10,7 @@ import { MODULE_ID, TABS, TAB_ICONS, STATUS_ICONS, STATUS_STAMPS, MAX_THREADS } 
 import { tabOf, progress, sortQuests, isUrgent, groupThreads, matchesAudience } from "./logic.mjs";
 import { allQuests, canSee, personalInfo, personalCharacters } from "./visibility.mjs";
 import { questContext, activateQuestView, openQuestTab } from "./quest-view.mjs";
-import { chronicleContext, deleteLogEntry } from "./chronicle.mjs";
+import { chronicleContext, deleteLogEntry, copyChronicle } from "./chronicle.mjs";
 import { createQuest } from "./journal.mjs";
 import { currentSession, editSession } from "./session.mjs";
 import { dueCount, followUpsContext, markFollowUp } from "./follow-ups.mjs";
@@ -187,7 +187,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.#area === "chronicle") this.#activateChronicle();
   }
 
-  /** The Chronicle's quest filter, and the GM's delete buttons on its entries. */
+  /** The Chronicle's quest filter, its copy buttons, and the GM's delete buttons on its entries. */
   #activateChronicle() {
     const area = this.element.querySelector(".mql-chronicle");
     if (!area) return;
@@ -195,6 +195,13 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#chronicleQuest = event.currentTarget.value;
       this.render();
     });
+    for (const button of area.querySelectorAll("[data-mql-action='copy-chronicle']")) {
+      button.addEventListener("click", event => {
+        event.preventDefault();
+        const session = button.dataset.session;
+        copyChronicle(this.#chronicleQuest, session === undefined ? undefined : Number(session));
+      });
+    }
     if (!game.user.isGM) return;
     for (const button of area.querySelectorAll("[data-mql-action='delete-log']")) {
       button.addEventListener("click", event => {

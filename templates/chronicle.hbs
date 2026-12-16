@@ -8,11 +8,21 @@
         {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
       </select>
     </label>
+    <button type="button" class="mb-btn is-ghost is-small mql-chronicle-copy" data-mql-action="copy-chronicle"
+            data-tooltip="{{localize "MQL.Chronicle.CopyHint"}}">
+      <i class="fa-solid fa-copy" inert></i> {{localize "MQL.Chronicle.Copy"}}
+    </button>
   </div>
 
   {{#each sessions}}
   <section class="mql-chronicle-session">
-    <div class="mb-section-head"><span class="mb-pill">{{title}}</span></div>
+    <div class="mb-section-head">
+      <span class="mb-pill">{{title}}</span>
+      <button type="button" class="mb-icon-btn" data-mql-action="copy-chronicle" data-session="{{session}}"
+              data-tooltip="{{localize "MQL.Chronicle.CopySession"}}" aria-label="{{localize "MQL.Chronicle.CopySession"}}">
+        <i class="fa-solid fa-copy" inert></i>
+      </button>
+    </div>
     {{#each quests}}
     <div class="mql-chronicle-quest">
       <button type="button" class="mql-fu-quest-name" data-action="openQuest" data-uuid="{{uuid}}" data-tab="log"
