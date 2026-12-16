@@ -391,8 +391,8 @@ test("log: the players' events, plus the hand-out", () => {
   ]);
   // A hidden quest logs nothing, not even a hand-out.
   assert.deepEqual(logEvents({ ...base, status: "hidden" }, { ...base, status: "hidden", handedOut: true }), []);
-  // Revealing the quest is one entry.
-  assert.deepEqual(logEvents({ ...base, status: "hidden" }, base), [{ kind: "revealed" }]);
+  // Revealing the quest: one entry, plus what the players see of it from then on.
+  assert.deepEqual(logEvents({ ...base, status: "hidden" }, base), [{ kind: "revealed" }, { kind: "objective-revealed", ref: "a", text: "Objective a" }]);
 });
 
 test("log entries: plain text, the session, an id each", () => {
@@ -509,13 +509,15 @@ test("objectives in order: revealed once all it waits for are done; several can 
     [o("a", { after: ["b"] }), o("b", { revealed: true, done: true })]), null);
 });
 
-test("objectives in order: taking one back hides the whole chain below, done or not; done again, it comes back", () => {
-  const full = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true, done: true }), o("c", { after: ["b"], revealed: true })];
+test("objectives in order: taking one back hides and unticks the whole chain below", () => {
+  const full = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true, done: true }), o("c", { after: ["b"], revealed: true, done: true })];
   const undone = chainObjectives(full, [o("a", { revealed: true }), ...full.slice(1)]);
   assert.deepEqual(undone.map(x => x.revealed), [true, false, false]);
-  assert.deepEqual(undone.map(x => x.done), [false, true, false], "ticks stay");
+  assert.deepEqual(undone.map(x => x.done), [false, false, false], "back to the start");
+  // Done again: only the next step comes back, open.
   const again = chainObjectives(undone, [o("a", { revealed: true, done: true }), ...undone.slice(1)]);
-  assert.deepEqual(again.map(x => x.revealed), [true, true, true]);
+  assert.deepEqual(again.map(x => x.revealed), [true, true, false]);
+  assert.deepEqual(again.map(x => x.done), [true, false, false]);
   // A hidden objective ticked done is no trigger; revealing it is.
   const hiddenDone = [o("a", { done: true }), o("b", { after: ["a"] })];
   assert.equal(chainObjectives([o("a"), hiddenDone[1]], hiddenDone), null);
@@ -545,4 +547,20 @@ test("events: an objective revealed done (a chain coming back) is logged as new 
   const before = { status: "active", objectives: [o("a", { done: true })], conclusions: [], clues: [] };
   const after = { ...before, objectives: [o("a", { done: true, revealed: true })] };
   assert.deepEqual(questEvents(before, after).map(e => e.kind), ["objective-revealed", "objective-done"]);
+});
+
+test("log: a quest revealed brings what the players see of it; hidden again, that goes with it", () => {
+  const k = [{ id: "k1" }];
+  const hidden = { status: "hidden", urgent: true, objectives: [o("a", { revealed: true, done: true }), o("b", { revealed: true }), o("c")],
+    conclusions: k, clues: [clue("x", "k1", { found: true }), clue("y", "k1")] };
+  assert.deepEqual(logEvents(hidden, { ...hidden, status: "active" }).map(e => e.kind + (e.ref ? ":" + e.ref : "")),
+    ["revealed", "urgent", "objective-revealed:a", "objective-done:a", "objective-revealed:b", "clue:x"]);
+  assert.deepEqual(logEvents(hidden, { ...hidden, status: "completed", urgent: false }).map(e => e.kind).slice(-1), ["closed"]);
+  assert.deepEqual(questEvents(hidden, { ...hidden, status: "active" }), [{ kind: "revealed" }], "still one announcement");
+  // Hidden again: the reveal and everything from that moment goes; later entries stay.
+  const log = [
+    { id: "1", kind: "revealed", time: 100 }, { id: "2", kind: "objective-revealed", ref: "a", time: 100 },
+    { id: "3", kind: "clue", ref: "x", time: 100 }, { id: "4", kind: "objective-done", ref: "b", time: 200 }
+  ];
+  assert.deepEqual(removeUndone(log, [{ kind: "revealed" }]).map(e => e.id), ["4"]);
 });

@@ -117,7 +117,7 @@
       "DropActorOnly": "Only actors can be dropped here.",
       "Objectives": "Objectives",
       "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for: it is revealed by itself as soon as all of those are done.",
-      "AfterHint": "After: what an objective waits for. Revealed by itself as soon as all of these objectives are done; hidden again, with everything that waits for it, when one of them is taken back.",
+      "AfterHint": "After: what an objective waits for. Revealed by itself as soon as all of these objectives are done; hidden and unticked again, with everything that waits for it, when one of them is taken back.",
       "After": "After",
       "AfterNone": "Waits for nothing - click to pick objectives it comes after",
       "AfterSome": "Comes after: {list}",

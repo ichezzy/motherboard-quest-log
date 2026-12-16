@@ -237,8 +237,8 @@ export function waitsFor(objectives = [], index = 0) {
 
 /**
  * Objectives in order: an objective that waits for others is revealed as soon as all of them
- * are done (and revealed), and hidden again when one of them is taken back - done or not, so the
- * whole chain below goes too. Its tick stays: done again, the chain comes back as it was.
+ * are done (and revealed), and hidden and unticked again when one of them is taken back - so the
+ * whole chain below goes back to the start too.
  * Only changes in this update count, so the GM can still reveal or hide one by hand.
  * @param {object[]} before   objectives before the update
  * @param {object[]} after    objectives after the update, in order
@@ -255,8 +255,8 @@ export function chainObjectives(before = [], after = []) {
     const was = needs.every(o => shown(old.get(o.id)));
     const is = needs.every(shown);
     if (!was && is && !objective.revealed) objective.revealed = changed = true;
-    else if (was && !is && objective.revealed) {
-      objective.revealed = false;
+    else if (was && !is && (objective.revealed || objective.done)) {
+      objective.revealed = objective.done = false;
       changed = true;
     }
   });
@@ -544,9 +544,25 @@ export function questEvents(before, after) {
  */
 export function logEvents(before, after) {
   const events = questEvents(before, after);
+  // A quest that comes into view: what the players see of it from then on goes in with it.
+  if (before.status === "hidden" && after.status !== "hidden") events.push(...visibleContents(after));
   if (after.status !== "hidden" && after.handedOut && !before.handedOut) {
     events.push({ kind: "rewards", text: (after.received ?? []).map(r => `${r.actor}: ${r.text}`).join("; ") });
   }
+  return events;
+}
+
+/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, a closed status. */
+function visibleContents(quest) {
+  const events = [];
+  if (isUrgent(quest)) events.push({ kind: "urgent" });
+  for (const o of quest.objectives ?? []) {
+    if (!o.revealed) continue;
+    events.push({ kind: "objective-revealed", ref: o.id, text: o.text });
+    if (o.done) events.push({ kind: "objective-done", ref: o.id, text: o.text });
+  }
+  for (const clue of foundClues(quest.conclusions, quest.clues)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
+  if (isClosed(quest.status)) events.push({ kind: "closed", status: quest.status });
   return events;
 }
 
@@ -611,7 +627,12 @@ export function removeUndone(log = [], undos = []) {
     list.forEach((entry, i) => {
       if (matches(entry, undo) && (index < 0 || (entry.time ?? 0) >= (list[index].time ?? 0))) index = i;
     });
-    if (index >= 0) list.splice(index, 1);
+    if (index < 0) continue;
+    const [removed] = list.splice(index, 1);
+    // A quest hidden again: what came in with its reveal (same moment) goes with it.
+    if (undo.kind === "revealed" && removed.time) {
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].time === removed.time) list.splice(i, 1);
+    }
   }
   return list;
 }
