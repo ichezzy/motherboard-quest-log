@@ -207,6 +207,10 @@
 .mql-ui .mql-objective-text,
 .mql-ui .mql-follow-up-text { flex: 1; min-width: 0; }
 .mql-ui .mql-plate .mb-chip { flex: none; }
+/* GM: an objective waiting for the one above */
+.mql-ui .mql-plate > .mql-waits { flex: none; font-size: 13px; color: var(--mb-muted); }
+.mql-ui .mql-objective-row input[data-field="chained"]:disabled { visibility: hidden; }
+.mql-ui .mql-objective-head > .mql-chained-head { font-size: 12px; }
 
 /* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
 .mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }
@@ -339,7 +343,7 @@
 .mql-ui .mql-objective-head,
 .mql-ui .mql-objective-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.6rem 3.4rem 4.6rem 94px;
+  grid-template-columns: minmax(0, 1fr) 2.4rem 4.6rem 3.4rem 4.6rem 94px;
   align-items: center;
   gap: var(--mb-space-8);
 }

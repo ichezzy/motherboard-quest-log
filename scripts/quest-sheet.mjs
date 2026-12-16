@@ -374,7 +374,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         text: value("text")?.value ?? "",
         revealed: Boolean(value("revealed")?.checked),
         done: Boolean(value("done")?.checked),
-        optional: Boolean(value("optional")?.checked)
+        optional: Boolean(value("optional")?.checked),
+        chained: Boolean(value("chained")?.checked)
       };
     });
   }

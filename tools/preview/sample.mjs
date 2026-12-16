@@ -40,8 +40,8 @@ export function questView(isGM) {
     { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
     { id: "o2", html: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false },
     { id: "o3", html: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
-    { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false }
-  ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
+    { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false, chained: true }
+  ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, waits: isGM && o.chained && !o.revealed, revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
 
   // The log, as questLog() in chronicle.mjs builds it: by session, the newest first.
   const entry = (id, label, icon, text = "", tone = "") => ({ id, label, icon, text, tone });
@@ -270,7 +270,7 @@ export function questEdit(tab = "basics") {
       { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false },
       { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false },
       { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
-      { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false }
+      { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, chained: true }
     ],
     clueGroups: [
       { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", clues: [

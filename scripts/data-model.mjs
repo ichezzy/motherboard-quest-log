@@ -52,7 +52,9 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         text: new StringField({ required: true, blank: true, initial: "" }),
         revealed: new BooleanField({ initial: false }),
         done: new BooleanField({ initial: false }),
-        optional: new BooleanField({ initial: false })
+        optional: new BooleanField({ initial: false }),
+        // Revealed by itself as soon as the objective above is done (order.mjs)
+        chained: new BooleanField({ initial: false })
       })),
 
       // What the group decided in the end. Plain text; players see it once it is filled in.

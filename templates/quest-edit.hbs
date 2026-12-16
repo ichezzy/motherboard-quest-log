@@ -74,6 +74,7 @@
     <ol class="mql-objective-rows">
       <li class="mql-objective-head mb-caps" aria-hidden="true">
         <span>{{localize "MQL.Edit.Objective"}}</span>
+        <span class="mql-chained-head" data-tooltip="{{localize "MQL.Edit.ChainedHint"}}"><i class="fa-solid fa-link" inert></i></span>
         <span>{{localize "MQL.Edit.Revealed"}}</span>
         <span>{{localize "MQL.Edit.Done"}}</span>
         <span>{{localize "MQL.Edit.Optional"}}</span>
@@ -84,6 +85,8 @@
         <input type="hidden" name="system.objectives.{{@index}}.id" value="{{id}}">
         <input type="text" name="system.objectives.{{@index}}.text" value="{{text}}" data-field="text"
                placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">
+        <input type="checkbox" name="system.objectives.{{@index}}.chained" data-field="chained" {{checked chained}}
+               {{#if @first}}disabled{{/if}} data-tooltip="{{localize "MQL.Edit.ChainedHint"}}" aria-label="{{localize "MQL.Edit.ChainedHint"}}">
         <input type="checkbox" name="system.objectives.{{@index}}.revealed" data-field="revealed" {{checked revealed}}
                aria-label="{{localize "MQL.Edit.Revealed"}}">
         <input type="checkbox" name="system.objectives.{{@index}}.done" data-field="done" {{checked done}}

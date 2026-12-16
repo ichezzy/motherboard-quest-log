@@ -8,7 +8,7 @@ import {
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
-  chronicleMarkdown } from "../scripts/logic.mjs";
+  chronicleMarkdown, chainObjectives } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -205,7 +205,7 @@ test("objectives: add, remove, move, toggle", () => {
   let list = [o("a"), o("b")];
   list = addObjective(list, "c");
   assert.deepEqual(list.map(x => x.id), ["a", "b", "c"]);
-  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false });
+  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, chained: false });
   assert.deepEqual(moveObjective(list, "c", -1).map(x => x.id), ["a", "c", "b"]);
   assert.deepEqual(moveObjective(list, "a", -1).map(x => x.id), ["a", "b", "c"]);
   assert.deepEqual(moveObjective(list, "c", 1).map(x => x.id), ["a", "b", "c"]);
@@ -491,4 +491,36 @@ test("chronicle as Markdown: a heading per session and quest, a line per entry",
     "- Objective complete: Mit Rook sprechen", "- Marked urgent", "", "## No session", "", "### Ein Lied", "- New quest", ""
   ].join("\n"));
   assert.equal(chronicleMarkdown([]), "");
+});
+
+test("objectives in order: the one below is revealed when the one above is done, and hidden again", () => {
+  const before = [o("a", { revealed: true }), o("b", { chained: true }), o("c", { chained: true })];
+  // A ticked done: B comes, C waits for B.
+  const done = chainObjectives(before, [o("a", { revealed: true, done: true }), ...before.slice(1)]);
+  assert.deepEqual(done.map(x => x.revealed), [true, true, false]);
+  // A unticked again: B goes again.
+  const undone = chainObjectives(done, [o("a", { revealed: true }), ...done.slice(1)]);
+  assert.deepEqual(undone.map(x => x.revealed), [true, false, false]);
+  // ... unless B is done already.
+  const bDone = [o("a", { revealed: true, done: true }), o("b", { chained: true, revealed: true, done: true }), o("c", { chained: true })];
+  assert.equal(chainObjectives(bDone, [o("a", { revealed: true }), ...bDone.slice(1)]), null);
+  // Nothing changed, or no chain: null.
+  assert.equal(chainObjectives(before, before), null);
+  assert.equal(chainObjectives([o("a", { revealed: true })], [o("a", { revealed: true, done: true }), o("b")]), null);
+  // The first objective has nothing above it.
+  assert.equal(chainObjectives([o("a", { chained: true })], [o("a", { chained: true, revealed: true, done: true })]), null);
+});
+
+test("objectives in order: a chain carries on, only changes count, and the lists stay untouched", () => {
+  // A hidden objective ticked done is no trigger; revealing it is.
+  const hiddenDone = [o("a", { done: true }), o("b", { chained: true, done: true }), o("c", { chained: true })];
+  assert.equal(chainObjectives([o("a"), ...hiddenDone.slice(1)], hiddenDone), null);
+  const revealed = chainObjectives(hiddenDone, [o("a", { done: true, revealed: true }), ...hiddenDone.slice(1)]);
+  assert.deepEqual(revealed.map(x => x.revealed), [true, true, true], "B was done already, so C comes too");
+  // B hidden again by hand while A stays done: stays hidden.
+  const state = [o("a", { revealed: true, done: true }), o("b", { chained: true, revealed: true })];
+  assert.equal(chainObjectives(state, [state[0], o("b", { chained: true })]), null);
+  // A new objective under a done one: no change in this update, so it waits for the GM.
+  assert.equal(chainObjectives([state[0]], [state[0], o("n", { chained: true })]), null);
+  assert.equal(state[1].revealed, true, "input untouched");
 });

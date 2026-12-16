@@ -223,7 +223,34 @@ export function trackerChanges(before, after, quests = []) {
 /* -------------------------------------------- */
 
 export function blankObjective(id) {
-  return { id, text: "", revealed: false, done: false, optional: false };
+  return { id, text: "", revealed: false, done: false, optional: false, chained: false };
+}
+
+/**
+ * Objectives in order: a chained objective is revealed as soon as the one above is done
+ * (and revealed), and hidden again when that is taken back - unless it is done itself.
+ * Only changes in this update count, so the GM can still reveal or hide one by hand.
+ * Goes down the list, so a chain can carry on (the one below an objective that was done already).
+ * @param {object[]} before   objectives before the update
+ * @param {object[]} after    objectives after the update, in order
+ * @returns {object[]|null}   the objectives with the chain applied, or null if nothing changes
+ */
+export function chainObjectives(before = [], after = []) {
+  const old = new Map(before.map(o => [o.id, o]));
+  const shown = o => Boolean(o?.revealed && o?.done);
+  const list = after.map(o => ({ ...o }));
+  let changed = false;
+  list.forEach((objective, i) => {
+    if (!objective.chained || i === 0) return;
+    const above = list[i - 1];
+    const was = shown(old.get(above.id)), is = shown(above);
+    if (!was && is && !objective.revealed) objective.revealed = changed = true;
+    else if (was && !is && objective.revealed && !objective.done) {
+      objective.revealed = false;
+      changed = true;
+    }
+  });
+  return changed ? list : null;
 }
 
 export function addObjective(list, id) {

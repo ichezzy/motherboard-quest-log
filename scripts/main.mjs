@@ -3,6 +3,7 @@ import { QuestData } from "./data-model.mjs";
 import { QuestSheet } from "./quest-sheet.mjs";
 import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
+import { registerOrder } from "./order.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
@@ -35,6 +36,7 @@ Hooks.once("init", () => {
   registerSecretSettings(SecretConfig);
   registerSessionSettings();
   registerVisibility();
+  registerOrder(); // before the chronicle: it logs what the chain reveals
   registerChronicle();
   registerClues();
   registerRewards();

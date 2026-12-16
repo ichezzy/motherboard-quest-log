@@ -76,9 +76,11 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const isGM = game.user.isGM;
   const status = system.status;
 
-  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async o => ({
+  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i) => ({
     ...o,
     gm: isGM,
+    // GM: still hidden, waiting for the objective above (order.mjs)
+    waits: isGM && o.chained && !o.revealed && i > 0,
     html: await enrich(plainToHtml(o.text), page),
     revealLabel: L(o.revealed ? "MQL.View.HideObjective" : "MQL.View.RevealObjective")
   })));
