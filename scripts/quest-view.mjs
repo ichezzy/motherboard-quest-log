@@ -5,7 +5,8 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel, doneBySubs
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel, doneBySubs,
+  questsWaitedFor
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -72,11 +73,14 @@ function enrich(html, page, { secrets = false } = {}) {
  * @param {JournalEntryPage} page
  * @param {{showTitle?: boolean, headingLevel?: number}} [options]
  */
-/** "Waits for: …" for a hidden objective that waits for others, else "". */
+/** "Revealed by itself after: …" for a hidden objective that waits for others or for other quests, else "". */
 function waitsLabel(objectives, index) {
-  const needs = waitsFor(objectives, index);
-  if (!needs.length) return "";
-  return F("MQL.View.Waits", { list: needs.map(o => plainLabel(o.text).trim() || F("MQL.Edit.ObjectiveN", { n: objectives.indexOf(o) + 1 })).join(", ") });
+  const needs = waitsFor(objectives, index).map(o => plainLabel(o.text).trim() || F("MQL.Edit.ObjectiveN", { n: objectives.indexOf(o) + 1 }));
+  for (const q of questsWaitedFor(objectives[index])) {
+    const quest = fromUuidSync(q.uuid);
+    if (quest) needs.push(F(`MQL.Edit.AfterQuest.${q.when}`, { name: quest.name }));
+  }
+  return needs.length ? F("MQL.View.Waits", { list: needs.join(", ") }) : "";
 }
 
 export async function questContext(page, { showTitle = true, headingLevel = 2 } = {}) {

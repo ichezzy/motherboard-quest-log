@@ -294,9 +294,10 @@ function doneFromSubs(list) {
  * sub-objective; a sub-objective revealed under a hidden main objective brings that one along;
  * main objectives with required sub-objectives are done as those are; and the chain
  * (chainObjectives) - each can set off the others, so they go round until nothing changes.
+ * @param {{was: Function, is: Function}} [quests]  the status of a quest by uuid (chainObjectives)
  * @returns {object[]|null}   the objectives, or null if nothing changes
  */
-export function orderObjectives(before = [], after = []) {
+export function orderObjectives(before = [], after = [], quests = NO_QUESTS) {
   const old = new Map(before.map(o => [o.id, o]));
   let list = after.map(o => ({ ...o }));
   let changed = false;
@@ -310,7 +311,7 @@ export function orderObjectives(before = [], after = []) {
   });
   for (let pass = 0; pass <= list.length; pass++) {
     const derived = doneFromSubs(list);
-    const chained = chainObjectives(before, list);
+    const chained = chainObjectives(before, list, quests);
     if (chained) list = chained;
     if (!derived && !chained) break;
     changed = true;
@@ -327,25 +328,68 @@ export function waitsFor(objectives = [], index = 0) {
   return (objectives[index]?.after ?? []).map(id => above.get(id)).filter(Boolean);
 }
 
+/*
+ * An objective can also wait for another quest: an `after` entry "quest:<when>:<uuid>",
+ * met once that quest has ended as `when` says (completed, failed or any end - nextFires).
+ */
+const QUEST_REF = "quest:";
+
+/** The After entry for "once that quest has ended as `when` says". */
+export function questRef(uuid, when = "completed") {
+  return `${QUEST_REF}${when}:${uuid}`;
+}
+
+/** {uuid, when} of a quest entry in After; null for an objective id. */
+export function parseQuestRef(ref) {
+  if (typeof ref !== "string" || !ref.startsWith(QUEST_REF)) return null;
+  const rest = ref.slice(QUEST_REF.length);
+  const cut = rest.indexOf(":");
+  const when = rest.slice(0, cut);
+  const uuid = rest.slice(cut + 1);
+  return cut > 0 && NEXT_WHEN.includes(when) && uuid ? { uuid, when } : null;
+}
+
+/** The quests an objective waits for, {uuid, when} each. */
+export function questsWaitedFor(objective) {
+  return (objective?.after ?? []).map(parseQuestRef).filter(Boolean);
+}
+
+/** Wait for a quest - instead of any other way that quest may end (both at once can't happen). */
+export function waitForQuest(list = [], id, uuid, when = "completed") {
+  return list.map(o => {
+    if (o.id !== id) return o;
+    const rest = (o.after ?? []).filter(ref => parseQuestRef(ref)?.uuid !== uuid);
+    return { ...o, after: [...rest, questRef(uuid, when)] };
+  });
+}
+
+/**
+ * Quest statuses for the chain: `was` before the update, `is` now; undefined for a quest that
+ * doesn't exist (an entry for it counts for nothing). Without them, quest entries count for nothing.
+ */
+const NO_QUESTS = { was: () => undefined, is: () => undefined };
+
 /**
  * Objectives in order: an objective that waits for others is revealed as soon as all of them
- * are done (and revealed), and hidden and unticked again when one of them is taken back - so the
- * whole chain below goes back to the start too.
+ * are done (and revealed) - and the quests it waits for have ended as it says - and hidden and
+ * unticked again when one of them is taken back, so the whole chain below goes back to the start too.
  * Only changes in this update count, so the GM can still reveal or hide one by hand.
  * @param {object[]} before   objectives before the update
  * @param {object[]} after    objectives after the update, in order
+ * @param {{was: Function, is: Function}} [quests]  the status of a quest by uuid, before and now
  * @returns {object[]|null}   the objectives with the chain applied, or null if nothing changes
  */
-export function chainObjectives(before = [], after = []) {
+export function chainObjectives(before = [], after = [], quests = NO_QUESTS) {
   const old = new Map(before.map(o => [o.id, o]));
   const shown = o => Boolean(o?.revealed && o?.done);
   const list = after.map(o => ({ ...o }));
   let changed = false;
   list.forEach((objective, i) => {
     const needs = waitsFor(list, i);
-    if (!needs.length) return;
-    const was = needs.every(o => shown(old.get(o.id)));
-    const is = needs.every(shown);
+    const ends = questsWaitedFor(objective).filter(q => quests.is(q.uuid) !== undefined);
+    if (!needs.length && !ends.length) return;
+    const was = needs.every(o => shown(old.get(o.id))) && ends.every(q => nextFires(q.when, quests.was(q.uuid)));
+    const is = needs.every(shown) && ends.every(q => nextFires(q.when, quests.is(q.uuid)));
     if (!was && is && !objective.revealed) objective.revealed = changed = true;
     else if (was && !is && (objective.revealed || objective.done)) {
       objective.revealed = objective.done = false;

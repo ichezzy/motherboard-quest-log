@@ -227,6 +227,14 @@
 }
 .mql-ui .mql-after-picker[hidden] { display: none; }
 .mql-ui .mql-after-picker .mb-btn:not(#mb):not(#mb) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+/* Waiting for another quest: a line of its own - quest, how it ends, add */
+.mql-ui .mql-after-add {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem 30px;
+  align-items: center;
+  gap: var(--mb-space-6);
+}
 
 /* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
 .mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }

@@ -87,7 +87,7 @@
         {{#each afterIds}}<input type="hidden" name="system.objectives.{{@../index}}.after.{{@index}}" value="{{this}}" data-field="after">{{/each}}
         <input type="text" name="system.objectives.{{@index}}.text" value="{{text}}" data-field="text"
                placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">
-        {{#if afterOptions.length}}
+        {{#if hasAfter}}
         <button type="button" class="mb-icon-btn mql-after-toggle {{#if afterIds.length}}is-linked{{/if}}" data-mql-action="after-picker"
                 aria-expanded="{{#if afterOpen}}true{{else}}false{{/if}}" data-tooltip="{{afterTooltip}}" aria-label="{{afterTooltip}}">
           <i class="fa-solid fa-link" inert></i>{{#if afterIds.length}}<span class="mql-after-count">{{afterIds.length}}</span>{{/if}}
@@ -122,13 +122,31 @@
                   data-tooltip="{{localize "MQL.Edit.Delete"}}" aria-label="{{localize "MQL.Edit.Delete"}}">
             <i class="fa-solid fa-trash" inert></i></button>
         </span>
-        {{#if afterOptions.length}}
+        {{#if hasAfter}}
         <div class="mql-after-picker" {{#unless afterOpen}}hidden{{/unless}}>
           <span class="mb-caps">{{localize "MQL.Edit.After"}}</span>
           {{#each afterOptions}}
           <button type="button" class="mb-btn is-ghost is-small" data-mql-action="toggle-after" data-after="{{id}}"
                   aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>
           {{/each}}
+          {{#each afterQuests}}
+          <button type="button" class="mb-btn is-ghost is-small mql-after-quest" data-mql-action="toggle-after" data-after="{{id}}"
+                  aria-pressed="true" data-tooltip="{{localize "MQL.Edit.AfterQuestRemove"}}"><i class="fa-solid fa-book-open" inert></i> {{label}}</button>
+          {{/each}}
+          {{#if @root.afterQuestOptions.length}}
+          <span class="mql-after-add">
+            <select data-field="after-quest" aria-label="{{localize "MQL.Edit.NextQuest"}}">
+              <option value="">{{localize "MQL.Edit.AfterQuestPick"}}</option>
+              {{#each @root.afterQuestOptions}}<option value="{{value}}">{{label}}</option>{{/each}}
+            </select>
+            <select data-field="after-when" aria-label="{{localize "MQL.Edit.AfterQuestWhen"}}">
+              {{#each @root.afterWhens}}<option value="{{value}}">{{label}}</option>{{/each}}
+            </select>
+            <button type="button" class="mb-icon-btn" data-mql-action="add-after-quest"
+                    data-tooltip="{{localize "MQL.Edit.AfterQuestAdd"}}" aria-label="{{localize "MQL.Edit.AfterQuestAdd"}}">
+              <i class="fa-solid fa-plus" inert></i></button>
+          </span>
+          {{/if}}
         </div>
         {{/if}}
       </li>

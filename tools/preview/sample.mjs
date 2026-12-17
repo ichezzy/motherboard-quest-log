@@ -278,16 +278,20 @@ export function questEdit(tab = "basics") {
         { id: "o2a", text: "Die Abdeckung aufschrauben", revealed: true, done: true, optional: false, sub: true, after: [] },
         { id: "o2b", text: "Die Kabel bis zur Spule verfolgen", revealed: true, done: false, optional: false, sub: true, after: ["o2a"] },
         { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true, after: ["o1"] },
-        { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, after: ["o2", "o3"], open: true }
+        { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, after: ["o2", "o3"], open: true,
+          quests: [{ id: "quest:completed:q2", label: "Ein Lied für Nachglut (completed)" }] }
       ];
       return list.map((o, i) => {
         const options = list.slice(0, i).map(other => ({ id: other.id, label: other.text, on: o.after.includes(other.id) }));
-        const picked = options.filter(x => x.on);
+        const picked = [...options.filter(x => x.on), ...(o.quests ?? [])];
         return { ...o, canIndent: i > 0, subLabel: o.sub ? "Outdent: a main objective again" : "Indent: a sub-objective of the one above",
-          afterIds: picked.map(x => x.id), afterOptions: options, afterOpen: Boolean(o.open),
-          afterTooltip: picked.length ? `Comes after: ${picked.map(x => x.label).join(", ")}` : "Waits for nothing - click to pick objectives it comes after" };
+          afterIds: picked.map(x => x.id), afterOptions: options, afterQuests: o.quests ?? [], hasAfter: true, afterOpen: Boolean(o.open),
+          afterTooltip: picked.length ? `Comes after: ${picked.map(x => x.label).join(", ")}` : "Waits for nothing - click to pick objectives or quests it comes after" };
       });
     })(),
+    afterQuestOptions: [["q5", "Das Echo im Schacht", "Hidden"], ["q6", "Grims Flucht", "Hidden"], ["q2", "Ein Lied für Nachglut", "Active"]]
+      .map(([value, name, status]) => ({ value, label: `${name} (${status})` })),
+    afterWhens: [["completed", "Completed"], ["failed", "Failed"], ["any", "Over, either way"]].map(([value, label]) => ({ value, label })),
     clueGroups: [
       { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", clues: [
         { id: "k1", text: "Das Logbuch bricht mitten in Grims Schicht ab.", uuid: "J.x", name: "Logbuch der Bake", found: true,

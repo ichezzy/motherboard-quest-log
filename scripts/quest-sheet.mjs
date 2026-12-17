@@ -1,7 +1,8 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
   addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, toggleSub, doneBySubs, plainLabel,
-  blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN
+  blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN,
+  questRef, questsWaitedFor, waitForQuest
 } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
@@ -144,7 +145,11 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const source = page._source.system;
     context.giver = source.giver;
     context.hasGiver = Boolean(source.giver.uuid || source.giver.name || source.giver.img);
-    context.objectives = this.#objectiveRows(source.objectives);
+    const others = this.#otherQuests();
+    context.objectives = this.#objectiveRows(source.objectives, others);
+    // After: the other quests an objective may wait for, and how they have to end
+    context.afterQuestOptions = others.map(other => ({ value: other.uuid, label: `${other.name} (${L(`MQL.Status.${other.system.status}`)})` }));
+    context.afterWhens = NEXT_WHEN.map(when => ({ value: when, label: L(`MQL.Edit.NextWhen.${when}`) }));
     context.audience = audienceContext(source.characters);
     context.secretOn = secretModeOn();
 
@@ -284,6 +289,15 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       if (picker) picker.hidden = !open;
     });
     on("toggle-after", button => this.#saveObjectives(toggleAfter(this.#readObjectives(), rowId(button), button.dataset.after)));
+    // Wait for a quest: picked in the two menus, added with the button.
+    on("add-after-quest", button => {
+      const box = button.closest(".mql-after-add");
+      const uuid = box?.querySelector("[data-field='after-quest']")?.value;
+      if (!uuid) return;
+      const when = box.querySelector("[data-field='after-when']")?.value ?? "completed";
+      this.#saveObjectives(waitForQuest(this.#readObjectives(), rowId(button), uuid, when));
+    });
+    for (const box of el.querySelectorAll(".mql-after-add")) box.addEventListener("change", event => event.stopPropagation()); // not a form submit
     on("toggle-sub", button => this.#saveObjectives(toggleSub(this.#readObjectives(), rowId(button))));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
 
@@ -473,10 +487,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
    * hidden ones first - those are the ones that wait) and the ways this one may end.
    */
   #nextRows(next = []) {
-    const own = this.document.uuid;
-    const quests = allQuests()
-      .filter(page => page.uuid !== own)
-      .sort((a, b) => ((b.system.status === "hidden") - (a.system.status === "hidden")) || a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
+    const quests = this.#otherQuests().sort((a, b) => (b.system.status === "hidden") - (a.system.status === "hidden"));
     return next.map(row => {
       const options = quests.map(page => ({
         value: page.uuid,
@@ -491,6 +502,14 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         whens: NEXT_WHEN.map(when => ({ value: when, label: L(`MQL.Edit.NextWhen.${when}`), selected: when === row.when }))
       };
     });
+  }
+
+  /** All quests but this one, by name. */
+  #otherQuests() {
+    const own = this.document.uuid;
+    return allQuests()
+      .filter(page => page.uuid !== own)
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
   }
 
   #readNext() {
@@ -605,9 +624,12 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
 
   /**
    * Objective rows for the edit window, each with its After picker: the objectives above it,
-   * the ones it waits for pressed. Links to objectives no longer above it are left out (and go on save).
+   * the ones it waits for pressed, and the quests it waits for. Links to objectives no longer
+   * above it, or to quests that are gone, are left out (and go on save).
+   * @param {JournalEntryPage[]} others  the other quests
    */
-  #objectiveRows(objectives = []) {
+  #objectiveRows(objectives = [], others = []) {
+    const names = new Map(others.map(other => [other.uuid, other.name]));
     return objectives.map((objective, index) => {
       const chosen = new Set(objective.after ?? []);
       const options = objectives.slice(0, index).map((other, n) => ({
@@ -616,12 +638,18 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         on: chosen.has(other.id)
       }));
       const picked = options.filter(option => option.on);
+      const quests = questsWaitedFor(objective)
+        .filter(q => names.has(q.uuid))
+        .map(q => ({ id: questRef(q.uuid, q.when), label: F(`MQL.Edit.AfterQuest.${q.when}`, { name: names.get(q.uuid) }) }));
+      const all = [...picked, ...quests];
       return {
         ...objective,
-        afterIds: picked.map(option => option.id),
+        afterIds: all.map(option => option.id),
         afterOptions: options,
+        afterQuests: quests,
+        hasAfter: Boolean(options.length || others.length),
         afterOpen: this.#openAfter.has(objective.id),
-        afterTooltip: picked.length ? F("MQL.Edit.AfterSome", { list: picked.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone"),
+        afterTooltip: all.length ? F("MQL.Edit.AfterSome", { list: all.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone"),
         auto: doneBySubs(objectives, index),
         canIndent: index > 0,
         subLabel: L(objective.sub ? "MQL.Edit.Outdent" : "MQL.Edit.Indent")
