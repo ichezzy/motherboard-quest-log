@@ -175,6 +175,20 @@
       "Currency": "Currency",
       "HandedOut": "Handed out:",
       "ResetHandOut": "Allow handing out again",
+      "NextQuests": "Next quests",
+      "NextQuestsHint": "What comes after this quest. When it ends the way a row says, that quest is revealed by itself, announced and logged - players see which quest it follows. Reopen this one and it is hidden again, as long as nothing has happened in it yet. Several rows: different ways on.",
+      "NextQuest": "Quest",
+      "NextWhenLabel": "When this one is",
+      "NextWhen": {
+        "completed": "Completed",
+        "failed": "Failed",
+        "any": "Over, either way"
+      },
+      "NextPick": "Pick a quest …",
+      "NextGone": "A quest that no longer exists",
+      "AddNext": "Add next quest",
+      "DeleteNext": "Remove",
+      "NoNext": "Nothing comes after this quest yet.",
       "FollowUps": "Follow-ups",
       "FollowUpsHint": "Consequences that come back sessions later. When the session comes, you get a reminder. Encrypted in secret mode.",
       "FollowUpsLocked": "The follow-ups are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change their text.",
@@ -245,6 +259,8 @@
       "TurnedOff": "Secret mode is off. {n} GM briefs are readable again."
     },
     "View": {
+      "Follows": "Follows",
+      "OpenQuest": "Open this quest",
       "Reveal": "Reveal to players",
       "Hide": "Hide from players",
       "Edit": "Edit",

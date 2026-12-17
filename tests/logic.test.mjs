@@ -9,7 +9,8 @@ import {
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
   chronicleMarkdown, chainObjectives, toggleAfter, waitsFor, migrateChained,
-  mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub, orderObjectives } from "../scripts/logic.mjs";
+  mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub, orderObjectives,
+  blankNext, nextFires, nextChanges, untouchedSince } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -645,4 +646,35 @@ test("sub-objectives on the tracker: indented, gone with a done main objective",
     o("b", { revealed: true }), s("b1", { revealed: true }), s("b2", { revealed: true, done: true })
   ] }];
   assert.deepEqual(trackerQuests(quests)[0].objectives.map(x => [x.id, x.sub]), [["b", false], ["b1", true]]);
+});
+
+/* Next quests */
+
+test("next quests: a row goes off at its end", () => {
+  assert.deepEqual(blankNext("n"), { id: "n", quest: "", when: "completed" });
+  assert.equal(nextFires("completed", "completed"), true);
+  assert.equal(nextFires("completed", "failed"), false);
+  assert.equal(nextFires("failed", "failed"), true);
+  assert.deepEqual(["hidden", "active", "completed", "failed", "abandoned"].map(s => nextFires("any", s)), [false, false, true, true, true]);
+});
+
+test("next quests: ending reveals, reopening takes back; branches go their own way", () => {
+  const next = [{ quest: "B", when: "completed" }, { quest: "C", when: "failed" }, { quest: "D", when: "any" }, { quest: "", when: "any" }];
+  assert.deepEqual(nextChanges(next, "active", "completed"), { reveal: ["B", "D"], takeBack: [] });
+  assert.deepEqual(nextChanges(next, "completed", "active"), { reveal: [], takeBack: ["B", "D"] });
+  // Completed by mistake, then failed: B goes back, C comes, D stays
+  assert.deepEqual(nextChanges(next, "completed", "failed"), { reveal: ["C"], takeBack: ["B"] });
+  assert.deepEqual(nextChanges(next, "hidden", "active"), { reveal: [], takeBack: [] });
+  // The same quest on two rows: what comes, stays
+  assert.deepEqual(nextChanges([{ quest: "B", when: "completed" }, { quest: "B", when: "failed" }], "completed", "failed"), { reveal: ["B"], takeBack: [] });
+});
+
+test("next quests: taken back only while nothing has happened in it", () => {
+  const log = [{ kind: "revealed", ref: "A", time: 100 }, { kind: "objective-revealed", ref: "o1", time: 100 }];
+  assert.equal(untouchedSince({ status: "active", log }, "A"), true);
+  assert.equal(untouchedSince({ status: "active", log }, "X"), false, "revealed by another quest");
+  assert.equal(untouchedSince({ status: "active", log: [log[0], { kind: "revealed" }].map((e, i) => ({ ...e, time: 100 + i })) }, "A"), false, "revealed by hand since");
+  assert.equal(untouchedSince({ status: "active", log: [...log, { kind: "clue", ref: "k", time: 200 }] }, "A"), false, "something happened");
+  assert.equal(untouchedSince({ status: "completed", log }, "A"), false);
+  assert.equal(untouchedSince({ status: "active", log: [] }, "A"), false);
 });

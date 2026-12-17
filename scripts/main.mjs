@@ -5,6 +5,7 @@ import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
 import { registerOrder } from "./order.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
+import { registerNextQuests } from "./next-quests.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
 import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
@@ -38,6 +39,7 @@ Hooks.once("init", () => {
   registerVisibility();
   registerOrder(); // before the chronicle: it logs what the chain reveals
   registerChronicle();
+  registerNextQuests();
   registerClues();
   registerRewards();
   registerGroupBoard();

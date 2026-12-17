@@ -348,6 +348,7 @@
 /* Row lists: objectives, clues, follow-ups */
 .mql-ui .mql-objective-rows,
 .mql-ui .mql-clue-rows,
+.mql-ui .mql-next-rows,
 .mql-ui .mql-follow-up-rows {
   list-style: none;
   margin: 0;
@@ -370,6 +371,14 @@
   align-items: center;
   gap: var(--mb-space-8);
 }
+.mql-ui .mql-next-head,
+.mql-ui .mql-next-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem 30px;
+  align-items: center;
+  gap: var(--mb-space-8);
+}
+.mql-ui .mql-next-head { padding: 0 2px; font-size: 11px; }
 .mql-ui .mql-objective-head,
 .mql-ui .mql-follow-up-head { padding: 0 2px; font-size: 11px; }
 .mql-ui .mql-objective-head > span:not(:first-child),

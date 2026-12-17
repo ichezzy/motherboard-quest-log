@@ -71,6 +71,7 @@ export function questView(isGM) {
     location: "Rostgrund, Südtor",
     description: "<p>Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.</p>",
     objectives,
+    follows: [{ uuid: "q-prev", name: "Der Funkturm von Halde" }],
     progress: { done: 1, total: isGM ? 2 : 2 },
     clueSets: isGM ? clueSets : [],
     clues: isGM ? [] : clues.filter(c => c.found),
@@ -316,6 +317,14 @@ export function questEdit(tab = "basics") {
       { field: field("system.brief.hook", "textarea"), value: "Rook bittet um Hilfe, weil die Wache abwinkt." },
       { field: field("system.brief.twist", "textarea"), value: "Grim hat für seine Schulden gestohlen." }
     ],
+    // As #nextRows in quest-sheet.mjs builds them
+    next: (() => {
+      const quests = [["q5", "Das Echo im Schacht", "Hidden"], ["q6", "Grims Flucht", "Hidden"], ["q2", "Ein Lied für Nachglut", "Active"]];
+      const whens = [["completed", "Completed"], ["failed", "Failed"], ["any", "Over, either way"]];
+      return [["n1", "q5", "completed"], ["n2", "q6", "failed"]].map(([id, quest, when]) => ({ id, quest, when,
+        options: quests.map(([value, name, status]) => ({ value, label: `${name} (${status})`, selected: value === quest })),
+        whens: whens.map(([value, label]) => ({ value, label, selected: value === when })) }));
+    })(),
     followUps: [
       { id: "f1", text: "Die Karawane kommt durch – Dank oder Vorwurf", session: 5, done: false, due: true },
       { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }

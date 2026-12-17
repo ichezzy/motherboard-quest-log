@@ -35,6 +35,9 @@ export function registerChronicle() {
     const after = foundry.utils.mergeObject(source, changes.system, { inplace: false });
     const undos = logUndos(snapshotOf(source), snapshotOf(after), { urgentMoved: Boolean(options?.mqlUrgentMoved) });
     const entries = entriesFor(source, after);
+    // Revealed by another quest (next-quests.mjs): the entry remembers which - so reopening that one can take it back.
+    const revealed = options?.mqlFollows && entries.find(entry => entry.kind === "revealed");
+    if (revealed) revealed.ref = options.mqlFollows;
     if (!undos.length && !entries.length) return;
     const log = changes.system.log ?? foundry.utils.deepClone(source.log ?? []);
     const kept = removeUndone(log, undos);

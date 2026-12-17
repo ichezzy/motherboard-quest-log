@@ -32,6 +32,11 @@
         {{#if urgent}}<span class="mb-hazard mql-urgent"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</span>{{/if}}
         {{#if optional}}<span class="mb-chip mql-optional">{{localize "MQL.Log.Optional"}}</span>{{/if}}
         {{#if personal}}<span class="mb-chip mql-personal"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if}}
+        {{#each follows}}
+        <span class="mql-fact mql-follows"><i class="fa-solid fa-diagram-predecessor" inert></i> {{localize "MQL.View.Follows"}}
+          <a class="mql-follows-link" data-mql-action="open-quest" data-uuid="{{uuid}}" data-tooltip="{{localize "MQL.View.OpenQuest"}}">{{name}}</a>
+        </span>
+        {{/each}}
         {{#if giver.name}}
         <span class="mql-fact mql-giver"><i class="fa-solid fa-user" inert></i>
           {{#if giver.canOpen}}<a class="mql-giver-link" data-mql-action="open-giver" data-tooltip="{{localize "MQL.View.OpenGiver"}}">{{giver.name}}</a>{{else}}{{giver.name}}{{/if}}

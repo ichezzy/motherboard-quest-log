@@ -111,6 +111,13 @@ export class QuestData extends foundry.abstract.TypeDataModel {
 
       // Consequences that come back later: "in session 7". GM only - in secret mode the text
       // is empty here and lives in `secret`. Reminder: follow-ups.mjs.
+      // Quests that come after this one: revealed by themselves when it ends as `when` says (next-quests.mjs)
+      next: new ArrayField(new SchemaField({
+        id: idField(),
+        quest: new StringField({ required: true, blank: true, initial: "" }),
+        when: new StringField({ required: true, blank: false, choices: ["completed", "failed", "any"], initial: "completed" })
+      })),
+
       followUps: new ArrayField(new SchemaField({
         id: idField(),
         text: textField(),

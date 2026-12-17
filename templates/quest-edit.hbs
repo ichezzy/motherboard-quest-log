@@ -288,6 +288,41 @@
     {{#if obsidianField}}{{> row field=obsidianField.field value=obsidianField.value}}{{/if}}
   </section>
 
+  {{!-- No `name` attributes in here either: next quests are saved by their own handlers. --}}
+  <section class="mql-edit-section mql-next-set" data-mql-list="next">
+    {{> head title=(localize "MQL.Edit.NextQuests") help=(localize "MQL.Edit.NextQuestsHint")}}
+    {{#if next.length}}
+    <ol class="mql-next-rows">
+      <li class="mql-next-head mb-caps" aria-hidden="true">
+        <span>{{localize "MQL.Edit.NextQuest"}}</span>
+        <span>{{localize "MQL.Edit.NextWhenLabel"}}</span>
+        <span></span>
+      </li>
+      {{#each next}}
+      <li class="mql-next-row" data-id="{{id}}">
+        <select data-field="quest" aria-label="{{localize "MQL.Edit.NextQuest"}}">
+          <option value="" {{#unless quest}}selected{{/unless}}>{{localize "MQL.Edit.NextPick"}}</option>
+          {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <select data-field="when" aria-label="{{localize "MQL.Edit.NextWhenLabel"}}">
+          {{#each whens}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <span class="mql-row-buttons">
+          <button type="button" class="mb-icon-btn" data-mql-action="delete-next"
+                  data-tooltip="{{localize "MQL.Edit.DeleteNext"}}" aria-label="{{localize "MQL.Edit.DeleteNext"}}">
+            <i class="fa-solid fa-trash" inert></i></button>
+        </span>
+      </li>
+      {{/each}}
+    </ol>
+    {{else}}
+    <p class="mb-lead">{{localize "MQL.Edit.NoNext"}}</p>
+    {{/if}}
+    <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-next">
+      <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddNext"}}
+    </button>
+  </section>
+
   {{!-- No `name` attributes in here: follow-ups are saved by their own handlers. --}}
   <section class="mql-edit-section mql-follow-ups-set" data-mql-list="follow-ups">
     {{> head title=(localize "MQL.Edit.FollowUps") chip=sessionChip help=followUpsHelp}}

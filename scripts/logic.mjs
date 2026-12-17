@@ -592,6 +592,57 @@ export function planLines(plan, nameOf, currencies = []) {
 /*  Follow-ups and sessions                     */
 /* -------------------------------------------- */
 
+/* -------------------------------------------- */
+/*  Next quests                                 */
+/* -------------------------------------------- */
+
+/** How a quest may end for its next quest to come: completed, failed, or any end (abandoned too). */
+export const NEXT_WHEN = ["completed", "failed", "any"];
+
+export function blankNext(id) {
+  return { id, quest: "", when: "completed" };
+}
+
+/** Does a next-quest row go off at this status? */
+export function nextFires(when, status) {
+  return when === "any" ? isClosed(status) : status === when;
+}
+
+/**
+ * What a quest's status change sets off: the next quests to reveal (their row goes off now)
+ * and the ones to take back (their row went off before, and no longer does - reopened).
+ * @param {Array<{quest: string, when: string}>} next
+ * @returns {{reveal: string[], takeBack: string[]}}   quest uuids
+ */
+export function nextChanges(next = [], was, now) {
+  const reveal = new Set();
+  const takeBack = new Set();
+  for (const row of next) {
+    if (!row.quest) continue;
+    const before = nextFires(row.when, was);
+    const after = nextFires(row.when, now);
+    if (!before && after) reveal.add(row.quest);
+    else if (before && !after) takeBack.add(row.quest);
+  }
+  for (const uuid of reveal) takeBack.delete(uuid);
+  return { reveal: [...reveal], takeBack: [...takeBack] };
+}
+
+/**
+ * May a quest that another one revealed be hidden again? Only while nothing has happened in it:
+ * still active, its last reveal came from that quest (the log entry's ref), and nothing was
+ * logged after that reveal's batch.
+ * @param {{status: string, log?: object[]}} quest   the next quest's data
+ * @param {string} from   the uuid of the quest that revealed it
+ */
+export function untouchedSince(quest, from) {
+  if (quest.status !== "active") return false;
+  const log = quest.log ?? [];
+  const reveal = log.filter(entry => entry.kind === "revealed").at(-1);
+  if (!reveal || reveal.ref !== from) return false;
+  return log.every(entry => (entry.time ?? 0) <= (reveal.time ?? 0));
+}
+
 export function blankFollowUp(id, session = null) {
   return { id, text: "", session, done: false };
 }

@@ -1,8 +1,9 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
   addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, toggleSub, doneBySubs, plainLabel,
-  blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue
+  blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN
 } from "./logic.mjs";
+import { allQuests } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
 import { VIEW_TEMPLATE, questContext, activateQuestView, switchTab } from "./quest-view.mjs";
 import { openSecrets, secretValues, secretsWritable, secretModeOn, isEncrypted, pickBrief } from "./secret.mjs";
@@ -186,6 +187,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
     context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
 
+    context.next = this.#nextRows(source.next);
+
     const found = context.clueGroups.reduce((sum, group) => sum + group.found, 0);
     const total = context.clueGroups.reduce((sum, group) => sum + group.total, 0);
     const due = context.followUps.filter(f => f.due && !f.done).length;
@@ -336,6 +339,14 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#dropZone(rewardList, event => this.#onDropReward(event));
     }
 
+    // Next quests: own handlers too - a pick saves right away.
+    on("add-next", () => this.#saveNext([...this.#readNext(), blankNext(foundry.utils.randomID())]));
+    on("delete-next", button => this.#saveNext(removeById(this.#readNext(), rowId(button))));
+    el.querySelector("[data-mql-list='next']")?.addEventListener("change", event => {
+      event.stopPropagation(); // not a form submit
+      this.#saveNext(this.#readNext());
+    });
+
     // Follow-ups: own handlers as well (their texts are secret).
     on("add-follow-up", () => {
       const id = foundry.utils.randomID();
@@ -455,6 +466,43 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const clue = { ...blankClue(foundry.utils.randomID(), zone.dataset.id), ...patch };
     this.#focus = `.mql-clue-row[data-id='${clue.id}'] input[data-field='text']`;
     return this.#saveClues({ clues: [...clues, clue] });
+  }
+
+  /**
+   * Next-quest rows: each with the quests to pick from (all others, by name; their status shown,
+   * hidden ones first - those are the ones that wait) and the ways this one may end.
+   */
+  #nextRows(next = []) {
+    const own = this.document.uuid;
+    const quests = allQuests()
+      .filter(page => page.uuid !== own)
+      .sort((a, b) => ((b.system.status === "hidden") - (a.system.status === "hidden")) || a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
+    return next.map(row => {
+      const options = quests.map(page => ({
+        value: page.uuid,
+        label: `${page.name} (${L(`MQL.Status.${page.system.status}`)})`,
+        selected: page.uuid === row.quest
+      }));
+      // A quest that is gone: still shown, so the row doesn't quietly point elsewhere.
+      if (row.quest && !options.some(option => option.selected)) options.unshift({ value: row.quest, label: L("MQL.Edit.NextGone"), selected: true });
+      return {
+        ...row,
+        options,
+        whens: NEXT_WHEN.map(when => ({ value: when, label: L(`MQL.Edit.NextWhen.${when}`), selected: when === row.when }))
+      };
+    });
+  }
+
+  #readNext() {
+    return [...this.element.querySelectorAll(".mql-next-row")].map(row => ({
+      id: row.dataset.id,
+      quest: row.querySelector("select[data-field='quest']")?.value ?? "",
+      when: row.querySelector("select[data-field='when']")?.value ?? "completed"
+    }));
+  }
+
+  #saveNext(list) {
+    return this.document.update({ "system.next": list });
   }
 
   #readFollowUps() {

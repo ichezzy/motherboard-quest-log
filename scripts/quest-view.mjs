@@ -16,6 +16,7 @@ import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
 import { questLog, deleteLogEntry } from "./chronicle.mjs";
+import { followsFrom } from "./next-quests.mjs";
 
 export const VIEW_TEMPLATE = `modules/${MODULE_ID}/templates/quest-view.hbs`;
 
@@ -210,6 +211,8 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
     description,
     objectives,
+    // The quests this one comes after (next quests), as far as this user sees them
+    follows: followsFrom(page),
     outcome,
     clueSets,
     clues,
@@ -299,6 +302,7 @@ export function activateQuestView(root, page) {
 
   on("open-giver", () => openGiver(page));
   on("open-link", button => openLink(button.dataset.uuid));
+  on("open-quest", button => game.modules.get(MODULE_ID).api.openQuestLog(button.dataset.uuid));
 
   // The board: strings between the cards, and a short glow for clues this browser hasn't seen yet.
   // In a closed Clues tab they wait - the tab gets a dot, and they light up once it is opened.
