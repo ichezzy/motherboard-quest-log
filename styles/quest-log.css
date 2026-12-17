@@ -740,7 +740,9 @@
 /* The quest's name opens it in the Quest Log */
 .mql-ui.mql-tracker button.mql-tracker-name {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: var(--mb-space-4);
   justify-content: flex-start;
   gap: var(--mb-space-6);
   width: 100%;
@@ -761,10 +763,13 @@
 .mql-ui.mql-tracker button.mql-tracker-name:hover { background: none; box-shadow: none; }
 .mql-ui.mql-tracker button.mql-tracker-name:hover .mql-tracker-quest-name { color: var(--mb-accent-soft); }
 .mql-ui.mql-tracker button.mql-tracker-name:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
-.mql-ui.mql-tracker .mql-tracker-quest-name { flex: 1; min-width: 0; }
+.mql-ui.mql-tracker .mql-tracker-quest-name { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .mql-ui.mql-tracker .mql-tracker-fire { flex: none; font-size: 12px; color: var(--mb-amber); }
+/* Optional, personal: on a line of their own under the name */
+.mql-ui.mql-tracker .mql-tracker-tags { flex: 0 0 100%; display: flex; gap: var(--mb-space-4); min-width: 0; }
+.mql-ui.mql-tracker .mql-tracker-tags:empty { display: none; }
 .mql-ui.mql-tracker .mql-tracker-name .mb-chip { flex: none; padding: 1px var(--mb-space-6); font-size: 10px; letter-spacing: 1px; }
-.mql-ui.mql-tracker .mql-tracker-name .mql-tracker-personal { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui.mql-tracker .mql-tracker-name .mql-tracker-personal { flex-shrink: 1; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mql-ui.mql-tracker .mql-tracker-personal i { margin-right: 2px; }
 .mql-ui.mql-tracker .mql-tracker-count { flex: none; font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
 

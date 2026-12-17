@@ -201,7 +201,7 @@ export function tracker({ changes = false, collapsed = false } = {}) {
       { id: "o1", text: "Mara Venn den letzten Vers bringen", optional: false }
     ] },
     { uuid: "q3", name: "Das Gewicht des Zahnrads", urgent: false, optional: false, progress: { done: 0, total: 0 }, objectives: [] },
-    { uuid: "q1", name: "Ersatzteile für Kipton", urgent: false, optional: true, progress: { done: 0, total: 2 }, objectives: [
+    { uuid: "q1", name: "Ersatzteile für Kiptons Werkstatt", urgent: false, optional: true, personal: "Mira Halvorsen-Teague", progress: { done: 0, total: 2 }, objectives: [
       { id: "o1", text: "Drei Ventile aus dem Schrottfeld holen", optional: false },
       { id: "o2", text: "Mit Kipton über den Preis reden", optional: false }
     ] }
