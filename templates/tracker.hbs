@@ -45,7 +45,7 @@
       {{#if objectives.length}}
       <ul class="mql-tracker-objectives">
         {{#each objectives}}
-        <li class="{{#if fresh}}is-new{{/if}} {{#if done}}is-done{{/if}}" data-id="{{id}}" style="{{age}}">
+        <li class="{{#if sub}}is-sub{{/if}} {{#if fresh}}is-new{{/if}} {{#if done}}is-done{{/if}}" data-id="{{id}}" style="{{age}}">
           <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
           <span>{{text}}{{#if optional}} <span class="mql-tracker-optional">{{localize "MQL.View.Optional"}}</span>{{/if}}</span>
         </li>

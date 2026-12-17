@@ -61,6 +61,8 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         revealed: new BooleanField({ initial: false }),
         done: new BooleanField({ initial: false }),
         optional: new BooleanField({ initial: false }),
+        // A sub-objective: belongs to the nearest objective above that is none (logic.mjs, mainIndex)
+        sub: new BooleanField({ initial: false }),
         // Waits for these objectives (ids, above it): revealed by itself once all are done (order.mjs)
         after: new ArrayField(new StringField({ required: true, blank: false }))
       })),

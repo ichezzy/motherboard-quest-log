@@ -8,7 +8,8 @@ import {
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
-  chronicleMarkdown, chainObjectives, toggleAfter, waitsFor, migrateChained } from "../scripts/logic.mjs";
+  chronicleMarkdown, chainObjectives, toggleAfter, waitsFor, migrateChained,
+  mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub, orderObjectives } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -135,8 +136,8 @@ test("tracker: active quests as players see them, open revealed objectives as pl
   const bake = list[1];
   assert.deepEqual(bake.progress, { done: 1, total: 2 });
   assert.deepEqual(bake.objectives, [
-    { id: "2", text: "Talk to Rook", optional: false, done: false },
-    { id: "3", text: "Objective 3", optional: true, done: false }
+    { id: "2", text: "Talk to Rook", optional: false, done: false, sub: false },
+    { id: "3", text: "Objective 3", optional: true, done: false, sub: false }
   ]);
   assert.equal(list[0].urgent, true);
   assert.equal(list[2].optional, true);
@@ -205,7 +206,7 @@ test("objectives: add, remove, move, toggle", () => {
   let list = [o("a"), o("b")];
   list = addObjective(list, "c");
   assert.deepEqual(list.map(x => x.id), ["a", "b", "c"]);
-  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, after: [] });
+  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, sub: false, after: [] });
   assert.deepEqual(moveObjective(list, "c", -1).map(x => x.id), ["a", "c", "b"]);
   assert.deepEqual(moveObjective(list, "a", -1).map(x => x.id), ["a", "b", "c"]);
   assert.deepEqual(moveObjective(list, "c", 1).map(x => x.id), ["a", "b", "c"]);
@@ -563,4 +564,85 @@ test("log: a quest revealed brings what the players see of it; hidden again, tha
     { id: "3", kind: "clue", ref: "x", time: 100 }, { id: "4", kind: "objective-done", ref: "b", time: 200 }
   ];
   assert.deepEqual(removeUndone(log, [{ kind: "revealed" }]).map(e => e.id), ["4"]);
+});
+
+/* Sub-objectives */
+
+const s = (id, extra = {}) => o(id, { sub: true, ...extra });
+
+test("sub-objectives: belong to the nearest main objective above", () => {
+  const list = [o("a"), s("a1"), s("a2", { optional: true }), o("b"), s("b1", { optional: true }), o("c")];
+  assert.deepEqual(list.map((x, i) => mainIndex(list, i)), [-1, 0, 0, -1, 3, -1]);
+  assert.deepEqual(subsOf(list, 0).map(x => x.id), ["a1", "a2"]);
+  assert.deepEqual(subsOf(list, 5), []);
+  // Done by itself only with required sub-objectives
+  assert.deepEqual(list.map((x, i) => doneBySubs(list, i)), [true, false, false, false, false, false]);
+});
+
+test("sub-objectives: players see them only with their main objective; progress counts main ones", () => {
+  const list = [o("a", { revealed: false }), s("a1", { revealed: true }), o("b", { revealed: true, done: true }), s("b1", { revealed: true, done: true })];
+  assert.deepEqual(seenObjectives(list).map(x => x.revealed), [false, false, true, true]);
+  assert.deepEqual(visibleObjectives(list, false).map(x => x.id), ["b", "b1"]);
+  assert.deepEqual(progress(list, false), { done: 1, total: 1 });
+  assert.deepEqual(progress(list, true), { done: 1, total: 2 });
+  assert.equal(seenObjectives(list)[3], list[3], "unchanged ones stay the same object");
+});
+
+test("sub-objectives: indent and outdent, never the first", () => {
+  const list = [o("a"), o("b")];
+  assert.deepEqual(toggleSub(list, "b").map(x => Boolean(x.sub)), [false, true]);
+  assert.deepEqual(toggleSub(toggleSub(list, "b"), "b").map(x => Boolean(x.sub)), [false, false]);
+  assert.deepEqual(toggleSub(list, "a").map(x => Boolean(x.sub)), [false, false]);
+});
+
+test("sub-objectives: a main objective moves with its own, a sub-objective one place", () => {
+  const list = [o("a"), s("a1"), o("b"), s("b1"), s("b2"), o("c")];
+  const ids = l => l.map(x => x.id);
+  assert.deepEqual(ids(moveObjective(list, "b", -1)), ["b", "b1", "b2", "a", "a1", "c"]);
+  assert.deepEqual(ids(moveObjective(list, "a", 1)), ["b", "b1", "b2", "a", "a1", "c"]);
+  assert.deepEqual(ids(moveObjective(list, "b", 1)), ["a", "a1", "c", "b", "b1", "b2"]);
+  assert.deepEqual(ids(moveObjective(list, "c", 1)), ids(list));
+  assert.deepEqual(ids(moveObjective(list, "a", -1)), ids(list));
+  // A sub-objective moves one place - under another main objective, but never to the top
+  assert.deepEqual(ids(moveObjective(list, "b1", -1)), ["a", "a1", "b1", "b", "b2", "c"]);
+  assert.deepEqual(ids(moveObjective(list, "a1", -1)), ids(list));
+});
+
+test("sub-objectives: the main objective is done as its required ones are, and undone again", () => {
+  const before = [o("a", { revealed: true }), s("a1", { revealed: true, done: true }), s("a2", { revealed: true }), s("a3", { revealed: true, optional: true })];
+  const done = orderObjectives(before, [before[0], before[1], { ...before[2], done: true }, before[3]]);
+  assert.deepEqual(done.map(x => x.done), [true, true, true, false], "the optional one doesn't hold it up");
+  const undone = orderObjectives(done, [done[0], { ...done[1], done: false }, done[2], done[3]]);
+  assert.deepEqual(undone.map(x => x.done), [false, false, true, false]);
+  // Its own tick can't overrule them (a form without the box sends it as not done)
+  assert.equal(orderObjectives(done, [{ ...done[0], done: false }, ...done.slice(1)])[0].done, true);
+  assert.equal(orderObjectives(done, done), null);
+});
+
+test("sub-objectives: revealing one brings its main objective; the first can't be one", () => {
+  const before = [o("a"), s("a1")];
+  assert.deepEqual(orderObjectives(before, [before[0], { ...before[1], revealed: true }]).map(x => x.revealed), [true, true]);
+  // A main objective hidden by hand stays hidden
+  const shown = [o("a", { revealed: true }), s("a1", { revealed: true })];
+  assert.equal(orderObjectives(shown, [{ ...shown[0], revealed: false }, shown[1]]), null);
+  assert.deepEqual(orderObjectives([], [s("x"), o("y")]).map(x => Boolean(x.sub)), [false, false]);
+});
+
+test("sub-objectives with the chain: a main one done by its own reveals what waits for it; taken back, all goes", () => {
+  const before = [o("a", { revealed: true }), s("a1", { revealed: true }), o("b", { after: ["a"] }), s("b1", { after: ["a1"] })];
+  const done = orderObjectives(before, [before[0], { ...before[1], done: true }, ...before.slice(2)]);
+  assert.deepEqual(done.map(x => [x.revealed, x.done]), [[true, true], [true, true], [true, false], [true, false]]);
+  // b done through b1; then a1 taken back: a undone, b hidden and unticked with b1
+  const bDone = orderObjectives(done, [...done.slice(0, 3), { ...done[3], done: true }]);
+  assert.deepEqual(bDone.map(x => x.done), [true, true, true, true]);
+  const back = orderObjectives(bDone, [bDone[0], { ...bDone[1], done: false }, ...bDone.slice(2)]);
+  assert.deepEqual(back.map(x => [x.revealed, x.done]), [[true, false], [true, false], [false, false], [false, false]]);
+});
+
+test("sub-objectives on the tracker: indented, gone with a done main objective", () => {
+  const quests = [{ uuid: "q", name: "Q", status: "active", objectives: [
+    o("a", { revealed: true, done: true }), s("a1", { revealed: true, optional: true }),
+    o("b", { revealed: true }), s("b1", { revealed: true }), s("b2", { revealed: true, done: true })
+  ] }];
+  assert.deepEqual(trackerQuests(quests)[0].objectives.map(x => [x.id, x.sub]), [["b", false], ["b1", true]]);
 });

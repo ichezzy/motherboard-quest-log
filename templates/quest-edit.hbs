@@ -81,8 +81,9 @@
         <span></span>
       </li>
       {{#each objectives}}
-      <li class="mql-objective-row" data-id="{{id}}">
+      <li class="mql-objective-row {{#if sub}}is-sub{{/if}}" data-id="{{id}}">
         <input type="hidden" name="system.objectives.{{@index}}.id" value="{{id}}">
+        <input type="hidden" name="system.objectives.{{@index}}.sub" value="{{#if sub}}true{{else}}false{{/if}}" data-field="sub">
         {{#each afterIds}}<input type="hidden" name="system.objectives.{{@../index}}.after.{{@index}}" value="{{this}}" data-field="after">{{/each}}
         <input type="text" name="system.objectives.{{@index}}.text" value="{{text}}" data-field="text"
                placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">
@@ -94,11 +95,23 @@
         {{else}}<span></span>{{/if}}
         <input type="checkbox" name="system.objectives.{{@index}}.revealed" data-field="revealed" {{checked revealed}}
                aria-label="{{localize "MQL.Edit.Revealed"}}">
+        {{#if auto}}
+        {{!-- Done by itself, as its required sub-objectives are (order.mjs) --}}
+        <input type="hidden" name="system.objectives.{{@index}}.done" value="{{#if done}}true{{else}}false{{/if}}" data-field="done">
+        <i class="mql-auto-done {{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}"
+           data-tooltip="{{localize "MQL.Edit.DoneBySubs"}}" aria-label="{{localize "MQL.Edit.DoneBySubs"}}" role="img"></i>
+        {{else}}
         <input type="checkbox" name="system.objectives.{{@index}}.done" data-field="done" {{checked done}}
                aria-label="{{localize "MQL.Edit.Done"}}">
+        {{/if}}
         <input type="checkbox" name="system.objectives.{{@index}}.optional" data-field="optional" {{checked optional}}
                aria-label="{{localize "MQL.Edit.Optional"}}">
         <span class="mql-row-buttons">
+          {{#if canIndent}}
+          <button type="button" class="mb-icon-btn mql-sub-toggle" data-mql-action="toggle-sub" aria-pressed="{{#if sub}}true{{else}}false{{/if}}"
+                  data-tooltip="{{subLabel}}" aria-label="{{subLabel}}">
+            <i class="fa-solid {{#if sub}}fa-outdent{{else}}fa-indent{{/if}}" inert></i></button>
+          {{else}}<span class="mql-sub-spacer"></span>{{/if}}
           <button type="button" class="mb-icon-btn" data-mql-action="move-up"
                   data-tooltip="{{localize "MQL.Edit.MoveUp"}}" aria-label="{{localize "MQL.Edit.MoveUp"}}">
             <i class="fa-solid fa-arrow-up" inert></i></button>

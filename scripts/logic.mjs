@@ -89,17 +89,20 @@ export function sameSet(a = [], b = []) {
   return left.size === right.size && [...left].every(x => right.has(x));
 }
 
-/** Objectives a user may see: the GM sees all, players only the revealed ones. */
+/**
+ * Objectives a user may see: the GM sees all, players only the revealed ones
+ * (a sub-objective only while its main objective is revealed too).
+ */
 export function visibleObjectives(objectives = [], isGM = false) {
-  return isGM ? [...objectives] : objectives.filter(o => o.revealed);
+  return isGM ? [...objectives] : seenObjectives(objectives).filter(o => o.revealed);
 }
 
 /**
- * Progress over the visible, non-optional objectives.
+ * Progress over the visible, non-optional main objectives (sub-objectives count through theirs).
  * @returns {{done: number, total: number}}
  */
 export function progress(objectives = [], isGM = false) {
-  const counted = visibleObjectives(objectives, isGM).filter(o => !o.optional);
+  const counted = visibleObjectives(objectives, isGM).filter(o => !o.optional && !o.sub);
   return { done: counted.filter(o => o.done).length, total: counted.length };
 }
 
@@ -143,11 +146,17 @@ export function trackerQuests(quests = [], keep = new Set()) {
     personal: q.personal ?? "",
     done: q.status !== "active",
     progress: progress(q.objectives, false),
-    objectives: visibleObjectives(q.objectives, false)
-      .filter(o => !o.done || keep.has(`${q.uuid}/${o.id}`))
-      .map(o => ({ id: o.id, text: plainLabel(o.text), optional: Boolean(o.optional), done: Boolean(o.done) }))
-      .filter(o => o.text)
+    objectives: trackerObjectives(q.objectives, o => keep.has(`${q.uuid}/${o.id}`))
   }));
+}
+
+/** A quest's open objectives on the tracker - sub-objectives under theirs, gone once their main one is done. */
+function trackerObjectives(objectives = [], kept = () => false) {
+  const mainDone = new Set(objectives.filter((o, i) => o.sub && objectives[mainIndex(objectives, i)]?.done).map(o => o.id));
+  return visibleObjectives(objectives, false)
+    .filter(o => (!o.done && !mainDone.has(o.id)) || kept(o))
+    .map(o => ({ id: o.id, text: plainLabel(o.text), optional: Boolean(o.optional), done: Boolean(o.done), sub: Boolean(o.sub) }))
+    .filter(o => o.text);
 }
 
 /**
@@ -223,7 +232,90 @@ export function trackerChanges(before, after, quests = []) {
 /* -------------------------------------------- */
 
 export function blankObjective(id) {
-  return { id, text: "", revealed: false, done: false, optional: false, after: [] };
+  return { id, text: "", revealed: false, done: false, optional: false, sub: false, after: [] };
+}
+
+/*
+ * Sub-objectives, one level: an objective marked `sub` belongs to the nearest one above it
+ * that is not - its main objective. The first objective can't be one.
+ */
+
+/** The index of a sub-objective's main objective; -1 for a main objective. */
+export function mainIndex(objectives = [], index = 0) {
+  if (!objectives[index]?.sub) return -1;
+  for (let i = index - 1; i >= 0; i--) if (!objectives[i].sub) return i;
+  return -1;
+}
+
+/** A main objective's sub-objectives: the ones right below it. */
+export function subsOf(objectives = [], index = 0) {
+  const subs = [];
+  for (let i = index + 1; i < objectives.length && objectives[i].sub; i++) subs.push(objectives[i]);
+  return subs;
+}
+
+/** Done by itself: a main objective with required (not optional) sub-objectives is done once all of those are. */
+export function doneBySubs(objectives = [], index = 0) {
+  return !objectives[index]?.sub && subsOf(objectives, index).some(o => !o.optional);
+}
+
+/** As the players see them: a sub-objective counts as revealed only while its main objective is. */
+export function seenObjectives(objectives = []) {
+  return objectives.map((o, i) => {
+    if (!o.sub || !o.revealed) return o;
+    const main = objectives[mainIndex(objectives, i)];
+    return main && !main.revealed ? { ...o, revealed: false } : o;
+  });
+}
+
+/** Indent an objective under the one above, or take it out again. Not the first one. */
+export function toggleSub(list = [], id) {
+  const index = list.findIndex(o => o.id === id);
+  if (index < 1) return [...list];
+  return list.map((o, i) => (i === index ? { ...o, sub: !o.sub } : o));
+}
+
+/** Main objectives with required sub-objectives: done as those are. Changes the list; true if it did. */
+function doneFromSubs(list) {
+  let changed = false;
+  list.forEach((objective, i) => {
+    if (!doneBySubs(list, i)) return;
+    const done = subsOf(list, i).filter(o => !o.optional).every(o => o.done);
+    if (Boolean(objective.done) !== done) {
+      objective.done = done;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+/**
+ * Everything that follows from an update to the objectives (order.mjs): the first one is no
+ * sub-objective; a sub-objective revealed under a hidden main objective brings that one along;
+ * main objectives with required sub-objectives are done as those are; and the chain
+ * (chainObjectives) - each can set off the others, so they go round until nothing changes.
+ * @returns {object[]|null}   the objectives, or null if nothing changes
+ */
+export function orderObjectives(before = [], after = []) {
+  const old = new Map(before.map(o => [o.id, o]));
+  let list = after.map(o => ({ ...o }));
+  let changed = false;
+  if (list[0]?.sub) {
+    list[0].sub = false;
+    changed = true;
+  }
+  list.forEach((objective, i) => {
+    const main = list[mainIndex(list, i)];
+    if (main && !main.revealed && objective.revealed && !old.get(objective.id)?.revealed) main.revealed = changed = true;
+  });
+  for (let pass = 0; pass <= list.length; pass++) {
+    const derived = doneFromSubs(list);
+    const chained = chainObjectives(before, list);
+    if (chained) list = chained;
+    if (!derived && !chained) break;
+    changed = true;
+  }
+  return changed ? list : null;
 }
 
 /**
@@ -257,6 +349,8 @@ export function chainObjectives(before = [], after = []) {
     if (!was && is && !objective.revealed) objective.revealed = changed = true;
     else if (was && !is && (objective.revealed || objective.done)) {
       objective.revealed = objective.done = false;
+      // A main objective goes with its sub-objectives.
+      for (const sub of subsOf(list, i)) sub.revealed = sub.done = false;
       changed = true;
     }
   });
@@ -313,8 +407,32 @@ export function patchById(list, id, patch) {
   return list.map(o => (o.id === id ? { ...o, ...patch } : o));
 }
 
+/**
+ * Move an objective up (delta -1) or down (+1). A main objective takes its sub-objectives
+ * along, past the main objective next to it with all of its own; a sub-objective moves one
+ * place (and so may come under another main objective), but never to the very top.
+ */
+export function moveObjective(list = [], id, delta) {
+  const from = list.findIndex(o => o.id === id);
+  if (from < 0) return [...list];
+  if (list[from].sub) {
+    const moved = moveById(list, id, delta);
+    return moved[0]?.sub ? [...list] : moved;
+  }
+  const end = i => { let e = i + 1; while (e < list.length && list[e].sub) e++; return e; };
+  const block = list.slice(from, end(from));
+  if (delta < 0) {
+    if (from === 0) return [...list];
+    let prev = from - 1;
+    while (prev > 0 && list[prev].sub) prev--;
+    return [...list.slice(0, prev), ...block, ...list.slice(prev, from), ...list.slice(end(from))];
+  }
+  const next = end(from);
+  if (next >= list.length) return [...list];
+  return [...list.slice(0, from), ...list.slice(next, end(next)), ...block, ...list.slice(end(next))];
+}
+
 export const removeObjective = removeById;
-export const moveObjective = moveById;
 export const toggleObjective = toggleById;
 
 /* -------------------------------------------- */

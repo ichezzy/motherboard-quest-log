@@ -1,6 +1,6 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, plainLabel,
+  addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, toggleSub, doneBySubs, plainLabel,
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue
 } from "./logic.mjs";
 import { currentSession } from "./session.mjs";
@@ -281,6 +281,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       if (picker) picker.hidden = !open;
     });
     on("toggle-after", button => this.#saveObjectives(toggleAfter(this.#readObjectives(), rowId(button), button.dataset.after)));
+    on("toggle-sub", button => this.#saveObjectives(toggleSub(this.#readObjectives(), rowId(button))));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
 
     // Who sees it: saved right away, like the lists (no name attributes).
@@ -383,12 +384,18 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   #readObjectives() {
     return [...this.element.querySelectorAll(".mql-objective-row")].map(row => {
       const value = field => row.querySelector(`[data-field='${field}']`);
+      // A tick box, or a hidden field (sub; done of a main objective done by its sub-objectives)
+      const flag = field => {
+        const input = value(field);
+        return input?.type === "checkbox" ? input.checked : input?.value === "true";
+      };
       return {
         id: row.dataset.id,
         text: value("text")?.value ?? "",
-        revealed: Boolean(value("revealed")?.checked),
-        done: Boolean(value("done")?.checked),
-        optional: Boolean(value("optional")?.checked),
+        revealed: flag("revealed"),
+        done: flag("done"),
+        optional: flag("optional"),
+        sub: flag("sub"),
         after: [...row.querySelectorAll("input[data-field='after']")].map(input => input.value)
       };
     });
@@ -566,7 +573,10 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         afterIds: picked.map(option => option.id),
         afterOptions: options,
         afterOpen: this.#openAfter.has(objective.id),
-        afterTooltip: picked.length ? F("MQL.Edit.AfterSome", { list: picked.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone")
+        afterTooltip: picked.length ? F("MQL.Edit.AfterSome", { list: picked.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone"),
+        auto: doneBySubs(objectives, index),
+        canIndent: index > 0,
+        subLabel: L(objective.sub ? "MQL.Edit.Outdent" : "MQL.Edit.Indent")
       };
     });
   }

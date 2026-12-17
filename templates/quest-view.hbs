@@ -110,8 +110,11 @@
     {{> sectionHead title=(localize "MQL.View.Objectives")}}
     <ul class="mb-stack">
       {{#each objectives}}
-      <li class="mql-plate mql-objective {{#if done}}mql-done{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}">
-        {{#if gm}}
+      <li class="mql-plate mql-objective {{#if sub}}is-sub{{/if}} {{#if done}}mql-done{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}">
+        {{#if auto}}
+        <i class="mql-check {{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" role="img"
+           data-tooltip="{{localize "MQL.View.DoneBySubs"}}" aria-label="{{localize "MQL.View.DoneBySubs"}}"></i>
+        {{else if gm}}
         <button type="button" class="mb-icon-btn mql-check" data-mql-action="toggle-done" data-id="{{id}}"
                 data-tooltip="{{localize "MQL.View.ToggleDone"}}" aria-label="{{localize "MQL.View.ToggleDone"}}">
           <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>

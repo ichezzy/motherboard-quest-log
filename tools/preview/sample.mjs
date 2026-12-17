@@ -38,7 +38,9 @@ export function questView(isGM) {
   });
   const objectives = [
     { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
-    { id: "o2", html: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false },
+    { id: "o2", html: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, auto: true },
+    { id: "o2a", html: "Die Abdeckung aufschrauben", revealed: true, done: true, sub: true },
+    { id: "o2b", html: "Die Kabel bis zur Spule verfolgen", revealed: true, done: false, sub: true },
     { id: "o3", html: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true },
     { id: "o4", html: "Den Saboteur stellen", revealed: false, done: false, waitsFor: "Den Kabelschacht unter der Bake untersuchen, Die Ersatzspule auftreiben" }
   ].filter(o => isGM || o.revealed).map(o => ({ ...o, gm: isGM, waits: isGM && o.waitsFor ? `Revealed by itself once done: ${o.waitsFor}` : "", revealLabel: o.revealed ? "Hide from players" : "Reveal to players" }));
@@ -195,6 +197,7 @@ export function tracker({ changes = false, collapsed = false } = {}) {
   const quests = [
     { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, personal: "Sable", progress: { done: 1, total: 2 }, objectives: [
       { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
+      { id: "o2b", text: "Die Kabel bis zur Spule verfolgen", optional: false, sub: true },
       { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
     ] },
     { uuid: "q2", name: "Ein Lied für Nachglut", urgent: false, optional: false, progress: { done: 2, total: 3 }, objectives: [
@@ -270,14 +273,17 @@ export function questEdit(tab = "basics") {
     objectives: (() => {
       const list = [
         { id: "o1", text: "Mit Rook am Südtor sprechen", revealed: true, done: true, optional: false, after: [] },
-        { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false, after: ["o1"] },
+        { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", revealed: true, done: false, optional: false, after: ["o1"], auto: true },
+        { id: "o2a", text: "Die Abdeckung aufschrauben", revealed: true, done: true, optional: false, sub: true, after: [] },
+        { id: "o2b", text: "Die Kabel bis zur Spule verfolgen", revealed: true, done: false, optional: false, sub: true, after: ["o2a"] },
         { id: "o3", text: "Die Ersatzspule auftreiben", revealed: true, done: false, optional: true, after: ["o1"] },
         { id: "o4", text: "Den Saboteur stellen", revealed: false, done: false, optional: false, after: ["o2", "o3"], open: true }
       ];
       return list.map((o, i) => {
         const options = list.slice(0, i).map(other => ({ id: other.id, label: other.text, on: o.after.includes(other.id) }));
         const picked = options.filter(x => x.on);
-        return { ...o, afterIds: picked.map(x => x.id), afterOptions: options, afterOpen: Boolean(o.open),
+        return { ...o, canIndent: i > 0, subLabel: o.sub ? "Outdent: a main objective again" : "Indent: a sub-objective of the one above",
+          afterIds: picked.map(x => x.id), afterOptions: options, afterOpen: Boolean(o.open),
           afterTooltip: picked.length ? `Comes after: ${picked.map(x => x.label).join(", ")}` : "Waits for nothing - click to pick objectives it comes after" };
       });
     })(),

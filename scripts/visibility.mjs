@@ -9,7 +9,7 @@
  * not "secret" - see the hint on the GM brief.
  */
 import { PAGE_TYPE } from "./constants.mjs";
-import { questOwnership, sameSet, sameAudience, isClosed } from "./logic.mjs";
+import { questOwnership, sameSet, sameAudience, isClosed, seenObjectives } from "./logic.mjs";
 
 /** Quest state right before an update, kept only on the client that makes the update. */
 const pending = new Map();
@@ -24,7 +24,8 @@ export function snapshotOf(source) {
   return {
     status: source.status,
     urgent: Boolean(source.urgent),
-    objectives: foundry.utils.deepClone(source.objectives ?? []),
+    // As the players see them: a sub-objective only with its main objective
+    objectives: seenObjectives(foundry.utils.deepClone(source.objectives ?? [])),
     conclusions: (source.conclusions ?? []).map(c => ({ id: c.id })),
     clues: foundry.utils.deepClone(source.clues ?? []),
     handedOut: Boolean(source.rewards?.handedOut),

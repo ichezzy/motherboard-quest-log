@@ -209,6 +209,8 @@
 .mql-ui .mql-plate .mb-chip { flex: none; }
 /* GM: an objective waiting for the one above */
 .mql-ui .mql-plate > .mql-waits { flex: none; font-size: 13px; color: var(--mb-muted); }
+/* Sub-objectives: indented under theirs, a little lower */
+.mql-ui .mql-plate.mql-objective.is-sub { margin-left: 28px; min-height: 36px; }
 /* After: the chain button and its picker below the row */
 .mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
 .mql-ui .mql-objective-row .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
@@ -357,7 +359,7 @@
 .mql-ui .mql-objective-head,
 .mql-ui .mql-objective-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.4rem 4.6rem 3.4rem 4.6rem 94px;
+  grid-template-columns: minmax(0, 1fr) 2.4rem 4.6rem 3.4rem 4.6rem 126px;
   align-items: center;
   gap: var(--mb-space-8);
 }
@@ -375,6 +377,11 @@
 .mql-ui .mql-objective-row input[type="checkbox"],
 .mql-ui .mql-follow-up-row input[type="checkbox"] { justify-self: center; margin: 0; }
 .mql-ui .mql-row-buttons { display: flex; gap: 2px; }
+/* Sub-objectives: indented under the one above; that one's tick follows theirs */
+.mql-ui .mql-objective-row.is-sub > input[data-field="text"] { margin-left: 24px; width: calc(100% - 24px); }
+.mql-ui .mql-row-buttons > .mql-sub-spacer { flex: none; width: 30px; }
+.mql-ui .mql-objective-row .mql-sub-toggle[aria-pressed="true"]:not(#mb):not(#mb) { color: var(--mb-accent); }
+.mql-ui .mql-objective-row > .mql-auto-done { justify-self: center; font-size: 15px; color: var(--mb-muted); cursor: help; }
 .mql-ui .mql-follow-up-row.mql-due input[data-field="session"] { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
 
 /* Clues: one plate per conclusion */
@@ -793,6 +800,7 @@
   line-height: 1.35;
 }
 .mql-ui.mql-tracker .mql-tracker-objectives i { flex: none; font-size: 11px; color: var(--mb-muted); }
+.mql-ui.mql-tracker .mql-tracker-objectives li.is-sub { margin-left: calc(var(--mb-space-16) - var(--mb-space-4)); font-size: .95em; }
 .mql-ui.mql-tracker .mql-tracker-optional {
   font: 600 10px var(--mb-font-body);
   letter-spacing: 1px;

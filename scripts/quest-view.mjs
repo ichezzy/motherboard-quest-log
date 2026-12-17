@@ -5,7 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
-  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel, doneBySubs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -83,9 +83,12 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const isGM = game.user.isGM;
   const status = system.status;
 
+  // Main objectives done by their sub-objectives: no tick box of their own
+  const auto = new Set(system.objectives.filter((o, i) => doneBySubs(system.objectives, i)).map(o => o.id));
   const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i, list) => ({
     ...o,
     gm: isGM,
+    auto: auto.has(o.id),
     // GM: still hidden, waiting for other objectives (order.mjs)
     waits: isGM && !o.revealed ? waitsLabel(list, i) : "",
     html: await enrich(plainToHtml(o.text), page),
