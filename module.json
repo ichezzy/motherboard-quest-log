@@ -2,7 +2,7 @@
   "id": "motherboard-quest-log",
   "title": "Motherboard: Quest Log",
   "description": "A simple quest log as a journal page type: objectives you reveal step by step, clues on a detective board, rewards and follow-ups, a GM brief per quest, a Quest Log window for everyone, a chronicle of what happened session by session, personal quests for single characters, a quest tracker on screen, and a Group Board the players build together. Built for White Signal (Daggerheart).",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "authors": [
     {
       "name": "Chezzy"
