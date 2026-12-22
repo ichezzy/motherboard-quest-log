@@ -24,7 +24,7 @@ export class CardData extends foundry.abstract.TypeDataModel {
       uuid: text(),
       label: text(),
       img: text(),
-      // Clue cards: which quest and clue. Quest cards: the quest. The quest's name when pinned.
+      // Clue and conclusion cards: which quest, and which of its clues or conclusions. Quest cards: the quest. The quest's name when pinned.
       quest: text(),
       questName: text(),
       clue: text()

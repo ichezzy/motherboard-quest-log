@@ -72,13 +72,13 @@ export function cardText(text = "") {
     .trim();
 }
 
-/** The key of a pinned clue: its quest and its id. */
+/** The key of a pinned clue or conclusion: its quest and its id. */
 export const clueKey = (quest, clue) => `${quest}|${clue}`;
 
 /**
- * The "Found clues" drawer: quests with their found clues, which are on the board already,
- * and how many are not yet.
- * @param {{uuid: string, name: string, clues: {id: string, text: string, name: string}[]}[]} quests
+ * The "Found clues" drawer: quests with their found clues (and the conclusions figured out),
+ * which are on the board already, and how many are not yet.
+ * @param {{uuid: string, name: string, clues: {id: string, kind: string, text: string, name?: string}[]}[]} quests
  * @param {Set<string>} pinned   clueKey() of every clue on the board
  */
 export function clueShelf(quests, pinned = new Set()) {

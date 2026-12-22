@@ -6,19 +6,19 @@
  * Every card is a page of its own (card-model.mjs). The journal stays out of the sidebar
  * (directory.mjs); the active GM creates it when it is missing.
  *
- * Cards: notes the group writes, found clues from the quests (the "Found clues" drawer), and
- * actors, journals, items and quests dragged in from the sidebar. Strings (pages too) tie two
+ * Cards: notes the group writes, found clues and figured-out conclusions from the quests (the
+ * "Found clues" drawer), and actors, journals, items and quests dragged in from the sidebar. Strings (pages too) tie two
  * cards together: drag from one card's pin to another card, click a trace to cut it.
  * The mouse wheel and the bar in the corner zoom; each user keeps their own zoom.
  */
-import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH } from "./constants.mjs";
+import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE, BOARD_TYPES, BOARD_SIZE, CARD_WIDTH, SHELF_KINDS } from "./constants.mjs";
 import { CardData, StringData } from "./card-model.mjs";
 import { freeSpot, placeCard, firstView, dropSpot, linkKind, cardText, clueKey, clueShelf, stringKey, liveStrings, clampZoom, zoomBox } from "./group-logic.mjs";
 import {
   cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf,
   drawTraces, enableHighlight, enableConnecting, enableZoom, viewCentre
 } from "./board-surface.mjs";
-import { foundClues, clueLabel } from "./logic.mjs";
+import { foundClues, figuredOut, clueLabel } from "./logic.mjs";
 import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { linkInfo, linkFromDrop, openLink } from "./clues.mjs";
 import { openQuestLog } from "./quest-log.mjs";
@@ -155,7 +155,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     const typesKnown = boardTypesKnown();
     const canEdit = this.canEdit;
     const { groups, open } = clueShelf(shelfQuests(), new Set(this.#cardPages()
-      .filter(p => p.system.kind === "clue").map(p => clueKey(p.system.quest, p.system.clue))));
+      .filter(p => SHELF_KINDS.has(p.system.kind)).map(p => clueKey(p.system.quest, p.system.clue))));
     return Object.assign(context, {
       ready: Boolean(this.journal) && typesKnown,
       restart: !typesKnown,
@@ -170,6 +170,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
         ...group,
         clues: group.clues.map(clue => ({
           ...clue,
+          isConclusion: clue.kind === "conclusion",
           // The link under the text - unless the clue has no text and is called after its link anyway.
           link: clue.text?.trim() ? linkInfo(clue) : null,
           canPin: canEdit && !clue.pinned,
@@ -388,19 +389,24 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     }], { keepId: true });
   }
 
-  /** Pin a found clue - once: if it is on the board already, show it. */
+  /** The card of a pinned clue or conclusion, if it is on the board. */
+  #pinned(questUuid, clueId) {
+    const key = clueKey(questUuid, clueId);
+    return this.#cardPages().find(p => SHELF_KINDS.has(p.system.kind) && clueKey(p.system.quest, p.system.clue) === key);
+  }
+
+  /** Pin a found clue or a conclusion - once: if it is on the board already, show it. */
   async #pinClue(questUuid, clueId, spot = null) {
-    const known = this.#cardPages().find(p => p.system.kind === "clue" && clueKey(p.system.quest, p.system.clue) === clueKey(questUuid, clueId));
+    const known = this.#pinned(questUuid, clueId);
     if (known) return this.#showCard(known.id);
-    const quest = questUuid ? fromUuidSync(questUuid) : null;
-    const clue = quest && canSee(quest) && quest.system.status !== "hidden"
-      ? foundClues(quest.system.conclusions, quest.system.clues).find(c => c.id === clueId) : null;
+    const quest = visibleQuest(questUuid);
+    const clue = quest ? shelfEntries(quest).find(c => c.id === clueId) : null;
     if (!clue) return;
     await this.#createCard({
       name: clueLabel(clue).slice(0, 80),
       system: {
-        kind: "clue", ...(spot ?? this.#centreSpot()),
-        text: clue.text, uuid: clue.uuid, label: linkInfo(clue)?.name ?? clue.name,
+        kind: clue.kind, ...(spot ?? this.#centreSpot()),
+        text: clue.text, uuid: clue.uuid ?? "", label: linkInfo(clue)?.name ?? clue.name ?? "",
         quest: quest.uuid, questName: quest.name, clue: clue.id
       }
     });
@@ -472,13 +478,24 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onShowClue(event, button) {
     const row = button.closest(".mql-gb-shelf-clue");
-    const page = this.#cardPages().find(p => p.system.kind === "clue"
-      && clueKey(p.system.quest, p.system.clue) === clueKey(row?.dataset.quest, row?.dataset.clue));
+    const page = this.#pinned(row?.dataset.quest, row?.dataset.clue);
     if (page) this.#showCard(page.id);
   }
 }
 
 /* ---------- What a card shows ---------- */
+
+/**
+ * What a quest has for the drawer: the conclusions the group has figured out, then its found clues.
+ * A clue that is another quest's conclusion is left out if that quest shows it already.
+ */
+function shelfEntries(page) {
+  const { conclusions, clues } = page.system;
+  return [
+    ...figuredOut(conclusions).map(({ id, text }) => ({ id, text, kind: "conclusion" })),
+    ...foundClues(conclusions, clues).filter(c => !(c.source && visibleQuest(c.quest))).map(c => ({ ...c, kind: "clue" }))
+  ];
+}
 
 /** Quests whose found clues the group may pin: the ones this user sees, never hidden ones. */
 function shelfQuests() {
@@ -488,7 +505,7 @@ function shelfQuests() {
       uuid: page.uuid,
       name: page.name,
       personal: personalInfo(page)?.label ?? "",
-      clues: foundClues(page.system.conclusions, page.system.clues)
+      clues: shelfEntries(page)
     }));
 }
 
@@ -504,7 +521,7 @@ function visibleQuest(uuid) {
 }
 
 /**
- * What a card shows to this user. Clue and quest cards follow their quest while the user may
+ * What a card shows to this user. Clue, conclusion and quest cards follow their quest while the user may
  * see it; otherwise they keep what was pinned.
  */
 function cardView(page) {
@@ -513,12 +530,14 @@ function cardView(page) {
   if (s.kind === "note") return { ...view, head: L("MQL.Group.Kind.note"), text: s.text };
 
   const quest = visibleQuest(s.quest);
-  if (s.kind === "clue") {
-    const live = quest?.system.clues.find(c => c.id === s.clue && c.found) ?? null;
+  if (SHELF_KINDS.has(s.kind)) {
+    const live = s.kind === "conclusion"
+      ? figuredOut(quest?.system.conclusions).find(c => c.id === s.clue)
+      : quest?.system.clues.find(c => c.id === s.clue && c.found);
     const clue = live ?? { text: s.text, uuid: s.uuid, name: s.label };
     return {
       ...view,
-      head: L("MQL.Group.Kind.clue"),
+      head: L(`MQL.Group.Kind.${s.kind}`),
       text: cardText(clue.text),
       link: linkInfo(clue),
       quest: s.quest ? { uuid: s.quest, name: quest?.name ?? s.questName, canOpen: Boolean(quest) } : null
@@ -615,7 +634,7 @@ export function registerGroupBoard() {
       if (isBoardPage(page)) {
         openBoard()?.syncPage(page, event === "delete");
         // A clue went on the board or off it: the drawer and its count change.
-        if (event !== "update" && page.system?.kind === "clue") refreshShelf();
+        if (event !== "update" && SHELF_KINDS.has(page.system?.kind)) refreshShelf();
       } else if (page.type === PAGE_TYPE) {
         // A quest changed: found clues, names, who may see it.
         refreshShelf();

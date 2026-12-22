@@ -69,8 +69,8 @@ function linkElement(link, open, className = "mql-link") {
 }
 
 /**
- * The inside of a clue or link card, from the window's view data:
- *   clue  text, its link, the quest it belongs to
+ * The inside of a clue, conclusion or link card, from the window's view data:
+ *   clue, conclusion  text, its link, the quest it belongs to
  *   link  portrait (actors, items) and name
  */
 function fillBody(body, card) {

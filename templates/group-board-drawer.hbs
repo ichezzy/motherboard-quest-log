@@ -15,7 +15,7 @@
         <li class="mql-plate mql-gb-shelf-clue {{#if pinned}}is-pinned{{/if}}" data-quest="{{../uuid}}" data-clue="{{id}}"
             {{#if draggable}}draggable="true"{{/if}}>
           <span class="mql-gb-shelf-text">
-            <span>{{label}}</span>
+            <span>{{#if isConclusion}}<i class="fa-solid fa-lightbulb mql-gb-shelf-bulb" data-tooltip="{{localize "MQL.Group.Kind.conclusion"}}" role="img" aria-label="{{localize "MQL.Group.Kind.conclusion"}}"></i> {{/if}}{{label}}</span>
             {{#if link}}<small><i class="{{link.icon}}" inert></i> {{link.name}}</small>{{/if}}
           </span>
           {{#if pinned}}
