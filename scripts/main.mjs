@@ -6,6 +6,7 @@ import { registerVisibility } from "./visibility.mjs";
 import { registerOrder } from "./order.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerNextQuests } from "./next-quests.mjs";
+import { registerConclusions } from "./conclusions.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
 import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
@@ -38,6 +39,7 @@ Hooks.once("init", () => {
   registerSessionSettings();
   registerVisibility();
   registerOrder(); // before the chronicle: it logs what the chain reveals
+  registerConclusions(); // before the chronicle, too: clues that are conclusions
   registerChronicle();
   registerNextQuests();
   registerClues();

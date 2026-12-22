@@ -488,6 +488,10 @@
   white-space: nowrap;
 }
 .mql-ui .mql-found-toggle input { margin: 0; }
+/* A conclusion as a clue: nothing to type; picked in the menu beside "Add clue" */
+.mql-ui .mql-clue-source { min-width: 0; font: 500 14px/1.35 var(--mb-font-body); color: var(--mb-text-2); overflow-wrap: anywhere; }
+.mql-ui .mql-clue-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
+.mql-ui .mql-clue-add select { width: auto; max-width: 100%; flex: 0 1 18rem; }
 
 /* Drop targets while something is dragged over them */
 .mql-ui .mql-giver-drop.mql-drag-over,

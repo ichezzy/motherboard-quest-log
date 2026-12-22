@@ -11,6 +11,8 @@
  *       .mql-card.mql-card-clue > .mql-pin   ... and end at these pins
  */
 
+import { chamferPath } from "./group-logic.mjs";
+
 const SVG = "http://www.w3.org/2000/svg";
 const SEEN_KEY = "motherboard-quest-log.seenClues";
 
@@ -50,6 +52,25 @@ export function tracePath(a, b, busY) {
   ].join(" ");
 }
 
+/** How far beside a card a trace runs down to the next row, in pixels. */
+const LANE = 9;
+
+/**
+ * Where a trace on its way to a lower row can run straight down: at `x`, or in the lane beside
+ * the cards above that is nearest to it.
+ * @param {number} x
+ * @param {{left: number, right: number}[]} cards   the cards above
+ * @param {number} width   the board's width
+ */
+export function freeLane(x, cards, width) {
+  const free = at => cards.every(c => at <= c.left - LANE / 2 || at >= c.right + LANE / 2);
+  if (free(x)) return x;
+  const lanes = cards.flatMap(c => [c.left - LANE, c.right + LANE])
+    .filter(at => at > LANE / 2 && at < width - LANE / 2 && free(at))
+    .sort((a, b) => Math.abs(a - x) - Math.abs(b - x));
+  return lanes[0] ?? x;
+}
+
 /**
  * Draw the strings of one conclusion. The board style decides their shape with the CSS property
  * `--mql-route` on the set: "trace" for circuit traces, anything else for hanging strings.
@@ -72,13 +93,32 @@ export function drawStrings(set) {
   svg.setAttribute("viewBox", `0 0 ${set.offsetWidth} ${set.offsetHeight}`);
   svg.setAttribute("width", set.offsetWidth);
   svg.setAttribute("height", set.offsetHeight);
-  const ends = [...set.querySelectorAll(".mql-card-clue > .mql-pin")]
-    .map(pin => ({ pin, at: point(pin.getBoundingClientRect(), 0.5) }));
+  const ends = [...set.querySelectorAll(".mql-card-clue > .mql-pin")].map(pin => {
+    const card = pin.parentElement.getBoundingClientRect();
+    const legs = pin.parentElement.classList.contains("mql-card-chip") ? 8 : 0;
+    return {
+      pin,
+      at: point(pin.getBoundingClientRect(), 0.5),
+      card: {
+        left: (card.left - box.left) / scale - legs, right: (card.right - box.left) / scale + legs,
+        top: (card.top - box.top) / scale, bottom: (card.bottom - box.top) / scale
+      }
+    };
+  });
   const traces = getComputedStyle(set).getPropertyValue("--mql-route").trim() === "trace";
   const busY = start.y + (Math.min(...ends.map(e => e.at.y)) - start.y) / 2;
   const paths = [];
-  for (const { pin, at } of ends) {
-    const d = traces ? tracePath(start, at, busY) : stringPath(start, at);
+  const trace = ({ at, card }) => {
+    // A lower row: down between the cards above, then along a bus of its own.
+    const above = ends.map(e => e.card).filter(c => c.bottom <= card.top + 1);
+    const lane = freeLane(at.x, above, set.offsetWidth);
+    if (lane === at.x) return tracePath(start, at, busY);
+    const rowBus = (Math.max(...above.map(c => c.bottom)) + at.y) / 2;
+    return chamferPath([start, { x: start.x, y: busY }, { x: lane, y: busY }, { x: lane, y: rowBus }, { x: at.x, y: rowBus }, at]);
+  };
+  for (const end of ends) {
+    const { pin, at } = end;
+    const d = traces ? trace(end) : stringPath(start, at);
     const unfound = pin.parentElement.classList.contains("mql-unfound");
     for (const part of ["mql-string", "mql-string-shine"]) {
       const path = document.createElementNS(SVG, "path");
@@ -117,7 +157,7 @@ export function showBoards(root) {
 }
 
 /**
- * Let clues this browser hasn't seen yet light up for a moment.
+ * Let clues (and conclusions the group has figured out) this browser hasn't seen yet light up for a moment.
  * With `peek` nothing lights up and new clues stay unseen - they wait in a closed tab.
  * @param {HTMLElement} root
  * @param {string} key   one quest, e.g. its uuid
@@ -125,7 +165,7 @@ export function showBoards(root) {
  * @returns {number} how many clues are new
  */
 export function markNewClues(root, key, { peek = false } = {}) {
-  const cards = [...root.querySelectorAll(".mql-card-clue[data-id]:not(.mql-unfound)")];
+  const cards = [...root.querySelectorAll(".mql-card-clue[data-id]:not(.mql-unfound), .mql-card-conclusion.is-clear[data-id]")];
   if (!cards.length) return 0;
   let seen = {};
   try {

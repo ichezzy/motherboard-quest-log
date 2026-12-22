@@ -70,14 +70,17 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       // What the group decided in the end. Plain text; players see it once it is filled in.
       outcome: new StringField({ required: true, blank: true, initial: "" }),
 
-      // Three Clue Rule: what the group should figure out. GM only - in secret mode the text
-      // is empty here and lives in `secret`.
+      // Three Clue Rule: what the group should figure out. GM only until it has: then the GM opens the
+      // eye (`revealed`) and players see it (conclusions.mjs). In secret mode the text is empty here
+      // and lives in `secret` - except for revealed ones.
       conclusions: new ArrayField(new SchemaField({
         id: idField(),
-        text: textField()
+        text: textField(),
+        revealed: new BooleanField({ initial: false })
       })),
 
-      // The clues that lead to a conclusion. Players only see found ones, never the conclusion.
+      // The clues that lead to a conclusion. Players only see found ones, and which belong together
+      // only once the conclusion is revealed.
       // A linked journal page or Data Carrier counts as found once a player may see it (clues.mjs).
       clues: new ArrayField(new SchemaField({
         id: idField(),
@@ -85,7 +88,11 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         text: textField(),
         uuid: textField(),
         name: textField(),
-        found: new BooleanField({ initial: false })
+        found: new BooleanField({ initial: false }),
+        // The clue is a conclusion itself: its id, and its quest if that is another one ("" = this one).
+        // Found and text follow it (conclusions.mjs).
+        source: textField(),
+        quest: textField()
       })),
 
       // What the group gets. GM only until it is handed out (rewards.mjs); then players see `received`.

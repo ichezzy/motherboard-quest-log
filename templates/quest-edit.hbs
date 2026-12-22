@@ -175,7 +175,7 @@
     <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.ConclusionsLocked"}}</p>
     {{/if}}{{/if}}
     {{#each clueGroups}}
-    <div class="mql-conclusion-edit" data-id="{{id}}">
+    <div class="mql-conclusion-edit" data-id="{{id}}" data-revealed="{{#if revealed}}true{{else}}false{{/if}}">
       <div class="mql-conclusion-head">
         <i class="fa-solid fa-lightbulb" inert></i>
         <input type="text" data-field="text" value="{{text}}"
@@ -183,6 +183,13 @@
                aria-label="{{localize "MQL.Edit.Conclusion"}}" {{#if ../secretsLocked}}disabled{{/if}}>
         <span class="mql-found-count {{#if few}}mql-few{{/if}}"
               {{#if few}}data-tooltip="{{localize "MQL.Edit.FewClues"}}"{{/if}}>{{countLabel}}</span>
+        {{#if eye}}
+        <button type="button" class="mb-icon-btn" data-mql-action="reveal-conclusion"
+                aria-pressed="{{#if revealed}}true{{else}}false{{/if}}"
+                data-tooltip="{{#if revealed}}{{localize "MQL.View.ConclusionHide"}}{{else}}{{localize "MQL.View.ConclusionShow"}}{{/if}}"
+                aria-label="{{#if revealed}}{{localize "MQL.View.ConclusionHide"}}{{else}}{{localize "MQL.View.ConclusionShow"}}{{/if}}">
+          <i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>
+        {{/if}}
         {{#unless ../secretsLocked}}
         <button type="button" class="mb-icon-btn" data-mql-action="delete-conclusion"
                 data-tooltip="{{localize "MQL.Edit.DeleteConclusion"}}" aria-label="{{localize "MQL.Edit.DeleteConclusion"}}">
@@ -191,6 +198,22 @@
       </div>
       <ol class="mql-clue-rows">
         {{#each clues}}
+        {{#if from}}
+        {{!-- A conclusion as a clue: found by itself (conclusions.mjs) --}}
+        <li class="mql-clue-row" data-id="{{id}}" data-source="{{source}}">
+          <span class="mql-clue-link {{#if from.missing}}mql-missing{{/if}}" {{#if from.quest}}data-tooltip="{{from.quest.name}}"{{/if}}>
+            <i class="fa-solid fa-lightbulb" inert></i>
+            <span class="mql-clue-link-name">{{#if from.quest}}{{from.quest.name}}{{else}}{{localize "MQL.Edit.Conclusion"}}{{/if}}</span>
+          </span>
+          <span class="mql-clue-source">{{#if from.text}}{{from.text}}{{else}}<em>{{from.note}}</em>{{/if}}</span>
+          <label class="mql-found-toggle" data-tooltip="{{localize "MQL.View.FoundBySource"}}">
+            <input type="checkbox" {{checked found}} disabled> {{localize "MQL.Edit.Found"}}
+          </label>
+          <button type="button" class="mb-icon-btn" data-mql-action="delete-clue"
+                  data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
+            <i class="fa-solid fa-trash" inert></i></button>
+        </li>
+        {{else}}
         <li class="mql-clue-row" data-id="{{id}}" data-uuid="{{uuid}}" data-name="{{name}}">
           <span class="mql-clue-link {{#unless link}}mql-clue-link-empty{{/unless}} {{#if link.missing}}mql-missing{{/if}}"
                 data-tooltip="{{localize "MQL.Edit.ClueDrop"}}">
@@ -212,11 +235,22 @@
                   data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
             <i class="fa-solid fa-trash" inert></i></button>
         </li>
+        {{/if}}
         {{/each}}
       </ol>
-      <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-clue">
-        <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddClue"}}
-      </button>
+      <div class="mql-clue-add">
+        <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-clue">
+          <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddClue"}}
+        </button>
+        {{#if choices.length}}
+        <select data-mql-conclusion-clue aria-label="{{localize "MQL.Edit.ConclusionClue"}}" data-tooltip="{{localize "MQL.Edit.ConclusionClueHint"}}">
+          <option value="">{{localize "MQL.Edit.ConclusionClue"}}</option>
+          {{#each choices}}
+          <optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>
+          {{/each}}
+        </select>
+        {{/if}}
+      </div>
     </div>
     {{else}}
     <p class="mb-lead">{{localize "MQL.Edit.NoConclusions"}}</p>

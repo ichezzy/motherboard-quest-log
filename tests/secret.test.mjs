@@ -128,3 +128,16 @@ test("turning secret mode off makes everything readable again", async () => {
   assert.equal(withTwist.system.followUps[0].text, "Sein Bruder taucht auf");
   assert.deepEqual(secret.secretStatus(), { total: 2, encrypted: 0, open: 1 });
 });
+
+test("a conclusion the group has figured out stays readable, the others are encrypted", async () => {
+  await secret.setup(WORD);
+  const quest = page("d", {}, [{ id: "a", text: "Offen", revealed: true }, { id: "b", text: "Zu", revealed: false }]);
+  quest.update = async ({ system }) => Object.assign(quest.system, system);
+  await secret.saveSecrets(quest, { brief: { hook: "Ein Klopfen" } });
+  assert.deepEqual(quest.system.conclusions.map(c => c.text), ["Offen", ""]);
+  assert.deepEqual((await secret.openSecrets(quest)).conclusions.map(c => c.text), ["Offen", "Zu"]);
+  const hide = (await secret.openSecrets(quest)).conclusions.map(c => ({ ...c, revealed: false }));
+  await secret.saveSecrets(quest, { conclusions: hide });
+  assert.deepEqual(quest.system.conclusions.map(c => c.text), ["", ""], "the eye closes: encrypted again");
+  assert.deepEqual((await secret.openSecrets(quest)).conclusions.map(c => c.text), ["Offen", "Zu"]);
+});

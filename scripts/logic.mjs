@@ -484,16 +484,50 @@ export const toggleObjective = toggleById;
 /* -------------------------------------------- */
 
 export function blankConclusion(id) {
-  return { id, text: "" };
+  return { id, text: "", revealed: false };
 }
 
 export function blankClue(id, conclusion) {
-  return { id, conclusion, text: "", uuid: "", name: "", found: false };
+  return { id, conclusion, text: "", uuid: "", name: "", found: false, source: "", quest: "" };
 }
 
-/** A conclusion goes together with its clues. */
+/** Is this clue a conclusion of the same quest? */
+function isOwnConclusion(clue) {
+  return Boolean(clue.source) && !clue.quest;
+}
+
+/** A conclusion goes together with its clues - and with the clues of this quest it was itself. */
 export function removeConclusion({ conclusions = [], clues = [] }, id) {
-  return { conclusions: removeById(conclusions, id), clues: clues.filter(c => c.conclusion !== id) };
+  return {
+    conclusions: removeById(conclusions, id),
+    clues: clues.filter(c => c.conclusion !== id && !(isOwnConclusion(c) && c.source === id))
+  };
+}
+
+/** The conclusions the group has figured out: the GM opened their eye (and there is something to read). */
+export function figuredOut(conclusions = []) {
+  return conclusions.filter(c => c.revealed && c.text?.trim());
+}
+
+/**
+ * Clues that are conclusions themselves follow them: found, with the conclusion's text, once it is
+ * figured out - and neither before, so the text of an open question stays where it is (secret mode).
+ * @param {object[]} clues
+ * @param {(quest: string, id: string) => {shown: boolean, text: string}|null} look
+ *        a conclusion by its quest ("" = the clues' own) and id; null if it is gone - then the clue stays as it is
+ * @returns {object[]|null}   the clues, or null if nothing changes
+ */
+export function followConclusions(clues = [], look) {
+  let changed = false;
+  const list = clues.map(clue => {
+    const from = clue.source ? look(clue.quest ?? "", clue.source) : null;
+    if (!from) return clue;
+    const text = from.shown ? from.text : "";
+    if (Boolean(clue.found) === from.shown && (clue.text ?? "") === text) return clue;
+    changed = true;
+    return { ...clue, found: from.shown, text };
+  });
+  return changed ? list : null;
 }
 
 /**
@@ -509,10 +543,27 @@ export function clueGroups(conclusions = [], clues = [], minimum = MIN_CLUES) {
   });
 }
 
-/** Clues players see: found ones of existing conclusions, in the order they were written down. */
+/**
+ * Clues players see: found ones of existing conclusions, in the order they were written down.
+ * Not the quest's own conclusions - those have a card (and a log entry) of their own.
+ */
 export function foundClues(conclusions = [], clues = []) {
   const known = new Set(conclusions.map(c => c.id));
-  return clues.filter(c => c.found && known.has(c.conclusion));
+  return clues.filter(c => c.found && known.has(c.conclusion) && !isOwnConclusion(c));
+}
+
+/**
+ * The board as players see it: every conclusion they figured out with the found clues that led
+ * there, and the other found clues loose - how those fit together is still theirs to work out.
+ * @returns {{sets: Array<object & {clues: object[]}>, loose: object[]}}
+ */
+export function playerBoard(conclusions = [], clues = []) {
+  const sets = figuredOut(conclusions).map(conclusion => ({
+    ...conclusion,
+    clues: clues.filter(c => c.found && c.conclusion === conclusion.id)
+  }));
+  const solved = new Set(sets.map(set => set.id));
+  return { sets, loose: foundClues(conclusions, clues).filter(c => !solved.has(c.conclusion)) };
 }
 
 /** What a clue is called in a notification or list: its text, else the linked document's name. */
@@ -741,6 +792,10 @@ export function questEvents(before, after) {
   for (const clue of foundClues(after.conclusions, after.clues)) {
     if (!wasFound.has(clue.id)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   }
+  const wasClear = new Set(figuredOut(before.conclusions).map(c => c.id));
+  for (const conclusion of figuredOut(after.conclusions)) {
+    if (!wasClear.has(conclusion.id)) events.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
+  }
   if (after.status !== before.status && isClosed(after.status)) events.push({ kind: "closed", status: after.status });
   return events;
 }
@@ -765,7 +820,7 @@ export function logEvents(before, after) {
   return events;
 }
 
-/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, a closed status. */
+/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, conclusions, a closed status. */
 function visibleContents(quest) {
   const events = [];
   if (isUrgent(quest)) events.push({ kind: "urgent" });
@@ -775,6 +830,7 @@ function visibleContents(quest) {
     if (o.done) events.push({ kind: "objective-done", ref: o.id, text: o.text });
   }
   for (const clue of foundClues(quest.conclusions, quest.clues)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
+  for (const conclusion of figuredOut(quest.conclusions)) events.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
   if (isClosed(quest.status)) events.push({ kind: "closed", status: quest.status });
   return events;
 }
@@ -798,7 +854,7 @@ export function logEntries(events, { session = 0, time = 0, id }) {
 
 /**
  * What an update takes back, so its log entry goes again: an objective ticked off or revealed by mistake,
- * a clue unticked, a quest reopened or hidden again, urgent switched off, a hand-out reset.
+ * a clue unticked, a conclusion hidden, a quest reopened or hidden again, urgent switched off, a hand-out reset.
  * Not when another quest takes over "urgent" (urgentMoved), nor when closing the quest clears it.
  * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}
  */
@@ -821,6 +877,11 @@ export function logUndos(before, after, { urgentMoved = false } = {}) {
   const stillThere = new Set((after.clues ?? []).map(c => c.id));
   for (const clue of foundClues(before.conclusions, before.clues)) {
     if (stillThere.has(clue.id) && !stillFound.has(clue.id)) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
+  }
+  const stillClear = new Set(figuredOut(after.conclusions).map(c => c.id));
+  const kept = new Set((after.conclusions ?? []).map(c => c.id));
+  for (const conclusion of figuredOut(before.conclusions)) {
+    if (kept.has(conclusion.id) && !stillClear.has(conclusion.id)) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
   }
   if (before.handedOut && !after.handedOut) undos.push({ kind: "rewards" });
   return undos;

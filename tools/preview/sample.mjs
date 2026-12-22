@@ -25,16 +25,19 @@ export function questView(isGM) {
     { id: "k2", conclusion: "c1", found: true, html: "Frische Ölspuren am Kabelschacht – Werkstattöl, kein Maschinenöl." },
     { id: "k3", conclusion: "c1", found: false, html: "Grim trägt neue Stiefel, die er sich nicht leisten kann.", link: link("fa-solid fa-user", "Grim", false) },
     { id: "k4", conclusion: "c2", found: true, html: "Eine Quittung über 40 Bytes in Grims Spind.", link: link("fa-solid fa-suitcase", "Zerknitterte Quittung") },
-    { id: "k5", conclusion: "c2", found: false, html: "Ein Händler in Nodport bietet eine Anthanen-Spule an." }
-  ].map(c => ({ ...c, tilt: tiltFor(c.id) }));
+    { id: "k5", conclusion: "c2", found: false, html: "Ein Händler in Nodport bietet eine Anthanen-Spule an." },
+    // Conclusions as clues: one of this quest, one of another
+    { id: "k6", conclusion: "c2", found: true, html: "Jemand aus der Wartungscrew hat die Bake sabotiert", from: {} },
+    { id: "k7", conclusion: "c2", found: true, html: "Der Funkturm wurde mit derselben Spule betrieben", from: { quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
+  ].map(c => ({ ...c, gm: isGM, tilt: tiltFor(c.id) }));
   const conclusions = [
-    { id: "c1", html: "Jemand aus der Wartungscrew hat die Bake sabotiert" },
-    { id: "c2", html: "Die Spule wurde nach Nodport verkauft" }
+    { id: "c1", html: "Jemand aus der Wartungscrew hat die Bake sabotiert", revealed: true, eyeLabel: lang.MQL.View.ConclusionHide },
+    { id: "c2", html: "Die Spule wurde nach Nodport verkauft", revealed: false, eyeLabel: lang.MQL.View.ConclusionShow }
   ];
   const clueSets = conclusions.map(c => {
     const own = clues.filter(k => k.conclusion === c.id);
     const found = own.filter(k => k.found).length;
-    return { ...c, clues: own, few: own.length < 3, countLabel: `${found} of ${own.length} found`, tilt: tiltFor(c.id) / 2 };
+    return { ...c, gm: isGM, eye: isGM, clues: isGM ? own : own.filter(k => k.found), few: own.length < 3, countLabel: `${found} of ${own.length} found`, tilt: tiltFor(c.id) / 2 };
   });
   const objectives = [
     { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
@@ -84,8 +87,8 @@ export function questView(isGM) {
       ].filter(quests => quests.length).map(quests => ({ quests: quests.map(q => ({ ...q, icon: STATUS[q.status].icon })) }))
     },
     progress: { done: 1, total: isGM ? 2 : 2 },
-    clueSets: isGM ? clueSets : [],
-    clues: isGM ? [] : clues.filter(c => c.found),
+    clueSets: isGM ? clueSets : clueSets.filter(c => c.revealed),
+    clues: isGM ? [] : clues.filter(c => c.found && c.conclusion === "c2" && c.id !== "k6"),
     outcome: "",
     rewards: isGM
       ? { show: true, handedOut: false, received: [], currency: "12 Bytes",
@@ -98,7 +101,7 @@ export function questView(isGM) {
     ] : [],
     tabs: [
       { id: "overview", label: "Overview", icon: "fa-solid fa-scroll", active: true },
-      { id: "clues", label: "Clues", icon: "fa-solid fa-magnifying-glass", count: isGM ? "3/5" : 3, hint: isGM ? "3 of 5 found" : "" },
+      { id: "clues", label: "Clues", icon: "fa-solid fa-magnifying-glass", count: isGM ? "5/7" : 5, hint: isGM ? "5 of 7 found" : "" },
       { id: "log", label: "Log", icon: "fa-solid fa-clock-rotate-left", count: 7, hint: lang.MQL.View.Tabs.LogHint },
       ...(isGM ? [{ id: "gm", label: "GM", icon: "fa-solid fa-user-secret", hint: "GM only", badge: 1, badgeHint: "1 follow-ups due" }] : [])
     ],
@@ -304,15 +307,22 @@ export function questEdit(tab = "basics") {
       .map(([value, name, status]) => ({ value, label: `${name} (${status})` })),
     afterWhens: [["completed", "Completed"], ["failed", "Failed"], ["any", "Over, either way"]].map(([value, label]) => ({ value, label })),
     clueGroups: [
-      { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", clues: [
+      { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", revealed: true, eye: true, choices: [
+        { label: "This quest", options: [{ value: "|c2", label: "Die Spule wurde nach Nodport verkauft" }] },
+        { label: "Der Funkturm von Halde", options: [{ value: "q0|c9", label: "Der Funkturm wurde mit derselben Spule betrieben" }] }
+      ], clues: [
         { id: "k1", text: "Das Logbuch bricht mitten in Grims Schicht ab.", uuid: "J.x", name: "Logbuch der Bake", found: true,
           link: { uuid: "J.x", name: "Logbuch der Bake", icon: "fa-solid fa-compact-disc" } },
         { id: "k2", text: "Frische Ölspuren am Kabelschacht.", uuid: "", name: "", found: true, link: null },
         { id: "k3", text: "Grim trägt neue Stiefel.", uuid: "A.g", name: "Grim", found: false, link: { uuid: "A.g", name: "Grim", icon: "fa-solid fa-user" } }
       ] },
-      { id: "c2", text: "Die Spule wurde nach Nodport verkauft", few: true, countLabel: "1 of 2 found", clues: [
+      { id: "c2", text: "Die Spule wurde nach Nodport verkauft", few: false, countLabel: "3 of 4 found", revealed: false, eye: true, choices: [
+        { label: "Ein Lied für Nachglut", options: [{ value: "q2|c8", label: "Das Lied ist ein Rufzeichen" }] }
+      ], clues: [
         { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null },
-        { id: "k5", text: "", uuid: "", name: "", found: false, link: null }
+        { id: "k5", text: "", uuid: "", name: "", found: false, link: null },
+        { id: "k6", source: "c1", found: true, from: { text: "Jemand aus der Wartungscrew hat die Bake sabotiert" } },
+        { id: "k7", source: "c9", found: true, from: { text: "Der Funkturm wurde mit derselben Spule betrieben", quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
       ] }
     ],
     rewards: {
@@ -349,7 +359,7 @@ export function questEdit(tab = "basics") {
     tabs: [
       { id: "basics", icon: "fa-solid fa-scroll", label: lang.MQL.Edit.Tabs.Basics, active: tab === "basics" },
       { id: "objectives", icon: "fa-solid fa-list-ol", label: lang.MQL.Edit.Objectives, active: tab === "objectives", count: 4 },
-      { id: "clues", icon: "fa-solid fa-magnifying-glass", label: lang.MQL.Edit.Clues, active: tab === "clues", count: "3/5" },
+      { id: "clues", icon: "fa-solid fa-magnifying-glass", label: lang.MQL.Edit.Clues, active: tab === "clues", count: "5/7" },
       { id: "rewards", icon: "fa-solid fa-gift", label: lang.MQL.Edit.Rewards, active: tab === "rewards" },
       { id: "gm", icon: "fa-solid fa-user-secret", label: lang.MQL.View.Tabs.GM, active: tab === "gm", hint: lang.MQL.View.GMOnly,
         badge: 1, badgeHint: lang.MQL.View.Tabs.Due.replace("{n}", 1) }
@@ -399,6 +409,7 @@ export function groupBoard(isGM) {
     drawerOpen: true, openClues: 2, openCluesHint: "2 found clues not on the board yet",
     shelf: [
       { uuid: "Q1", name: "Die stumme Bake", personal: isGM ? "Personal · Sable" : "Personal", clues: [
+        { id: "z1", isConclusion: true, label: "Jemand aus der Wartungscrew hat die Bake sabotiert", link: null, pinned: true },
         { id: "k1", label: "Ölspuren an der Wartungsluke – frisch.", link: null, pinned: true },
         { id: "k2", label: "Rooks Logbuch", link: link("Rooks Logbuch", "fa-solid fa-compact-disc"), pinned: false, canPin: true, draggable: true }
       ] },
@@ -418,7 +429,8 @@ export const boardCards = [
   { id: "l1", kind: "link", head: "Person", x: 96, y: 288, img: PORTRAIT, link: { uuid: "x", name: "Rook", icon: "fa-solid fa-user", canOpen: true } },
   { id: "l2", kind: "link", head: "Item", x: 392, y: 312, img: ITEM, link: { uuid: "x", name: "Health Stim", icon: "fa-solid fa-suitcase", canOpen: false } },
   { id: "l3", kind: "link", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
-  { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" }
+  { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" },
+  { id: "z1", kind: "conclusion", head: "Conclusion", x: 400, y: 472, text: "Jemand aus der Wartungscrew hat die Bake sabotiert", link: null, quest }
 ];
 
 /** Strings between the cards above. */
@@ -427,5 +439,6 @@ export const boardStrings = [
   { id: "s2", from: "c1", to: "c2" },
   { id: "s3", from: "l1", to: "c1" },
   { id: "s4", from: "c2", to: "l3" },
-  { id: "s5", from: "n1", to: "l2" }
+  { id: "s5", from: "n1", to: "l2" },
+  { id: "s6", from: "l2", to: "z1" }
 ];

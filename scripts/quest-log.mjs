@@ -248,10 +248,10 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 }
 
-/** Open the Quest Log (only one at a time), optionally at a quest or in an area of the rail. */
-export function openQuestLog(uuid, { area } = {}) {
+/** Open the Quest Log (only one at a time), optionally at a quest (and one of its tabs) or in an area of the rail. */
+export function openQuestLog(uuid, { area, tab } = {}) {
   const app = foundry.applications.instances.get(APP_ID) ?? new QuestLog();
-  if (uuid) return app.show(uuid);
+  if (uuid) return app.show(uuid, { tab });
   return area ? app.showArea(area) : app.render({ force: true });
 }
 

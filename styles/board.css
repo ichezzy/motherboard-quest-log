@@ -143,6 +143,7 @@
 }
 .mql-board .mql-card-check:hover { opacity: 1; }
 .mql-board .mql-card-clue:has(.mql-card-check) { padding-right: 1.7rem; }
+.mql-board span.mql-card-check { cursor: help; opacity: 0.55; }
 
 .mql-board .mql-card-clue.mql-unfound {
   opacity: 0.45;
@@ -152,14 +153,14 @@
 .mql-board .mql-card-clue.mql-unfound:hover { opacity: 0.8; }
 
 /* A clue this browser hasn't seen yet lights up twice. */
-.mql-board .mql-card-clue.mql-new { animation: mql-new-clue 1.6s ease-out 2; }
+.mql-board :is(.mql-card-clue, .mql-card-conclusion).mql-new { animation: mql-new-clue 1.6s ease-out 2; }
 @keyframes mql-new-clue {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mql-accent) 80%, transparent); }
   35% { box-shadow: 0 0 16px 5px color-mix(in srgb, var(--mql-accent) 70%, transparent); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mql-board .mql-card-clue.mql-new {
+  .mql-board :is(.mql-card-clue, .mql-card-conclusion).mql-new {
     animation: none;
     outline: 2px solid var(--mql-accent);
   }
@@ -295,6 +296,15 @@
   letter-spacing: 0.8px;
   text-transform: uppercase;
 }
+/* GM: the eye beside its text; lit once the group has figured it out */
+.mql-ui .mql-card-conclusion:has(.mql-card-check) { padding-inline: 1.9rem; }
+.mql-ui .mql-card-conclusion .mql-card-check { color: var(--mb-muted); }
+.mql-ui .mql-card-conclusion.is-clear {
+  border-color: #e3a33f;
+  color: #ffd08a;
+  box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 20px rgba(227, 163, 63, 0.4);
+}
+.mql-ui .mql-card-conclusion.is-clear .mql-card-check { color: #e3a33f; }
 .mql-ui .mql-card-conclusion::before,
 .mql-ui .mql-card-conclusion::after {
   content: "";
@@ -326,6 +336,36 @@
   color: #e8743a;
 }
 .mql-ui .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }
+
+/* A conclusion that is a clue for another one, and one on the Group Board: a small chip */
+.mql-ui .mql-card.mql-card-chip,
+.mql-ui .mql-card.mql-gb-conclusion {
+  margin-inline: 8px;
+  border: 1px solid #4a5258;
+  color: #e3a33f;
+  background:
+    radial-gradient(ellipse at 50% 120%, rgba(227, 163, 63, 0.12), transparent 60%),
+    linear-gradient(180deg, #24292c, #141719);
+  box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 14px rgba(227, 163, 63, 0.14);
+}
+.mql-ui .mql-card.mql-gb-conclusion { margin-inline: 0; }
+.mql-ui .mql-card.mql-card-chip::before,
+.mql-ui .mql-card.mql-card-chip::after,
+.mql-ui .mql-card.mql-gb-conclusion::before,
+.mql-ui .mql-card.mql-gb-conclusion::after {
+  content: "";
+  position: absolute;
+  inset: 9px auto 9px -8px;
+  width: 7px;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, #aeb4b8 0 3px, transparent 3px 8px);
+}
+.mql-ui .mql-card.mql-card-chip::after,
+.mql-ui .mql-card.mql-gb-conclusion::after { inset: 9px -8px 9px auto; }
+.mql-ui .mql-card-chip .mql-clue-text,
+.mql-ui .mql-gb-conclusion .mql-gb-clue-text { font: 700 13px/1.3 var(--mb-font-head); letter-spacing: 0.4px; }
+.mql-ui .mql-card-chip .mql-card-label { color: var(--mb-muted); }
+.mql-ui .mql-card.mql-card-chip.mql-unfound { border-style: dashed; box-shadow: none; }
 
 /* ---------- Group Board: a big circuit board to scroll around, cards placed by hand ---------- */
 
@@ -479,7 +519,7 @@
 }
 .mql-ui .mql-gb-note::before { --c: rgba(227, 163, 63, 0.9); }
 .mql-ui .mql-gb-card .mql-card-label { color: #8fe3cd; opacity: 0.8; font-family: var(--mb-font-mono); }
-.mql-ui .mql-gb-note .mql-card-label { color: #e3a33f; opacity: 0.85; }
+.mql-ui :is(.mql-gb-note, .mql-gb-conclusion) .mql-card-label { color: #e3a33f; opacity: 0.85; }
 .mql-ui .mql-gb-card.is-dragging {
   box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(227, 163, 63, 0.3);
 }
@@ -536,6 +576,8 @@
 }
 .mql-gb-card a.mql-gb-name:hover { text-decoration: underline; }
 .mql-ui .mql-gb-card .mql-gb-name i { color: #8fe3cd; font-size: 12px; }
+
+.mql-ui .mql-gb-shelf-bulb { color: var(--mb-accent); }
 
 /* Something dragged over the board; a card the drawer points at lights up */
 .mql-gb-viewport.is-drop-target { outline: 2px dashed rgba(227, 163, 63, 0.8); outline-offset: -4px; }

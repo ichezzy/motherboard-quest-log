@@ -28,6 +28,7 @@ export const LOG_LOOK = {
   "objective-revealed": { icon: "fa-solid fa-circle-plus" },
   "objective-done": { icon: "fa-solid fa-square-check", tone: "ok" },
   clue: { icon: "fa-solid fa-magnifying-glass" },
+  conclusion: { icon: "fa-solid fa-lightbulb", tone: "ok" },
   urgent: { icon: "fa-solid fa-fire", tone: "hot" },
   rewards: { icon: "fa-solid fa-gift", tone: "ok" },
   completed: { icon: STATUS_ICONS.completed, tone: "ok" },
@@ -82,8 +83,10 @@ export const CARD_TYPE = `${MODULE_ID}.card`;
 export const STRING_TYPE = `${MODULE_ID}.string`;
 export const BOARD_TYPES = new Set([CARD_TYPE, STRING_TYPE]);
 
-/** What a card can be. Step 1 has notes; clues and links (actors, journals, items, quests) follow. */
-export const CARD_KINDS = ["note", "clue", "link"];
+/** What a card can be: a note, a found clue, a conclusion the group has figured out, a link (actor, journal, item, quest). */
+export const CARD_KINDS = ["note", "clue", "conclusion", "link"];
+/** Cards pinned from a quest, out of the "Found clues" drawer. */
+export const SHELF_KINDS = new Set(["clue", "conclusion"]);
 
 /** The board's size in pixels, a card's width, and the grid cards snap to. */
 export const BOARD_SIZE = { width: 2400, height: 1600 };

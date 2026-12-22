@@ -1,5 +1,9 @@
 {{#*inline "clueBody"}}
-{{#if html}}<span class="mql-clue-text">{{{html}}}</span>{{/if}}
+{{#if from}}<span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> {{localize "MQL.View.Conclusion"}}</span>{{/if}}
+{{#if html}}<span class="mql-clue-text">{{{html}}}</span>{{else if from.note}}<em class="mql-clue-text">{{from.note}}</em>{{/if}}
+{{#if from.quest}}
+<a class="mql-link" data-mql-action="open-quest" data-uuid="{{from.quest.uuid}}" data-tab="clues" data-tooltip="{{localize "MQL.View.FromQuest"}}"><i class="fa-solid fa-list-check" inert></i> {{from.quest.name}}</a>
+{{/if}}
 {{#if link}}
 {{#if link.canOpen}}
 <a class="mql-link" data-mql-action="open-link" data-uuid="{{link.uuid}}" data-tooltip="{{localize "MQL.View.OpenLink"}}"><i class="{{link.icon}}" inert></i> {{link.name}}</a>
@@ -205,22 +209,38 @@
     {{#each clueSets}}
     <div class="mql-board-set" data-id="{{id}}">
       <svg class="mql-board-strings" aria-hidden="true"></svg>
-      <div class="mql-card mql-card-conclusion" style="--tilt: {{tilt}}deg">
+      <div class="mql-card mql-card-conclusion {{#if revealed}}is-clear{{/if}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
         <span class="mql-pin" aria-hidden="true"></span>
+        {{#if eye}}
+        <button type="button" class="mql-card-check" data-mql-action="toggle-conclusion" data-id="{{id}}"
+                aria-pressed="{{#if revealed}}true{{else}}false{{/if}}" data-tooltip="{{eyeLabel}}" aria-label="{{eyeLabel}}">
+          <i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i>
+        </button>
+        {{/if}}
         <span class="mql-card-label"><i class="fa-solid fa-lightbulb" inert></i> {{localize "MQL.View.Conclusion"}}</span>
         <div class="mql-card-text">{{#if html}}{{{html}}}{{else}}<em>{{localize "MQL.View.ConclusionHidden"}}</em>{{/if}}</div>
+        {{#if gm}}
         <span class="mql-found-count {{#if few}}mql-few{{/if}}"
               {{#if few}}data-tooltip="{{localize "MQL.Edit.FewClues"}}"{{/if}}>{{countLabel}}</span>
+        {{/if}}
       </div>
       {{#if clues.length}}
       <ul class="mql-board-clues">
         {{#each clues}}
-        <li class="mql-card mql-card-clue {{#unless found}}mql-unfound{{/unless}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}} {{#unless found}}mql-unfound{{/unless}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
           <span class="mql-pin" aria-hidden="true"></span>
+          {{#if gm}}
+          {{#if from}}
+          <span class="mql-card-check" data-tooltip="{{localize "MQL.View.FoundBySource"}}" aria-label="{{localize "MQL.View.FoundBySource"}}" role="img">
+            <i class="{{#if found}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
+          </span>
+          {{else}}
           <button type="button" class="mql-card-check" data-mql-action="toggle-found" data-id="{{id}}"
                   data-tooltip="{{localize "MQL.View.ToggleFound"}}" aria-label="{{localize "MQL.View.ToggleFound"}}">
             <i class="{{#if found}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
           </button>
+          {{/if}}
+          {{/if}}
           {{> clueBody}}
         </li>
         {{/each}}
@@ -231,13 +251,13 @@
   </section>
   {{/if}}
 
-  {{!-- Players: their found clues as loose cards - how they fit together is theirs to work out. --}}
+  {{!-- Players: found clues of open questions as loose cards - how they fit together is theirs to work out. --}}
   {{#if clues.length}}
   <section class="mql-board">
     <div class="mql-board-set mql-board-loose">
       <ul class="mql-board-clues">
         {{#each clues}}
-        <li class="mql-card mql-card-clue" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
           <span class="mql-pin" aria-hidden="true"></span>
           {{> clueBody}}
         </li>

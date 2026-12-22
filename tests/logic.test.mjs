@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   tabOf, ownershipFor, questOwnership, sameSet, sameAudience, groupThreads, matchesAudience, isQuestJournal, visibleObjectives, progress, sortQuests, isUrgent, isOptional, trackerQuests, trackerSnapshot, trackerChanges, obsidianUrl,
   addObjective, removeObjective, moveObjective, toggleObjective, patchById,
-  blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, clueLabel,
+  blankConclusion, blankClue, removeConclusion, clueGroups, foundClues, figuredOut, followConclusions, playerBoard, clueLabel,
   hasRewards, addRewardItem, splitAmount, rewardPlan, itemLabel, currencyLabel, canSplit, planLines,
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
@@ -724,4 +724,59 @@ test("waiting for a quest and an objective: both have to be met; a gone quest co
   // Only a quest it waits for, and that quest gone: nothing happens
   const lone = [o("o1", { after: [questRef("X")] })];
   assert.equal(chainObjectives(lone, lone, completed), null);
+});
+
+/* ---------- Conclusions figured out, conclusions as clues ---------- */
+
+const k = (id, extra = {}) => ({ ...blankConclusion(id), text: `Conclusion ${id}`, ...extra });
+const asClue = (id, conclusion, source, extra = {}) => ({ ...blankClue(id, conclusion), source, ...extra });
+
+test("conclusions: figured out once the eye is open and there is a text", () => {
+  assert.deepEqual(figuredOut([k("a"), k("b", { revealed: true }), k("c", { revealed: true, text: " " })]).map(c => c.id), ["b"]);
+  assert.deepEqual(figuredOut(undefined), []);
+});
+
+test("conclusions as clues: found with the text once figured out, and back again", () => {
+  const states = { "|a": { shown: true, text: "The mechanic did it" }, "Q2|b": { shown: false, text: "" } };
+  const look = (quest, id) => states[`${quest}|${id}`] ?? null;
+  const clues = [clue("x", "c"), asClue("y", "c", "a"), asClue("z", "c", "b", { quest: "Q2" }), asClue("w", "c", "gone", { found: true, text: "Old" })];
+  const followed = followConclusions(clues, look);
+  assert.deepEqual(followed.map(c => [c.id, c.found, c.text]), [
+    ["x", false, "Clue x"], ["y", true, "The mechanic did it"], ["z", false, ""], ["w", true, "Old"]
+  ]);
+  assert.equal(followConclusions(followed, look), null, "nothing left to change");
+  states["|a"].shown = false;
+  const back = followConclusions(followed, look);
+  assert.deepEqual([back[1].found, back[1].text], [false, ""], "the text goes, too");
+});
+
+test("conclusions as clues: deleting a conclusion takes this quest's clues it was with it", () => {
+  const clues = [clue("x", "b"), asClue("y", "b", "a"), asClue("z", "b", "a", { quest: "Q2" }), clue("w", "a")];
+  assert.deepEqual(removeConclusion({ conclusions: [k("a"), k("b")], clues }, "a").clues.map(c => c.id), ["x", "z"]);
+});
+
+test("players' board: conclusions figured out with their found clues, the rest loose", () => {
+  const conclusions = [k("a", { revealed: true }), k("b")];
+  const clues = [
+    clue("x", "a", { found: true }), clue("y", "a"), clue("z", "b", { found: true }),
+    asClue("w", "b", "a", { found: true, text: "Conclusion a" }), asClue("v", "b", "q", { quest: "Q2", found: true, text: "From elsewhere" })
+  ];
+  const board = playerBoard(conclusions, clues);
+  assert.deepEqual(board.sets.map(s => [s.id, s.clues.map(c => c.id)]), [["a", ["x"]]]);
+  assert.deepEqual(board.loose.map(c => c.id), ["z", "v"], "the own conclusion has its card already");
+  const both = playerBoard([k("a", { revealed: true }), k("b", { revealed: true })], clues);
+  assert.deepEqual(both.sets[1].clues.map(c => c.id), ["z", "w", "v"], "tied to the conclusion it led to");
+  assert.deepEqual(both.loose, []);
+});
+
+test("events and log: a conclusion figured out, once - and gone when taken back", () => {
+  const quest = (conclusions, clues = [], status = "active") => ({ status, objectives: [], conclusions, clues });
+  const before = quest([k("a"), k("b")], [asClue("y", "b", "a")]);
+  const after = quest([k("a", { revealed: true }), k("b")], [asClue("y", "b", "a", { found: true, text: "Conclusion a" })]);
+  const event = { kind: "conclusion", ref: "a", text: "Conclusion a" };
+  assert.deepEqual(questEvents(before, after), [event], "not a second time as a clue");
+  assert.deepEqual(logUndos(after, before), [event]);
+  assert.deepEqual(logUndos(after, quest([k("b")])), [], "deleted: the log keeps it");
+  const shown = logEvents({ ...before, status: "hidden" }, after);
+  assert.ok(shown.some(e => e.kind === "conclusion"), "a quest revealed brings what the group knows");
 });

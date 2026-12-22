@@ -16,6 +16,7 @@
 import { PAGE_TYPE } from "./constants.mjs";
 import { nextChanges, untouchedSince, chainObjectives, questsWaitedFor } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
+import { inOrder } from "./queue.mjs";
 
 /** Status right before an update, on the client that makes it. */
 const statusBefore = new Map();
@@ -29,9 +30,11 @@ export function registerNextQuests() {
     const was = statusBefore.get(page.uuid);
     statusBefore.delete(page.uuid);
     if (was === undefined || was === page.system.status) return;
-    followOn(page, was, page.system.status)
-      .then(() => wakeWaiting(page, was))
-      .catch(err => console.error("Quest Log | next quests:", err));
+    const now = page.system.status;
+    inOrder("Next quests", async () => {
+      await followOn(page, was, now);
+      await wakeWaiting(page, was);
+    });
   });
 }
 

@@ -9,6 +9,7 @@
  * - Players never need these parts, so only the GM ever decrypts.
  * - If the Data Carrier module knows a secret word in this browser, it is used too:
  *   one word for both modules.
+ * - A conclusion the group has figured out stays in plain text: the players read it.
  * - Package: {brief, obsidian, conclusions: {id: text}, followUps: {id: text}}. Packages from 0.2 hold
  *   only the brief fields; packages before 0.8 have no obsidian.
  */
@@ -82,11 +83,14 @@ export function asList(value) {
 
 const textsById = list => Object.fromEntries(list.filter(e => e.text?.trim()).map(e => [e.id, e.text]));
 
+/** Do the players read this entry already? A conclusion the group has figured out (conclusions.mjs). */
+const isOpen = entry => Boolean(entry.revealed);
+
 /** Does a set of parts (from openSecrets) hold any text worth hiding? */
 function hasText(parts) {
   return BRIEF_FIELDS.some(f => parts.brief[f]?.trim())
     || Boolean(parts.obsidian?.trim())
-    || SECRET_LISTS.some(name => parts[name].some(e => e.text?.trim()));
+    || SECRET_LISTS.some(name => parts[name].some(e => !isOpen(e) && e.text?.trim()));
 }
 
 /** The parts as they stand in plain text on the page (nothing decrypted). */
@@ -163,8 +167,8 @@ async function pack(parts, encrypted) {
   const sealed = { brief, obsidian };
   const stripped = {};
   for (const name of SECRET_LISTS) {
-    sealed[name] = textsById(lists[name]);
-    stripped[name] = lists[name].map(e => ({ ...e, text: "" }));
+    sealed[name] = textsById(lists[name].filter(e => !isOpen(e)));
+    stripped[name] = lists[name].map(e => (isOpen(e) ? e : { ...e, text: "" }));
   }
   return { brief: pickBrief(), obsidian: "", ...stripped, secret: await encrypt(key, sealed) };
 }

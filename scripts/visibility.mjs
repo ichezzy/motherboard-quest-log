@@ -26,7 +26,8 @@ export function snapshotOf(source) {
     urgent: Boolean(source.urgent),
     // As the players see them: a sub-objective only with its main objective
     objectives: seenObjectives(foundry.utils.deepClone(source.objectives ?? [])),
-    conclusions: (source.conclusions ?? []).map(c => ({ id: c.id })),
+    // Texts only of the ones the group has figured out
+    conclusions: (source.conclusions ?? []).map(c => ({ id: c.id, revealed: Boolean(c.revealed), text: c.revealed ? c.text ?? "" : "" })),
     clues: foundry.utils.deepClone(source.clues ?? []),
     handedOut: Boolean(source.rewards?.handedOut),
     received: foundry.utils.deepClone(source.rewards?.received ?? [])

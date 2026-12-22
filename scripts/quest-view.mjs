@@ -4,7 +4,7 @@
  */
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues,
+  visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues, playerBoard,
   hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel, doneBySubs,
   questsWaitedFor
 } from "./logic.mjs";
@@ -12,6 +12,7 @@ import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
 import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
+import { sourceOf, toggleConclusion } from "./conclusions.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
@@ -120,24 +121,37 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const obsidianLink = secrets?.obsidian?.trim() ?? "";
   const obsidian = obsidianLink ? { url: obsidianUrl(obsidianLink, obsidianVault()) } : null;
 
-  const clue = async c => ({
-    ...c,
-    html: c.text?.trim() ? await enrich(plainToHtml(c.text), page) : "",
-    link: linkInfo(c),
-    tilt: tiltFor(c.id)
-  });
-  // Detective board. GM: every conclusion with all its clues. Players: found clues only, as loose
-  // cards - never the conclusion, and not which clues belong together.
-  const clueSets = isGM
-    ? await Promise.all(clueGroups(secrets?.conclusions ?? system.conclusions, system.clues).map(async group => ({
-      ...group,
-      html: group.text?.trim() ? await enrich(plainToHtml(group.text), page) : "",
-      countLabel: F("MQL.View.FoundCount", { found: group.found, total: group.total }),
-      tilt: tiltFor(group.id) / 2,
-      clues: await Promise.all(group.clues.map(clue))
-    })))
-    : [];
-  const clues = isGM ? [] : await Promise.all(foundClues(system.conclusions, system.clues).map(clue));
+  const clue = async c => {
+    // A clue may be a conclusion itself, of this quest or another one (conclusions.mjs)
+    const from = c.source ? await sourceOf(page, c, secrets?.conclusions) : null;
+    const text = from ? from.text : c.text;
+    return {
+      ...c,
+      gm: isGM,
+      from,
+      html: text?.trim() ? await enrich(plainToHtml(text), page) : "",
+      link: linkInfo(c),
+      tilt: tiltFor(c.id)
+    };
+  };
+  // Detective board. GM: every conclusion with all its clues. Players: the conclusions they have
+  // figured out with the found clues that led there; the other found clues as loose cards - never
+  // which of them belong together.
+  const board = isGM
+    ? { sets: clueGroups(secrets?.conclusions ?? system.conclusions, system.clues), loose: [] }
+    : playerBoard(system.conclusions, system.clues);
+  const clueSets = await Promise.all(board.sets.map(async set => ({
+    ...set,
+    gm: isGM,
+    html: set.text?.trim() ? await enrich(plainToHtml(set.text), page) : "",
+    // The eye: only with a text to show, and not without the key in secret mode
+    eye: isGM && !briefLocked && Boolean(set.text?.trim()),
+    eyeLabel: L(set.revealed ? "MQL.View.ConclusionHide" : "MQL.View.ConclusionShow"),
+    countLabel: isGM ? F("MQL.View.FoundCount", { found: set.found, total: set.total }) : "",
+    tilt: tiltFor(set.id) / 2,
+    clues: await Promise.all(set.clues.map(clue))
+  })));
+  const clues = await Promise.all(board.loose.map(clue));
 
   // Rewards: the GM sees the plan; everyone sees what was received once it is handed out.
   // Items the GM revealed show up for the players before the hand-out, too.
@@ -182,12 +196,14 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const hasClues = Boolean(clueSets.length || clues.length);
   const gmPanel = isGM && Boolean(brief.length || briefLocked || followUps.length);
   const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, log: log.length > 0, gm: gmPanel }, openTabs.get(page.uuid));
-  const found = clueSets.reduce((sum, set) => sum + set.found, 0);
-  const total = clueSets.reduce((sum, set) => sum + set.total, 0);
+  // GM: found of all clues. Players: the cards on their board.
+  const found = isGM ? clueSets.reduce((sum, set) => sum + set.found, 0) : 0;
+  const total = isGM ? clueSets.reduce((sum, set) => sum + set.total, 0) : 0;
+  const cards = isGM ? 0 : clueSets.length + foundClues(system.conclusions, system.clues).length;
   const due = followUps.filter(f => f.due && !f.done).length;
   const tabInfo = {
     overview: {},
-    clues: { count: isGM ? `${found}/${total}` : clues.length, hint: isGM ? F("MQL.View.FoundCount", { found, total }) : "" },
+    clues: { count: isGM ? `${found}/${total}` : cards, hint: isGM ? F("MQL.View.FoundCount", { found, total }) : "" },
     log: { count: system.log.length, hint: L("MQL.View.Tabs.LogHint") },
     gm: { hint: L("MQL.View.GMOnly"), badge: due || "", badgeHint: due ? F("MQL.View.Tabs.Due", { n: due }) : "" }
   };
@@ -306,7 +322,7 @@ export function activateQuestView(root, page) {
 
   on("open-giver", () => openGiver(page));
   on("open-link", button => openLink(button.dataset.uuid));
-  on("open-quest", button => game.modules.get(MODULE_ID).api.openQuestLog(button.dataset.uuid));
+  on("open-quest", button => game.modules.get(MODULE_ID).api.openQuestLog(button.dataset.uuid, { tab: button.dataset.tab }));
 
   // The board: strings between the cards, and a short glow for clues this browser hasn't seen yet.
   // In a closed Clues tab they wait - the tab gets a dot, and they light up once it is opened.
@@ -333,6 +349,8 @@ export function activateQuestView(root, page) {
   on("toggle-found", button => page.update({
     "system.clues": toggleById(foundry.utils.deepClone(page._source.system.clues), button.dataset.id, "found")
   }));
+
+  on("toggle-conclusion", button => toggleConclusion(page, button.dataset.id));
 
   on("reveal", () => setStatus(page, "active"));
   on("hide", () => setStatus(page, "hidden"));

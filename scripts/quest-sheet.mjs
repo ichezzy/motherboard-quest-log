@@ -12,6 +12,7 @@ import { parseQuestProfile } from "./profile.mjs";
 import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
 import { currencies, resetHandOut } from "./rewards.mjs";
 import { seriesField, renameSeries } from "./series.mjs";
+import { sourceOf, conclusionChoices } from "./conclusions.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
@@ -33,7 +34,8 @@ const EDIT_TABS = [
 
 /** Same conclusions, same texts, same order? */
 function sameTexts(a, b) {
-  return a.length === b.length && a.every((entry, i) => entry.id === b[i].id && (entry.text ?? "") === (b[i].text ?? ""));
+  return a.length === b.length && a.every((entry, i) => entry.id === b[i].id && (entry.text ?? "") === (b[i].text ?? "")
+    && Boolean(entry.revealed) === Boolean(b[i].revealed));
 }
 
 /**
@@ -170,11 +172,24 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.obsidianField = this.#secretsOpen ? { field: fields.obsidian, value: secrets.obsidian } : null;
 
     const conclusions = this.#secretsOpen ? secrets.conclusions : source.conclusions;
-    context.clueGroups = clueGroups(conclusions, source.clues).map(group => ({
-      ...group,
-      text: this.#secretsOpen ? group.text : "",
-      countLabel: F("MQL.View.FoundCount", { found: group.found, total: group.total }),
-      clues: group.clues.map(clue => ({ ...clue, link: linkInfo(clue) }))
+    // Conclusions can be clues, too: of this quest and the others (conclusions.mjs)
+    const choices = this.#secretsOpen ? await conclusionChoices(page, conclusions) : [];
+    context.clueGroups = await Promise.all(clueGroups(conclusions, source.clues).map(async group => {
+      const taken = new Set(group.clues.filter(clue => clue.source).map(clue => `${clue.quest}|${clue.source}`)).add(`|${group.id}`);
+      return {
+        ...group,
+        text: this.#secretsOpen ? group.text : "",
+        eye: this.#secretsOpen && (group.revealed || Boolean(group.text?.trim())),
+        countLabel: F("MQL.View.FoundCount", { found: group.found, total: group.total }),
+        clues: await Promise.all(group.clues.map(async clue => ({
+          ...clue, link: linkInfo(clue), from: clue.source ? await sourceOf(page, clue, conclusions) : null
+        }))),
+        choices: choices
+          .map(({ label, options }) => ({
+            label, options: options.map(o => ({ value: `${o.quest}|${o.id}`, label: o.label })).filter(o => !taken.has(o.value))
+          }))
+          .filter(choice => choice.options.length)
+      };
     }));
 
     const rewards = source.rewards;
@@ -329,13 +344,29 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("delete-clue", button => this.#saveClues({ clues: removeById(this.#readClues(), rowId(button)) }));
     on("clear-link", button => this.#saveClues({ clues: patchById(this.#readClues(), rowId(button), { uuid: "", name: "" }) }));
 
+    // The eye: the group has figured this conclusion out, or not.
+    on("reveal-conclusion", button => {
+      const conclusions = this.#readConclusions();
+      const conclusion = conclusions.find(c => c.id === conclusionId(button));
+      if (conclusion) this.#saveClues({ conclusions: patchById(conclusions, conclusion.id, { revealed: !conclusion.revealed }) });
+    });
+    // A conclusion as a clue: picking one adds it.
+    for (const select of el.querySelectorAll("select[data-mql-conclusion-clue]")) {
+      select.addEventListener("change", event => {
+        event.stopPropagation(); // not a form submit
+        const [quest, source] = select.value.split("|");
+        if (!source) return;
+        this.#saveClues({ clues: [...this.#readClues(), { ...blankClue(foundry.utils.randomID(), conclusionId(select)), quest, source }] });
+      });
+    }
+
     const clueSet = el.querySelector("[data-mql-list='clues']");
     clueSet?.addEventListener("change", event => {
       event.stopPropagation(); // not a form submit
       this.#saveClues();
     });
     // Drop on a clue: link it. Drop on a conclusion: a new clue with that link.
-    for (const zone of el.querySelectorAll(".mql-clue-row, .mql-conclusion-edit")) this.#dropZone(zone, event => this.#onDropClue(event, zone));
+    for (const zone of el.querySelectorAll(".mql-clue-row:not([data-source]), .mql-conclusion-edit")) this.#dropZone(zone, event => this.#onDropClue(event, zone));
 
     // Reward items: own handlers too. Currency and text are normal form fields.
     on("delete-reward", button => this.#saveRewardItems(removeById(this.#readRewardItems(), rowId(button))));
@@ -432,19 +463,26 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   #readConclusions() {
     return [...this.element.querySelectorAll(".mql-conclusion-edit")].map(box => ({
       id: box.dataset.id,
-      text: box.querySelector(".mql-conclusion-head input[data-field='text']")?.value ?? ""
+      text: box.querySelector(".mql-conclusion-head input[data-field='text']")?.value ?? "",
+      revealed: box.dataset.revealed === "true"
     }));
   }
 
   #readClues() {
-    return [...this.element.querySelectorAll(".mql-clue-row")].map(row => ({
-      id: row.dataset.id,
-      conclusion: row.closest(".mql-conclusion-edit")?.dataset.id ?? "",
-      text: row.querySelector("input[data-field='text']")?.value ?? "",
-      uuid: row.dataset.uuid ?? "",
-      name: row.dataset.name ?? "",
-      found: Boolean(row.querySelector("input[data-field='found']")?.checked)
-    }));
+    const stored = this.document._source.system.clues ?? [];
+    return [...this.element.querySelectorAll(".mql-clue-row")].map(row => {
+      const id = row.dataset.id;
+      // A clue that is a conclusion has nothing to type or tick: it follows that conclusion.
+      const kept = row.dataset.source ? stored.find(clue => clue.id === id) : null;
+      if (kept) return { ...kept };
+      return {
+        ...blankClue(id, row.closest(".mql-conclusion-edit")?.dataset.id ?? ""),
+        text: row.querySelector("input[data-field='text']")?.value ?? "",
+        uuid: row.dataset.uuid ?? "",
+        name: row.dataset.name ?? "",
+        found: Boolean(row.querySelector("input[data-field='found']")?.checked)
+      };
+    });
   }
 
   /**
