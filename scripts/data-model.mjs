@@ -109,8 +109,6 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         received: new ArrayField(new SchemaField({ actor: textField(), text: textField() }))
       }),
 
-      // Consequences that come back later: "in session 7". GM only - in secret mode the text
-      // is empty here and lives in `secret`. Reminder: follow-ups.mjs.
       // Quests that come after this one: revealed by themselves when it ends as `when` says (next-quests.mjs)
       next: new ArrayField(new SchemaField({
         id: idField(),
@@ -118,6 +116,11 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         when: new StringField({ required: true, blank: false, choices: ["completed", "failed", "any"], initial: "completed" })
       })),
 
+      // The name of the series of quests this one begins (series.mjs). Empty = called after its first quest.
+      series: textField(),
+
+      // Consequences that come back later: "in session 7". GM only - in secret mode the text
+      // is empty here and lives in `secret`. Reminder: follow-ups.mjs.
       followUps: new ArrayField(new SchemaField({
         id: idField(),
         text: textField(),

@@ -11,6 +11,7 @@ import { openSecrets, secretValues, secretsWritable, secretModeOn, isEncrypted, 
 import { parseQuestProfile } from "./profile.mjs";
 import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
 import { currencies, resetHandOut } from "./rewards.mjs";
+import { seriesField, renameSeries } from "./series.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
@@ -193,6 +194,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
 
     context.next = this.#nextRows(source.next);
+    context.series = seriesField(page);
 
     const found = context.clueGroups.reduce((sum, group) => sum + group.found, 0);
     const total = context.clueGroups.reduce((sum, group) => sum + group.total, 0);
@@ -358,7 +360,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("delete-next", button => this.#saveNext(removeById(this.#readNext(), rowId(button))));
     el.querySelector("[data-mql-list='next']")?.addEventListener("change", event => {
       event.stopPropagation(); // not a form submit
-      this.#saveNext(this.#readNext());
+      if (event.target.matches("[data-field='series']")) renameSeries(page, event.target.value);
+      else this.#saveNext(this.#readNext());
     });
 
     // Follow-ups: own handlers as well (their texts are secret).

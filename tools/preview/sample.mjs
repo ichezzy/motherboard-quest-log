@@ -71,7 +71,18 @@ export function questView(isGM) {
     location: "Rostgrund, Südtor",
     description: "<p>Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.</p>",
     objectives,
-    follows: [{ uuid: "q-prev", name: "Der Funkturm von Halde" }],
+    // As seriesContext() in series.mjs builds it: players only get the parts they may see.
+    series: {
+      name: "Stimmen aus der Deadband",
+      steps: [
+        [{ uuid: "q-prev", name: "Der Funkturm von Halde", status: "completed", tooltip: "Completed" }],
+        [{ uuid: "q0", name: "Die stumme Bake", status: "active", current: true, tooltip: isGM ? "Active - comes after Der Funkturm von Halde (completed)" : "Active" }],
+        isGM ? [
+          { uuid: "q5", name: "Das Echo im Schacht", status: "hidden", hidden: true, tooltip: "Hidden - comes after Die stumme Bake (completed)" },
+          { uuid: "q6", name: "Grims Flucht", status: "hidden", hidden: true, tooltip: "Hidden - comes after Die stumme Bake (failed)" }
+        ] : []
+      ].filter(quests => quests.length).map(quests => ({ quests: quests.map(q => ({ ...q, icon: STATUS[q.status].icon })) }))
+    },
     progress: { done: 1, total: isGM ? 2 : 2 },
     clueSets: isGM ? clueSets : [],
     clues: isGM ? [] : clues.filter(c => c.found),
@@ -103,7 +114,7 @@ export function questView(isGM) {
 }
 
 const LIST = [
-  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Personal · Sable · Rook · 1/2 objectives", img: PORTRAIT, selected: true },
+  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Part 2 · Personal · Sable · Rook · 1/2 objectives", img: PORTRAIT, selected: true },
   { name: "Ersatzteile für Kipton", status: "active", subLine: "Optional · Kipton · 0/2 objectives" },
   { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
   { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
@@ -329,6 +340,7 @@ export function questEdit(tab = "basics") {
         options: quests.map(([value, name, status]) => ({ value, label: `${name} (${status})`, selected: value === quest })),
         whens: whens.map(([value, label]) => ({ value, label, selected: value === when })) }));
     })(),
+    series: { value: "Stimmen aus der Deadband", first: "Der Funkturm von Halde" },
     followUps: [
       { id: "f1", text: "Die Karawane kommt durch – Dank oder Vorwurf", session: 5, done: false, due: true },
       { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }

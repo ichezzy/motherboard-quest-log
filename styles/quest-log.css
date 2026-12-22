@@ -148,6 +148,37 @@
 .mql-ui .mql-fact a { color: var(--mb-text-2); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 .mql-ui .mql-fact a:hover { color: var(--mb-accent); }
 
+/* Quest series: its parts one after the other; quests of the same part one above the other */
+.mql-ui .mql-series { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-6) var(--mb-space-12); }
+.mql-ui .mql-series-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui .mql-series-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-6); list-style: none; margin: 0; padding: 0; min-width: 0; }
+.mql-ui .mql-series-step { display: inline-flex; align-items: center; gap: var(--mb-space-6); margin: 0; min-width: 0; }
+.mql-ui .mql-series-arrow { flex: none; font-size: 10px; color: var(--mb-faint); }
+.mql-ui .mql-series-quests { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.mql-ui .mql-series-part {
+  --mql-status: var(--mb-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mb-space-6);
+  max-width: 15rem;
+  padding: 3px var(--mb-space-8);
+  border: 1px solid var(--mb-line-2);
+  border-radius: var(--mb-radius);
+  background: var(--mb-card);
+  font: 600 13px/1.3 var(--mb-font-body);
+  color: var(--mb-text-2);
+  text-shadow: none;
+}
+.mql-ui .mql-series-part > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui .mql-series-part > i { flex: none; font-size: 11px; color: var(--mql-status); }
+.mql-ui .mql-series-part[data-status="active"] { --mql-status: var(--mb-amber); }
+.mql-ui .mql-series-part[data-status="completed"] { --mql-status: var(--mb-teal-light); }
+.mql-ui .mql-series-part[data-status="failed"] { --mql-status: var(--mb-danger); }
+.mql-ui a.mql-series-part { cursor: pointer; }
+.mql-ui a.mql-series-part:hover { border-color: var(--mb-accent); color: var(--mb-text); }
+.mql-ui .mql-series-part.is-current { border-color: var(--mb-accent); color: var(--mb-text); }
+.mql-ui .mql-series-part.mql-unrevealed { background: transparent; border-style: dashed; color: var(--mb-muted); }
+
 /* GM bar: the GM's buttons for this quest */
 .mql-ui .mql-gm-bar {
   display: flex;
@@ -387,6 +418,8 @@
   gap: var(--mb-space-8);
 }
 .mql-ui .mql-next-head { padding: 0 2px; font-size: 11px; }
+.mql-ui .mql-series-name { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--mb-space-10); margin: var(--mb-space-8) 0 0; }
+.mql-ui .mql-series-name > .mb-caps { display: inline-flex; align-items: center; gap: var(--mb-space-6); }
 .mql-ui .mql-objective-head,
 .mql-ui .mql-follow-up-head { padding: 0 2px; font-size: 11px; }
 .mql-ui .mql-objective-head > span:not(:first-child),

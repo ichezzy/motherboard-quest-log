@@ -5,7 +5,8 @@
  * or any end. When it ends that way, the next quest is revealed by itself - announced and
  * logged like a reveal by hand. Reopened, the quest takes it back: the next quest is hidden
  * again, as long as nothing has happened in it yet (untouchedSince in logic.mjs).
- * Several rows: different ways on (completed → B, failed → C).
+ * Several rows: different ways on (completed → B, failed → C). Tied together like this, quests
+ * form a series (series.mjs).
  *
  * Objectives can wait for a quest too (their After field, "quest:<when>:<uuid>"): when that
  * quest ends as they say, they are revealed; when it is reopened, they are hidden and unticked
@@ -14,7 +15,7 @@
  */
 import { PAGE_TYPE } from "./constants.mjs";
 import { nextChanges, untouchedSince, chainObjectives, questsWaitedFor } from "./logic.mjs";
-import { allQuests, canSee } from "./visibility.mjs";
+import { allQuests } from "./visibility.mjs";
 
 /** Status right before an update, on the client that makes it. */
 const statusBefore = new Map();
@@ -72,13 +73,3 @@ function statusOf(uuid) {
 
 /** Quest statuses for the chain in an update that doesn't change any (order.mjs). */
 export const currentStatuses = { was: statusOf, is: statusOf };
-
-/**
- * The quests a quest follows: those that list it as a next quest - as far as this user may see them.
- * @returns {Array<{uuid: string, name: string}>}
- */
-export function followsFrom(page, user = game.user) {
-  return allQuests()
-    .filter(other => other.uuid !== page.uuid && (other.system.next ?? []).some(row => row.quest === page.uuid) && canSee(other, user))
-    .map(other => ({ uuid: other.uuid, name: other.name }));
-}

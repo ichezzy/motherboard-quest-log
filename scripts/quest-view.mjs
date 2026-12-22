@@ -17,7 +17,7 @@ import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
 import { questLog, deleteLogEntry } from "./chronicle.mjs";
-import { followsFrom } from "./next-quests.mjs";
+import { seriesContext } from "./series.mjs";
 
 export const VIEW_TEMPLATE = `modules/${MODULE_ID}/templates/quest-view.hbs`;
 
@@ -215,8 +215,8 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
     description,
     objectives,
-    // The quests this one comes after (next quests), as far as this user sees them
-    follows: followsFrom(page),
+    // The series this quest is a part of, as far as this user sees it
+    series: seriesContext(page),
     outcome,
     clueSets,
     clues,

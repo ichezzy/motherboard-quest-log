@@ -16,6 +16,7 @@ import { currentSession, editSession } from "./session.mjs";
 import { dueCount, followUpsContext, markFollowUp } from "./follow-ups.mjs";
 import { openGroupBoard } from "./group-board.mjs";
 import { trackerShown, toggleTracker } from "./tracker.mjs";
+import { visibleSeries } from "./series.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -133,6 +134,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!tabs.includes(this.#tab)) this.#tab = "active";
 
     const list = sortQuests(groups[this.#tab]);
+    const series = visibleSeries();
     const selected = list.find(p => p.uuid === this.#selected) ?? list[0] ?? null;
     this.#selected = selected?.uuid ?? null;
 
@@ -165,6 +167,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           stamp: STATUS_STAMPS[status],
           progress: total ? `${done}/${total}` : "",
           subLine: [
+            series.has(page.uuid) ? F("MQL.Log.Part", { n: series.get(page.uuid).part }) : "",
             personalInfo(page)?.label ?? "",
             page.system.optional ? L("MQL.Log.Optional") : "",
             page.system.giver.name,

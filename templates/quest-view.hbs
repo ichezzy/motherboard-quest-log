@@ -32,11 +32,6 @@
         {{#if urgent}}<span class="mb-hazard mql-urgent"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</span>{{/if}}
         {{#if optional}}<span class="mb-chip mql-optional">{{localize "MQL.Log.Optional"}}</span>{{/if}}
         {{#if personal}}<span class="mb-chip mql-personal"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if}}
-        {{#each follows}}
-        <span class="mql-fact mql-follows"><i class="fa-solid fa-diagram-predecessor" inert></i> {{localize "MQL.View.Follows"}}
-          <a class="mql-follows-link" data-mql-action="open-quest" data-uuid="{{uuid}}" data-tooltip="{{localize "MQL.View.OpenQuest"}}">{{name}}</a>
-        </span>
-        {{/each}}
         {{#if giver.name}}
         <span class="mql-fact mql-giver"><i class="fa-solid fa-user" inert></i>
           {{#if giver.canOpen}}<a class="mql-giver-link" data-mql-action="open-giver" data-tooltip="{{localize "MQL.View.OpenGiver"}}">{{giver.name}}</a>{{else}}{{giver.name}}{{/if}}
@@ -59,6 +54,29 @@
     </div>
     {{/if}}
   </header>
+
+  {{#if series}}
+  {{!-- The quests of the series, part by part; quests of the same part side by side --}}
+  <nav class="mql-series" aria-label="{{localize "MQL.View.Series"}}">
+    <span class="mb-caps mql-series-title" data-tooltip="{{localize "MQL.View.Series"}}"><i class="fa-solid fa-timeline" inert></i> {{series.name}}</span>
+    <ol class="mql-series-steps">
+      {{#each series.steps}}
+      <li class="mql-series-step">
+        {{#unless @first}}<i class="fa-solid fa-arrow-right mql-series-arrow" inert></i>{{/unless}}
+        <span class="mql-series-quests">
+        {{#each quests}}
+        {{#if current}}
+        <span class="mql-series-part is-current" data-status="{{status}}" data-tooltip="{{tooltip}}" aria-current="true"><i class="{{icon}}" inert></i> <span>{{name}}</span></span>
+        {{else}}
+        <a class="mql-series-part {{#if hidden}}mql-unrevealed{{/if}}" data-status="{{status}}" data-mql-action="open-quest" data-uuid="{{uuid}}" data-tooltip="{{tooltip}}"><i class="{{icon}}" inert></i> <span>{{name}}</span></a>
+        {{/if}}
+        {{/each}}
+        </span>
+      </li>
+      {{/each}}
+    </ol>
+  </nav>
+  {{/if}}
 
   {{#if isGM}}
   <div class="mql-gm-bar">

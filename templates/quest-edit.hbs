@@ -339,6 +339,12 @@
     <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-next">
       <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddNext"}}
     </button>
+    {{#if series}}
+    <label class="mql-series-name">
+      <span class="mb-caps">{{localize "MQL.Edit.SeriesName"}} <span class="mb-help" data-tooltip="{{localize "MQL.Edit.SeriesNameHint"}}" aria-label="{{localize "MQL.Edit.SeriesNameHint"}}">?</span></span>
+      <input type="text" data-field="series" value="{{series.value}}" placeholder="{{series.first}}">
+    </label>
+    {{/if}}
   </section>
 
   {{!-- No `name` attributes in here: follow-ups are saved by their own handlers. --}}
