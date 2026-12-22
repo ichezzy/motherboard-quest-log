@@ -140,7 +140,7 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       log: new ArrayField(new SchemaField({
         id: idField(),
         kind: new StringField({ required: true, blank: false, initial: "revealed" }),
-        // The objective's or clue's id - so taking it back removes the entry again
+        // The objective's, clue's or conclusion's id - so taking it back removes the entry again
         ref: textField(),
         text: textField(),
         // For "closed": completed, failed or abandoned

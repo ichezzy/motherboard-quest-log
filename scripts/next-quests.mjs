@@ -31,9 +31,11 @@ export function registerNextQuests() {
     statusBefore.delete(page.uuid);
     if (was === undefined || was === page.system.status) return;
     const now = page.system.status;
+    // Objectives first: a next quest then comes with its objectives in one go - and an objective
+    // this quest revealed there doesn't count as "something has happened" when it is taken back.
     inOrder("Next quests", async () => {
-      await followOn(page, was, now);
       await wakeWaiting(page, was);
+      await followOn(page, was, now);
     });
   });
 }
