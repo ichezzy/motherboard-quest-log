@@ -1,6 +1,6 @@
 /**
  * A tiny stand-in for Foundry's documents and hooks, with the module's real hooks for order,
- * conclusions, the chronicle and next quests registered. For tests that follow a change from quest to quest.
+ * conclusions, waiting, the chronicle and next quests registered. For tests that follow a change from quest to quest.
  */
 import { PAGE_TYPE } from "../scripts/constants.mjs";
 
@@ -61,13 +61,23 @@ export function quest(id, system = {}) {
 
 const { registerOrder } = await import("../scripts/order.mjs");
 const { registerConclusions } = await import("../scripts/conclusions.mjs");
+const { registerWaiting } = await import("../scripts/waiting.mjs");
 const { registerChronicle } = await import("../scripts/chronicle.mjs");
 const { registerNextQuests } = await import("../scripts/next-quests.mjs");
 const { inOrder } = await import("../scripts/queue.mjs");
 registerOrder();
 registerConclusions();
+registerWaiting();
 registerChronicle();
 registerNextQuests();
 
-/** Everything a change set off in other quests is done. */
-export const settled = () => inOrder("test", async () => {});
+/** Everything a change set off in other quests is done - also what that set off in turn. */
+export async function settled() {
+  for (let round = 0; round < 10; round++) await inOrder("test", async () => {});
+}
+
+/** A fresh world: every quest deleted. */
+export function clearQuests() {
+  for (const page of pages) Hooks.call("deleteJournalEntryPage", page);
+  pages.length = 0;
+}

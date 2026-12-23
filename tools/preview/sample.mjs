@@ -25,7 +25,8 @@ export function questView(isGM) {
     { id: "k2", conclusion: "c1", found: true, html: "Frische Ölspuren am Kabelschacht – Werkstattöl, kein Maschinenöl." },
     { id: "k3", conclusion: "c1", found: false, html: "Grim trägt neue Stiefel, die er sich nicht leisten kann.", link: link("fa-solid fa-user", "Grim", false) },
     { id: "k4", conclusion: "c2", found: true, html: "Eine Quittung über 40 Bytes in Grims Spind.", link: link("fa-solid fa-suitcase", "Zerknitterte Quittung") },
-    { id: "k5", conclusion: "c2", found: false, html: "Ein Händler in Nodport bietet eine Anthanen-Spule an." },
+    { id: "k5", conclusion: "c2", found: false, html: "Ein Händler in Nodport bietet eine Anthanen-Spule an.",
+      waits: isGM ? "Found by itself after: “Den Kabelschacht unter der Bake untersuchen” done" : "" },
     // Conclusions as clues: one of this quest, one of another
     { id: "k6", conclusion: "c2", found: true, html: "Jemand aus der Wartungscrew hat die Bake sabotiert", from: {} },
     { id: "k7", conclusion: "c2", found: true, html: "Der Funkturm wurde mit derselben Spule betrieben", from: { quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
@@ -258,6 +259,14 @@ const field = (name, type = "text", extra = {}) => {
   const { label, hint } = name.replace(/^system./, "").split(".").reduce((o, k) => o?.[k], lang.MQL.Quest.FIELDS) ?? {};
   return { name, label, hint, type, ...extra };
 };
+/** What a clue can wait for in this quest, as waitChoices() in waiting.mjs lists it. */
+const waitChoices = [
+  { label: lang.MQL.Wait.Group.objective, options: ["Den Kabelschacht unter der Bake untersuchen", "Die Abdeckung aufschrauben", "Die Ersatzspule auftreiben"].map(label => ({ value: label, label })) },
+  { label: lang.MQL.Wait.Group.clue, options: ["Frische Ölspuren am Kabelschacht.", "Eine Quittung über 40 Bytes."].map(label => ({ value: label, label })) },
+  { label: lang.MQL.Wait.Group.conclusion, options: ["Die Spule wurde nach Nodport verkauft"].map(label => ({ value: label, label })) },
+  { label: lang.MQL.Wait.Group.quest, options: ["Completed", "Failed", "Over, either way"].map(label => ({ value: label, label })) }
+];
+
 export function questEdit(tab = "basics") {
   return {
     systemFields: {
@@ -306,6 +315,8 @@ export function questEdit(tab = "basics") {
     afterQuestOptions: [["q5", "Das Echo im Schacht", "Hidden"], ["q6", "Grims Flucht", "Hidden"], ["q2", "Ein Lied für Nachglut", "Active"]]
       .map(([value, name, status]) => ({ value, label: `${name} (${status})` })),
     afterWhens: [["completed", "Completed"], ["failed", "Failed"], ["any", "Over, either way"]].map(([value, label]) => ({ value, label })),
+    waitQuests: [["", "This quest"], ["q5", "Das Echo im Schacht (Hidden)"], ["q0", "Der Funkturm von Halde (Completed)"], ["q2", "Ein Lied für Nachglut (Active)"]]
+      .map(([value, label]) => ({ value, label })),
     clueGroups: [
       { id: "c1", text: "Jemand aus der Wartungscrew hat die Bake sabotiert", few: false, countLabel: "2 of 3 found", revealed: true, eye: true, choices: [
         { label: "This quest", options: [{ value: "|c2", label: "Die Spule wurde nach Nodport verkauft" }] },
@@ -314,13 +325,17 @@ export function questEdit(tab = "basics") {
         { id: "k1", text: "Das Logbuch bricht mitten in Grims Schicht ab.", uuid: "J.x", name: "Logbuch der Bake", found: true,
           link: { uuid: "J.x", name: "Logbuch der Bake", icon: "fa-solid fa-compact-disc" } },
         { id: "k2", text: "Frische Ölspuren am Kabelschacht.", uuid: "", name: "", found: true, link: null },
-        { id: "k3", text: "Grim trägt neue Stiefel.", uuid: "A.g", name: "Grim", found: false, link: { uuid: "A.g", name: "Grim", icon: "fa-solid fa-user" } }
-      ] },
+        { id: "k3", text: "Grim trägt neue Stiefel.", uuid: "A.g", name: "Grim", found: false, link: { uuid: "A.g", name: "Grim", icon: "fa-solid fa-user" }, afterOpen: true, waits: [
+          { ref: "objective:o1:", icon: "fa-solid fa-square-check", short: "Mit Rook am Südtor sprechen", hint: lang.MQL.Wait.RemoveMet, met: true },
+          { ref: "clue:k9:q2", icon: "fa-solid fa-magnifying-glass", short: "Ein Lied für Nachglut · Ein Notenblatt mit Ferrond-Stempel, halb verbrannt.", hint: lang.MQL.Wait.Remove },
+          { ref: "quest:completed:q0", icon: "fa-solid fa-book-open", short: "Der Funkturm von Halde (completed)", hint: lang.MQL.Wait.Remove }
+        ] }
+      ].map(clue => ({ waits: [], waitsTooltip: lang.MQL.Wait.ClueNone, waitChoices, ...clue })) },
       { id: "c2", text: "Die Spule wurde nach Nodport verkauft", few: false, countLabel: "3 of 4 found", revealed: false, eye: true, choices: [
         { label: "Ein Lied für Nachglut", options: [{ value: "q2|c8", label: "Das Lied ist ein Rufzeichen" }] }
       ], clues: [
-        { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null },
-        { id: "k5", text: "", uuid: "", name: "", found: false, link: null },
+        { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null, waits: [], waitsTooltip: lang.MQL.Wait.ClueNone },
+        { id: "k5", text: "", uuid: "", name: "", found: false, link: null, waits: [], waitsTooltip: lang.MQL.Wait.ClueNone },
         { id: "k6", source: "c1", found: true, from: { text: "Jemand aus der Wartungscrew hat die Bake sabotiert" } },
         { id: "k7", source: "c9", found: true, from: { text: "Der Funkturm wurde mit derselben Spule betrieben", quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
       ] }

@@ -29,7 +29,7 @@ For quick tests without a release:
 2. From the repo folder: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1` - runs the tests and copies only the module files via `scp`.
 3. A new module needs a Foundry restart. Updates: F5 in the world is usually enough; a changed `module.json` (e.g. new style files) needs *Return to Setup* and launching the world again.
 
-**Playtest quests:** the test copy brings a small quest line with everything set up - quests that follow each other, objectives that wait, conclusions as clues. As GM, run this in a script macro:
+**Playtest quests:** the test copy brings a small quest line with everything set up - quests that follow each other, objectives and clues that wait, conclusions as clues. As GM, run this in a script macro:
 
 ```js
 (await import("/modules/motherboard-quest-log/playtest/quests.mjs")).playtest();
@@ -100,6 +100,7 @@ Set it up once, and the quest log follows the story on its own. Whatever is reve
 
 - **Objectives in order** - the chain button **After** on an objective picks what it waits for: one or more objectives above it. It is revealed by itself as soon as all of them are done; until then only the GM sees it, with what it waits for. Several objectives can wait for the same one. Take one back and everything after it is hidden and unticked again, log entries included.
 - **Objectives that wait for a quest** - under **After** you can also pick another quest and how it has to end: completed, failed, or over either way. If the objective waits for objectives as well, all of it has to be met. Reopen that quest and the objective is hidden again.
+- **Clues that wait** - the chain button on a clue (tab **Clues** in the edit window) picks what has to happen for the group to get it: pick the quest - this one or any other - and then an objective done, another clue found, a conclusion figured out, or how the quest ends. A pick saves right away; with several, all of them have to happen. The clue is then found by itself, and that can set off the next one. Take one of those things back and the clue is gone again, log entry included - but a clue you ticked yourself stays. Picking something that has happened already gives nothing away. Until a clue is found, its card shows the GM a chain with what it waits for.
 - **Sub-objectives** - indent an objective to put it under the one above. Players see it only together with that one, and the main objective is done by itself once all of its required sub-objectives are. Progress counts main objectives.
 - **Next quests** (tab **GM**) - which quests come after this one, and for which ending: completed, failed, or over either way. Different rows are different ways on. When the quest ends that way, the next one is revealed by itself. Reopen the quest and the next one is hidden again - as long as nothing has happened in it yet.
 - **Series** - quests tied together like this form a series. Each shows a strip with the parts in order, a click opens them; the list says "Part 2". Players only see the parts they may see, the GM sees all, hidden ones faded with what they come after. A series is called like its first quest until you enter a **Series name** in the tab **GM** - it goes for all of its quests.
@@ -201,6 +202,7 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `scripts/order.mjs` | Objectives in order: revealing what waited, taking it back, main objectives done by their sub-objectives |
 | `scripts/next-quests.mjs` | Quests that follow each other, objectives that wait for a quest |
 | `scripts/series.mjs`, `scripts/series-logic.mjs` | Quest series: the strip, the name (logic tested) |
+| `scripts/waiting.mjs`, `scripts/waiting-logic.mjs` | Clues that wait for something to happen, in any quest |
 | `scripts/queue.mjs` | Runs updates of other quests one after the other |
 | `scripts/rewards.mjs` | Hand-out dialog: items, currency, chat |
 | `scripts/session.mjs` | Session number, "Start session" dialog |

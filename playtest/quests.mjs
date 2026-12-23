@@ -1,6 +1,6 @@
 /**
- * Playtest quests: a small quest line that has everything of 0.12 set up already - quests that
- * follow each other, objectives that wait, conclusions as clues. For testing in a running world.
+ * Playtest quests: a small quest line with everything set up already - quests that follow each
+ * other, objectives and clues that wait, conclusions as clues. For testing in a running world.
  *
  * Only on test copies: tools/deploy.ps1 copies this folder to the server, releases leave it out.
  * In Foundry, as GM, run this in a script macro:
@@ -18,6 +18,7 @@ const FLAG = "playtest";
 
 const objective = (id, text, extra = {}) => ({ id, text, revealed: true, ...extra });
 const clue = (id, conclusion, text, found = false) => ({ id, conclusion, text, found });
+const waitingClue = (id, conclusion, text, ...after) => ({ ...clue(id, conclusion, text), after });
 const conclusionClue = (id, conclusion, source, quest = "") => ({ id, conclusion, source, quest });
 
 /** The keys of the quests below. */
@@ -27,6 +28,8 @@ export const QUEST_KEYS = ["t1", "t2", "t3", "t4", "t5", "t6"];
  * The quests, ready to create.
  *   T1 → T3 (completed) or T4 (failed) → T5: a series
  *   T2: objectives that wait for T1, a clue that is a conclusion of T1
+ *   Clues that wait: T1's objective → a clue in T1 → (with an objective of T2) a clue in T2;
+ *   T1's conclusion → a clue in T2; T2's objective → a clue in T1
  *   T6: a long name with both tags, for the tracker
  * @param {Record<string, string>} uuid   each quest's uuid, by key
  * @param {string[]} characters           whose quests they are (actor uuids)
@@ -52,9 +55,9 @@ export function questLine(uuid, characters, together = characters) {
         clues: [
           clue("k1", "c1", "Um 03:12 laufen alle Zähler im Keller rückwärts.", true),
           clue("k2", "c1", "Frische Klemmen am Hauptkabel – sauber gesetzt, von jemandem vom Fach.", true),
-          clue("k3", "c1", "Ilkas Nachtliste: jede Nacht dieselben zwölf Minuten."),
+          waitingClue("k3", "c1", "Ilkas Nachtliste: jede Nacht dieselben zwölf Minuten.", "objective:a2:"),
           clue("k4", "c2", "Nasse Stiefelspuren, die im Keller an der Wand enden.", true),
-          clue("k5", "c2", "Ein Bauplan von Block Neun mit einem Schacht, den es nicht geben dürfte."),
+          waitingClue("k5", "c2", "Ein Bauplan von Block Neun mit einem Schacht, den es nicht geben dürfte.", "objective:b2:" + uuid.t2),
           clue("k6", "c2", "Kinder erzählen, das Pumpwerk summt nachts."),
           clue("k7", "c2", "Der Nachtwächter bekommt Geld dafür, den Hof nicht zu betreten."),
           conclusionClue("k8", "c2", "c1")
@@ -82,8 +85,9 @@ export function questLine(uuid, characters, together = characters) {
         conclusions: [{ id: "d1", text: "Thessas Uhr gibt dem Stromdieb den Takt" }],
         clues: [
           clue("m1", "d1", "Die Uhr tickt nachts genau zwölf Minuten lang.", true),
-          clue("m2", "d1", "Im Auftragsbuch steht statt eines Namens nur „03:12“."),
-          conclusionClue("m3", "d1", "c1", uuid.t1)
+          waitingClue("m2", "d1", "Im Auftragsbuch steht statt eines Namens nur „03:12“.", "objective:b1:", "clue:k3:" + uuid.t1),
+          conclusionClue("m3", "d1", "c1", uuid.t1),
+          waitingClue("m4", "d1", "Thessa erkennt die Klemmen: Sie hat sie selbst verkauft.", "conclusion:c1:" + uuid.t1)
         ]
       }
     },

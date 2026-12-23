@@ -76,7 +76,7 @@ export async function toggleConclusion(page, id) {
 }
 
 /** The conclusions of a quest with their texts, for the GM; without the secret word only what is readable. */
-async function conclusionsOf(page) {
+export async function conclusionsOf(page) {
   try {
     return (await openSecrets(page)).conclusions;
   } catch {

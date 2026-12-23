@@ -13,6 +13,8 @@ import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
 import { currencies, resetHandOut } from "./rewards.mjs";
 import { seriesField, renameSeries } from "./series.mjs";
 import { sourceOf, conclusionChoices } from "./conclusions.mjs";
+import { addWait, removeWait, waitRef } from "./waiting-logic.mjs";
+import { waitLabels, waitChoices } from "./waiting.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
@@ -122,7 +124,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /** Field that gets the focus after the next render (a freshly added row). */
   #focus = null;
 
-  /** Objectives whose After picker is open: kept while the sheet re-renders. */
+  /** Objectives and clues whose After picker is open: kept while the sheet re-renders. */
   #openAfter = new Set();
 
   /** The open tab of the edit window: kept while the sheet re-renders after each save. */
@@ -174,6 +176,9 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const conclusions = this.#secretsOpen ? secrets.conclusions : source.conclusions;
     // Conclusions can be clues, too: of this quest and the others (conclusions.mjs)
     const choices = this.#secretsOpen ? await conclusionChoices(page, conclusions) : [];
+    // What a clue can wait for: this quest first, the others by name (their things are loaded when picked)
+    context.waitQuests = [{ value: "", label: L("MQL.Edit.ThisQuest") }, ...context.afterQuestOptions];
+    const waits = await waitChoices(page, "", conclusions);
     context.clueGroups = await Promise.all(clueGroups(conclusions, source.clues).map(async group => {
       const taken = new Set(group.clues.filter(clue => clue.source).map(clue => `${clue.quest}|${clue.source}`)).add(`|${group.id}`);
       return {
@@ -182,7 +187,10 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         eye: this.#secretsOpen && (group.revealed || Boolean(group.text?.trim())),
         countLabel: F("MQL.View.FoundCount", { found: group.found, total: group.total }),
         clues: await Promise.all(group.clues.map(async clue => ({
-          ...clue, link: linkInfo(clue), from: clue.source ? await sourceOf(page, clue, conclusions) : null
+          ...clue,
+          link: linkInfo(clue),
+          from: clue.source ? await sourceOf(page, clue, conclusions) : null,
+          ...(await this.#waitRow(clue, "clue", waits, conclusions))
         }))),
         choices: choices
           .map(({ label, options }) => ({
@@ -302,7 +310,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       if (open) this.#openAfter.add(id);
       else this.#openAfter.delete(id);
       button.setAttribute("aria-expanded", String(open));
-      const picker = button.closest(".mql-objective-row")?.querySelector(".mql-after-picker");
+      const picker = button.closest("[data-id]")?.querySelector(".mql-after-picker");
       if (picker) picker.hidden = !open;
     });
     on("toggle-after", button => this.#saveObjectives(toggleAfter(this.#readObjectives(), rowId(button), button.dataset.after)));
@@ -342,6 +350,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#saveClues({ clues: [...this.#readClues(), blankClue(id, conclusionId(button))] });
     });
     on("delete-clue", button => this.#saveClues({ clues: removeById(this.#readClues(), rowId(button)) }));
+    this.#activateWaits(el.querySelector("[data-mql-list='clues']"), () => this.#readClues(), clues => this.#saveClues({ clues }));
     on("clear-link", button => this.#saveClues({ clues: patchById(this.#readClues(), rowId(button), { uuid: "", name: "" }) }));
 
     // The eye: the group has figured this conclusion out, or not.
@@ -472,15 +481,17 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const stored = this.document._source.system.clues ?? [];
     return [...this.element.querySelectorAll(".mql-clue-row")].map(row => {
       const id = row.dataset.id;
+      const kept = stored.find(clue => clue.id === id);
       // A clue that is a conclusion has nothing to type or tick: it follows that conclusion.
-      const kept = row.dataset.source ? stored.find(clue => clue.id === id) : null;
-      if (kept) return { ...kept };
+      if (kept && row.dataset.source) return { ...kept };
       return {
         ...blankClue(id, row.closest(".mql-conclusion-edit")?.dataset.id ?? ""),
         text: row.querySelector("input[data-field='text']")?.value ?? "",
         uuid: row.dataset.uuid ?? "",
         name: row.dataset.name ?? "",
-        found: Boolean(row.querySelector("input[data-field='found']")?.checked)
+        found: Boolean(row.querySelector("input[data-field='found']")?.checked),
+        after: [...(kept?.after ?? [])],
+        auto: Boolean(kept?.auto)
       };
     });
   }
@@ -696,6 +707,63 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         subLabel: L(objective.sub ? "MQL.Edit.Outdent" : "MQL.Edit.Indent")
       };
     });
+  }
+
+  /**
+   * What the template needs for an entry that can wait (waitToggle and waitPicker in quest-edit.hbs).
+   * @param {{id: string, after?: string[]}} entry
+   * @param {string} kind          what the entry is itself - it can't wait for itself
+   * @param {object[]} choices     what there is to wait for in this quest (waitChoices)
+   * @param {object[]} conclusions this quest's, opened already
+   */
+  async #waitRow(entry, kind, choices, conclusions) {
+    const waits = await waitLabels(this.document, entry.after, conclusions);
+    const taken = new Set(entry.after ?? []).add(waitRef(kind, entry.id));
+    return {
+      waits: waits.map(wait => ({ ...wait, hint: F(wait.met ? "MQL.Wait.RemoveMet" : "MQL.Wait.Remove", { label: wait.label }) })),
+      waitsTooltip: waits.length ? F("MQL.Wait.Clue", { list: waits.map(wait => wait.label).join(", ") }) : L("MQL.Wait.ClueNone"),
+      waitChoices: choices.map(({ label, options }) => ({ label, options: options.filter(o => !taken.has(o.value)) })).filter(group => group.options.length),
+      afterOpen: this.#openAfter.has(entry.id)
+    };
+  }
+
+  /**
+   * The pickers for what an entry waits for, in one list of the form: first the quest, then what has
+   * to happen in it. A pick saves right away.
+   * @param {HTMLElement} list
+   * @param {() => object[]} read             the entries as they stand in the form
+   * @param {(entries: object[]) => any} save
+   */
+  #activateWaits(list, read, save) {
+    for (const picker of list?.querySelectorAll("[data-mql-waits]") ?? []) {
+      const id = picker.closest("[data-id]").dataset.id;
+      const quest = picker.querySelector("[data-field='wait-quest']");
+      const what = picker.querySelector("[data-field='wait-for']");
+      const [first, ...own] = what.children;
+      picker.addEventListener("change", async event => {
+        event.stopPropagation(); // not a form submit, and not a change to the list
+        if (event.target === what) {
+          if (what.value) save(addWait(read(), id, what.value));
+          return;
+        }
+        const uuid = quest.value;
+        const groups = uuid ? await waitChoices(this.document, uuid) : null;
+        if (quest.value !== uuid) return; // picked another one in the meantime
+        what.replaceChildren(first, ...(groups ? groups.map(({ label, options }) => {
+          const group = document.createElement("optgroup");
+          group.label = label;
+          group.append(...options.map(o => new Option(o.label, o.value)));
+          return group;
+        }) : own));
+        what.value = "";
+      });
+      for (const button of picker.querySelectorAll("[data-mql-action='remove-wait']")) {
+        button.addEventListener("click", event => {
+          event.preventDefault();
+          save(removeWait(read(), id, button.dataset.ref));
+        });
+      }
+    }
   }
 
   #saveObjectives(objectives) {

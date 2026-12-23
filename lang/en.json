@@ -156,7 +156,7 @@
       "BriefHint": "Only you see this, but it is not encrypted: a player who opens the browser console could read it. Turn on Settings → Motherboard: Quest Log → Secret mode.",
       "BriefEncrypted": "Only you see this. Encrypted when saved - only your browser knows the secret word.",
       "Clues": "Clues",
-      "CluesHint": "Three Clue Rule: for every conclusion the group should draw, at least three clues in different places. Players only see found clues. Once the group has figured a conclusion out, open its eye: players see it with the clues that led there. A conclusion can be a clue for another one, also in another quest. Drag a journal page, Data Carrier, item or actor onto a clue to link it, or onto a conclusion for a new clue. Linked journal pages and Data Carriers count as found as soon as a player may see them.",
+      "CluesHint": "Three Clue Rule: for every conclusion the group should draw, at least three clues in different places. Players only see found clues. Once the group has figured a conclusion out, open its eye: players see it with the clues that led there. A conclusion can be a clue for another one, also in another quest. With the chain you pick what has to happen - here or in another quest - for a clue to be found by itself. Drag a journal page, Data Carrier, item or actor onto a clue to link it, or onto a conclusion for a new clue. Linked journal pages and Data Carriers count as found as soon as a player may see them.",
       "Conclusion": "Conclusion",
       "ConclusionPlaceholder": "What should the group figure out?",
       "ConclusionsLocked": "The conclusions are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change them. Clues still work.",
@@ -220,6 +220,29 @@
       },
       "RewardShow": "Hidden from the players until the hand-out. Click to show it to them now.",
       "RewardHide": "The players see this item already. Click to hide it until the hand-out."
+    },
+    "Wait": {
+      "objective": "“{text}” done",
+      "clue": "clue “{text}” found",
+      "conclusion": "“{text}” figured out",
+      "In": "{label} in {quest}",
+      "Clue": "Found by itself after: {list}",
+      "ClueNone": "Found when you tick it - click to pick what has to happen for it to be found by itself",
+      "Quest": "In which quest",
+      "Pick": "What has to happen …",
+      "Remove": "Waits for: {label}. Click to remove",
+      "RemoveMet": "Has happened already: {label}. Click to remove",
+      "Group": {
+        "quest": "The quest is",
+        "objective": "Objective done",
+        "clue": "Clue found",
+        "conclusion": "Conclusion figured out"
+      },
+      "Unnamed": {
+        "objective": "Objective {n}",
+        "clue": "Clue {n}",
+        "conclusion": "Conclusion {n}"
+      }
     },
     "Clue": {
       "Missing": "The linked document doesn't exist any more.",

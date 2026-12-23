@@ -143,6 +143,9 @@
 }
 .mql-board .mql-card-check:hover { opacity: 1; }
 .mql-board .mql-card-clue:has(.mql-card-check) { padding-right: 1.7rem; }
+/* GM: a clue that waits for something - right below the tick box */
+.mql-board .mql-card-waits { position: absolute; top: 1.75rem; right: 0.15rem; width: 1.5rem; text-align: center; font-size: 11px; cursor: help; }
+.mql-board .mql-card-clue:has(.mql-card-waits) { min-height: 3.2rem; }
 .mql-board span.mql-card-check { cursor: help; opacity: 0.55; }
 
 .mql-board .mql-card-clue.mql-unfound {

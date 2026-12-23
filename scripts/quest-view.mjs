@@ -13,6 +13,7 @@ import { openSecrets } from "./secret.mjs";
 import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { sourceOf, toggleConclusion } from "./conclusions.mjs";
+import { waitLabels } from "./waiting.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
@@ -125,9 +126,12 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     // A clue may be a conclusion itself, of this quest or another one (conclusions.mjs)
     const from = c.source ? await sourceOf(page, c, secrets?.conclusions) : null;
     const text = from ? from.text : c.text;
+    // GM: not found yet, waiting for something to happen (waiting.mjs)
+    const needs = isGM && !c.found && !c.source ? await waitLabels(page, c.after, secrets?.conclusions) : [];
     return {
       ...c,
       gm: isGM,
+      waits: needs.length ? F("MQL.Wait.Clue", { list: needs.map(need => need.label).join(", ") }) : "",
       from,
       html: text?.trim() ? await enrich(plainToHtml(text), page) : "",
       link: linkInfo(c),

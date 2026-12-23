@@ -92,7 +92,11 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         // The clue is a conclusion itself: its id, and its quest if that is another one ("" = this one).
         // Found and text follow it (conclusions.mjs).
         source: textField(),
-        quest: textField()
+        quest: textField(),
+        // Waits for these things to happen, here or in other quests: found by itself then (waiting.mjs) …
+        after: new ArrayField(new StringField({ required: true, blank: false })),
+        // … and marked, so it is taken back by itself, too. Not for clues the GM ticked.
+        auto: new BooleanField({ initial: false })
       })),
 
       // What the group gets. GM only until it is handed out (rewards.mjs); then players see `received`.

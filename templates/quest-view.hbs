@@ -240,6 +240,7 @@
             <i class="{{#if found}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
           </button>
           {{/if}}
+          {{#if waits}}<i class="fa-solid fa-link mql-card-waits" data-tooltip="{{waits}}" aria-label="{{waits}}" role="img"></i>{{/if}}
           {{/if}}
           {{> clueBody}}
         </li>

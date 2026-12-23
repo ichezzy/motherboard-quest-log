@@ -244,8 +244,8 @@
 .mql-ui .mql-plate.mql-objective.is-sub { margin-left: 28px; min-height: 36px; }
 /* After: the chain button and its picker below the row */
 .mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
-.mql-ui .mql-objective-row .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
-.mql-ui .mql-objective-row .mql-after-toggle.is-linked:not(#mb):not(#mb) { color: var(--mb-accent); }
+.mql-ui .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
+.mql-ui .mql-after-toggle.is-linked:not(#mb):not(#mb) { color: var(--mb-accent); }
 .mql-ui .mql-after-count { position: absolute; right: -2px; bottom: -2px; font: 700 10px/1 var(--mb-font-head); color: var(--mb-accent); }
 .mql-ui .mql-after-picker {
   grid-column: 1 / -1;
@@ -266,6 +266,18 @@
   align-items: center;
   gap: var(--mb-space-6);
 }
+
+/* Waiting for anything in any quest: which quest, and what has to happen there */
+.mql-ui .mql-wait-add {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--mb-space-6);
+}
+.mql-ui .mql-wait-add select { min-width: 0; text-overflow: ellipsis; }
+.mql-ui .mql-wait-met { color: var(--mb-teal-light); }
+/* Whole sentences: easier to read as they were written */
+.mql-ui .mql-after-picker .mql-wait:not(#mb):not(#mb) { text-transform: none; letter-spacing: 0.2px; font-weight: 600; }
 
 /* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
 .mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }
@@ -450,7 +462,7 @@
 .mql-ui .mql-conclusion-head input[type="text"] { flex: 1; min-width: 0; font-weight: 700; }
 .mql-ui .mql-clue-row {
   display: grid;
-  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) 30px auto auto;
   align-items: center;
   gap: var(--mb-space-8);
   padding: 2px;

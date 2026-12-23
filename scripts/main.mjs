@@ -7,6 +7,7 @@ import { registerOrder } from "./order.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerNextQuests } from "./next-quests.mjs";
 import { registerConclusions } from "./conclusions.mjs";
+import { registerWaiting } from "./waiting.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
 import { openQuestLog, toggleQuestLog, refreshQuestLog } from "./quest-log.mjs";
 import { registerDirectorySetting, onRenderJournalDirectory, refreshDirectory, openQuestLinksInQuestLog } from "./directory.mjs";
@@ -40,8 +41,9 @@ Hooks.once("init", () => {
   registerVisibility();
   registerOrder(); // before the chronicle: it logs what the chain reveals
   registerConclusions(); // before the chronicle, too: clues that are conclusions
+  registerWaiting(); // after both: clues can wait for objectives and conclusions
   registerChronicle();
-  registerNextQuests();
+  registerNextQuests(); // after waiting: what a next quest waits for has opened before it is revealed
   registerClues();
   registerRewards();
   registerGroupBoard();

@@ -488,7 +488,7 @@ export function blankConclusion(id) {
 }
 
 export function blankClue(id, conclusion) {
-  return { id, conclusion, text: "", uuid: "", name: "", found: false, source: "", quest: "" };
+  return { id, conclusion, text: "", uuid: "", name: "", found: false, source: "", quest: "", after: [], auto: false };
 }
 
 /** Is this clue a conclusion of the same quest? */

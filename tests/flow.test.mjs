@@ -5,7 +5,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { blankClue, blankConclusion, blankNext, questRef } from "../scripts/logic.mjs";
-import { pages, quest, settled } from "./stand-in.mjs";
+import { clearQuests, quest, settled } from "./stand-in.mjs";
 
 const { toggleConclusion, sourceOf } = await import("../scripts/conclusions.mjs");
 
@@ -14,7 +14,7 @@ const conclusion = (id, extra = {}) => ({ ...blankConclusion(id), text: `Conclus
 const from = (id, under, source, other = "") => ({ ...blankClue(id, under), source, quest: other });
 const objective = (id, extra = {}) => ({ id, text: id, revealed: true, done: false, optional: false, sub: false, after: [], ...extra });
 
-beforeEach(() => { pages.length = 0; });
+beforeEach(clearQuests);
 
 test("a conclusion figured out: logged, and found as a clue here and in another quest - and all back again", async () => {
   const a = quest("A", { conclusions: [conclusion("a1"), conclusion("a2")], clues: [from("own", "a2", "a1")] });

@@ -1,3 +1,28 @@
+{{!-- What an entry waits for (waiting.mjs): the chain button in its row, and the picker below it. No `name`: saved by a handler of its own. --}}
+{{#*inline "waitToggle"}}
+<button type="button" class="mb-icon-btn mql-after-toggle {{#if waits.length}}is-linked{{/if}}" data-mql-action="after-picker"
+        aria-expanded="{{#if afterOpen}}true{{else}}false{{/if}}" data-tooltip="{{waitsTooltip}}" aria-label="{{waitsTooltip}}">
+  <i class="fa-solid fa-link" inert></i>{{#if waits.length}}<span class="mql-after-count">{{waits.length}}</span>{{/if}}
+</button>
+{{/inline}}
+{{#*inline "waitPicker"}}
+<div class="mql-after-picker" data-mql-waits {{#unless afterOpen}}hidden{{/unless}}>
+  <span class="mb-caps">{{localize "MQL.Edit.After"}}</span>
+  {{#each waits}}
+  <button type="button" class="mb-btn is-ghost is-small mql-wait" data-mql-action="remove-wait" data-ref="{{ref}}" aria-pressed="true"
+          data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{short}}{{#if met}} <i class="fa-solid fa-check mql-wait-met" inert></i>{{/if}}</button>
+  {{/each}}
+  <span class="mql-wait-add">
+    <select data-field="wait-quest" aria-label="{{localize "MQL.Wait.Quest"}}">
+      {{#each quests}}<option value="{{value}}">{{label}}</option>{{/each}}
+    </select>
+    <select data-field="wait-for" aria-label="{{localize "MQL.Wait.Pick"}}">
+      <option value="">{{localize "MQL.Wait.Pick"}}</option>
+      {{#each waitChoices}}<optgroup label="{{label}}">{{#each options}}<option value="{{value}}">{{label}}</option>{{/each}}</optgroup>{{/each}}
+    </select>
+  </span>
+</div>
+{{/inline}}
 {{#*inline "help"}}{{#if text}}<span class="mb-help" data-tooltip="{{text}}" aria-label="{{text}}">?</span>{{/if}}{{/inline}}
 {{#*inline "head"}}
 <div class="mb-section-head">
@@ -206,6 +231,7 @@
             <span class="mql-clue-link-name">{{#if from.quest}}{{from.quest.name}}{{else}}{{localize "MQL.Edit.Conclusion"}}{{/if}}</span>
           </span>
           <span class="mql-clue-source">{{#if from.text}}{{from.text}}{{else}}<em>{{from.note}}</em>{{/if}}</span>
+          <span></span>
           <label class="mql-found-toggle" data-tooltip="{{localize "MQL.View.FoundBySource"}}">
             <input type="checkbox" {{checked found}} disabled> {{localize "MQL.Edit.Found"}}
           </label>
@@ -228,12 +254,14 @@
           </span>
           <input type="text" data-field="text" value="{{text}}"
                  placeholder="{{localize "MQL.Edit.CluePlaceholder"}}" aria-label="{{localize "MQL.Edit.Clue"}}">
+          {{> waitToggle}}
           <label class="mql-found-toggle">
             <input type="checkbox" data-field="found" {{checked found}}> {{localize "MQL.Edit.Found"}}
           </label>
           <button type="button" class="mb-icon-btn" data-mql-action="delete-clue"
                   data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
             <i class="fa-solid fa-trash" inert></i></button>
+          {{> waitPicker quests=@root.waitQuests}}
         </li>
         {{/if}}
         {{/each}}
