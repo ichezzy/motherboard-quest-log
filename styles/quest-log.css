@@ -491,7 +491,7 @@
 /* A conclusion as a clue: nothing to type; picked in the menu beside "Add clue" */
 .mql-ui .mql-clue-source { min-width: 0; font: 500 14px/1.35 var(--mb-font-body); color: var(--mb-text-2); overflow-wrap: anywhere; }
 .mql-ui .mql-clue-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-.mql-ui .mql-clue-add select { width: auto; max-width: 100%; flex: 0 1 18rem; }
+.mql-ui .mql-clue-add select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 18rem; text-overflow: ellipsis; }
 
 /* Drop targets while something is dragged over them */
 .mql-ui .mql-giver-drop.mql-drag-over,
@@ -596,9 +596,11 @@
 
 /* ---------- Chronicle area ---------- */
 
+/* The menu would grow as wide as the longest quest name: it stays put, and makes room for the button */
 .mql-ui .mql-chronicle-bar { display: flex; align-items: center; gap: var(--mb-space-12); }
-.mql-ui .mql-chronicle-pick select { min-width: 220px; max-width: 100%; }
-.mql-ui .mql-chronicle-copy { margin-left: auto; }
+.mql-ui .mql-chronicle-pick { flex: 0 1 26rem; min-width: 0; }
+.mql-ui .mql-chronicle-pick select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.mql-ui .mql-chronicle-copy { flex: none; margin-left: auto; }
 /* A session's copy button sits at the end of its title line */
 .mql-ui .mql-chronicle-session > .mb-section-head > .mb-icon-btn:not(#mb):not(#mb) { order: 3; width: 26px; height: 26px; font-size: 13px; }
 .mql-ui .mql-chronicle-session { display: flex; flex-direction: column; gap: var(--mb-space-14); }
