@@ -579,12 +579,13 @@
   border: none;
   background: none;
   box-shadow: none;
-  font: 700 15px var(--mb-font-head);
+  font: 700 15px/1.3 var(--mb-font-head);
   letter-spacing: 1.2px;
+  text-align: left; /* a long name runs over two lines */
   text-transform: uppercase;
   color: var(--mb-white);
 }
-.mql-ui .mql-fu-quest-name i { color: var(--mb-faint); }
+.mql-ui .mql-fu-quest-name i { flex: none; color: var(--mb-faint); }
 .mql-ui .mql-fu-quest-name:hover { color: var(--mb-accent-soft); }
 .mql-ui .mql-plate.mql-fu-item { flex-wrap: wrap; gap: var(--mb-space-8) var(--mb-space-10); padding: var(--mb-space-8) var(--mb-space-12); }
 .mql-ui .mql-fu-item .mql-follow-up-text { flex: 1 1 100%; }
