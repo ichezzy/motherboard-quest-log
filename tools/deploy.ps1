@@ -39,7 +39,8 @@ $version = $manifest.version
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) "$moduleId-deploy"
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item -ItemType Directory $staging | Out-Null
-foreach ($part in @("module.json", "scripts", "templates", "styles", "lang", "assets")) {
+# "playtest" is for test copies only - releases (publish.mjs) leave it out.
+foreach ($part in @("module.json", "scripts", "templates", "styles", "lang", "assets", "playtest")) {
   if (Test-Path $part) { Copy-Item $part -Destination $staging -Recurse }
 }
 

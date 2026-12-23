@@ -29,6 +29,14 @@ For quick tests without a release:
 2. From the repo folder: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1` - runs the tests and copies only the module files via `scp`.
 3. A new module needs a Foundry restart. Updates: F5 in the world is usually enough; a changed `module.json` (e.g. new style files) needs *Return to Setup* and launching the world again.
 
+**Playtest quests:** the test copy brings a small quest line with everything set up - quests that follow each other, objectives that wait, conclusions as clues. As GM, run this in a script macro:
+
+```js
+(await import("/modules/motherboard-quest-log/playtest/quests.mjs")).playtest();
+```
+
+It asks which character the quests are for (they are personal quests, nobody else sees them) and puts them in a journal of their own. Run it again to start over or to remove everything. Releases leave this folder out.
+
 ## Previewing the look
 
 `tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the Chronicle, the follow-ups area, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
@@ -212,4 +220,5 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes), the tracker included |
 | `styles/board.css` | The clue board and the Group Board (circuit board) |
 | `tools/kit.mjs` | Builds `styles/motherboard-ui.css` from the kit: `node tools/kit.mjs <bundle.css> <tokens.json>` |
+| `playtest/quests.mjs` | Playtest quests for a running world, only on test copies (played through in `tests/playtest.test.mjs`) |
 | `tools/preview/` | Preview of all windows without Foundry |

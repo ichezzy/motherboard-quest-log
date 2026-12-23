@@ -1,0 +1,220 @@
+/**
+ * Playtest quests: a small quest line that has everything of 0.12 set up already - quests that
+ * follow each other, objectives that wait, conclusions as clues. For testing in a running world.
+ *
+ * Only on test copies: tools/deploy.ps1 copies this folder to the server, releases leave it out.
+ * In Foundry, as GM, run this in a script macro:
+ *
+ *   (await import("/modules/motherboard-quest-log/playtest/quests.mjs")).playtest();
+ *
+ * It asks which character the quests are for. They are personal quests, so nobody else sees them,
+ * and they live in a journal of their own: setting them up again starts over, removing them takes
+ * the journal and the quests' cards on the Group Board away. No other quest is touched.
+ */
+import { MODULE_ID, PAGE_TYPE, CARD_TYPE, STRING_TYPE } from "../scripts/constants.mjs";
+
+const JOURNAL_NAME = "Quest Log - playtest";
+const FLAG = "playtest";
+
+const objective = (id, text, extra = {}) => ({ id, text, revealed: true, ...extra });
+const clue = (id, conclusion, text, found = false) => ({ id, conclusion, text, found });
+const conclusionClue = (id, conclusion, source, quest = "") => ({ id, conclusion, source, quest });
+
+/** The keys of the quests below. */
+export const QUEST_KEYS = ["t1", "t2", "t3", "t4", "t5", "t6"];
+
+/**
+ * The quests, ready to create.
+ *   T1 → T3 (completed) or T4 (failed) → T5: a series
+ *   T2: objectives that wait for T1, a clue that is a conclusion of T1
+ *   T6: a long name with both tags, for the tracker
+ * @param {Record<string, string>} uuid   each quest's uuid, by key
+ * @param {string[]} characters           whose quests they are (actor uuids)
+ * @param {string[]} [together]           the same, for the quest that belongs to more than one character
+ * @returns {Record<string, {name: string, system: object}>}
+ */
+export function questLine(uuid, characters, together = characters) {
+  const whenT1 = "quest:completed:" + uuid.t1;
+  return {
+    t1: {
+      name: "T1 · Licht aus in Block Neun",
+      system: {
+        status: "active", characters, location: "Block Neun, Treppenhaus Ost",
+        description: "<p>Jede Nacht um 03:12 geht in Block Neun das Licht aus – für genau zwölf Minuten. Die Hausmeisterin Ilka Brandt hat drei Sicherungen getauscht und glaubt nicht mehr an Zufall.</p>",
+        objectives: [
+          objective("a1", "Mit Ilka Brandt sprechen", { done: true }),
+          objective("a2", "Den Zählerkeller untersuchen")
+        ],
+        conclusions: [
+          { id: "c1", text: "Jemand zapft nachts den Strom von Block Neun ab" },
+          { id: "c2", text: "Das Kabel führt ins alte Pumpwerk" }
+        ],
+        clues: [
+          clue("k1", "c1", "Um 03:12 laufen alle Zähler im Keller rückwärts.", true),
+          clue("k2", "c1", "Frische Klemmen am Hauptkabel – sauber gesetzt, von jemandem vom Fach.", true),
+          clue("k3", "c1", "Ilkas Nachtliste: jede Nacht dieselben zwölf Minuten."),
+          clue("k4", "c2", "Nasse Stiefelspuren, die im Keller an der Wand enden.", true),
+          clue("k5", "c2", "Ein Bauplan von Block Neun mit einem Schacht, den es nicht geben dürfte."),
+          clue("k6", "c2", "Kinder erzählen, das Pumpwerk summt nachts."),
+          clue("k7", "c2", "Der Nachtwächter bekommt Geld dafür, den Hof nicht zu betreten."),
+          conclusionClue("k8", "c2", "c1")
+        ],
+        next: [
+          { id: "n1", quest: uuid.t3, when: "completed" },
+          { id: "n2", quest: uuid.t4, when: "failed" }
+        ],
+        brief: {
+          hook: "Ilka zahlt aus eigener Tasche: Im dritten Stock hängt ein Beatmungsgerät am Netz.",
+          twist: "Der Dieb versorgt eine Notunterkunft, von der niemand wissen darf."
+        }
+      }
+    },
+    t2: {
+      name: "T2 · Die Uhr ohne Zeiger",
+      system: {
+        status: "active", characters, location: "Uhrmacherei Lohm",
+        description: "<p>Die Uhrmacherin Thessa Lohm hat eine Uhr ohne Zeiger verkauft. Seitdem wird sie beobachtet.</p>",
+        objectives: [
+          objective("b1", "Thessa Lohm nach dem Käufer fragen"),
+          objective("b2", "Thessas Bauplan aus Block Neun holen", { revealed: false, after: [whenT1] }),
+          objective("b3", "Den Taktgeber im Pumpwerk abstellen", { revealed: false, after: ["b1", whenT1] })
+        ],
+        conclusions: [{ id: "d1", text: "Thessas Uhr gibt dem Stromdieb den Takt" }],
+        clues: [
+          clue("m1", "d1", "Die Uhr tickt nachts genau zwölf Minuten lang.", true),
+          clue("m2", "d1", "Im Auftragsbuch steht statt eines Namens nur „03:12“."),
+          conclusionClue("m3", "d1", "c1", uuid.t1)
+        ]
+      }
+    },
+    t3: {
+      name: "T3 · Stimmen im Pumpwerk",
+      system: {
+        status: "hidden", characters, location: "Altes Pumpwerk",
+        description: "<p>Hinter der Kellerwand von Block Neun beginnt ein Schacht. An seinem Ende summt das Pumpwerk – und jemand singt dazu.</p>",
+        objectives: [
+          objective("e1", "Durch den Schacht ins Pumpwerk steigen"),
+          objective("e2", "Den Sänger finden", { revealed: false, after: [whenT1] })
+        ],
+        next: [{ id: "n3", quest: uuid.t5, when: "any" }]
+      }
+    },
+    t4: {
+      name: "T4 · Kalte Nächte",
+      system: {
+        status: "hidden", characters, location: "Block Neun, dritter Stock",
+        description: "<p>Das Licht in Block Neun geht nicht mehr an. Ilka sammelt Decken und Batterien.</p>",
+        objectives: [objective("f1", "Eine Notversorgung für den dritten Stock auftreiben")],
+        next: [{ id: "n4", quest: uuid.t5, when: "any" }]
+      }
+    },
+    t5: {
+      name: "T5 · Der letzte Zähler",
+      system: {
+        status: "hidden", characters, location: "Netzamt",
+        description: "<p>Im Netzamt hängt ein Zähler, der zu keinem Haus gehört. Er läuft trotzdem.</p>",
+        objectives: [objective("g1", "Herausfinden, was der letzte Zähler misst")]
+      }
+    },
+    t6: {
+      name: "T6 · Das ausgesprochen ausführliche Gutachten über den nächtlichen Stromverbrauch der gesamten Nachbarschaft",
+      system: {
+        status: "active", optional: true, characters: together, location: "Netzamt",
+        description: "<p>Das Netzamt will es ganz genau wissen.</p>",
+        objectives: [objective("h1", "Drei Nachbarn befragen")]
+      }
+    }
+  };
+}
+
+/* ---------- In Foundry ---------- */
+
+const testJournals = () => game.journal.filter(journal => journal.flags?.[MODULE_ID]?.[FLAG]);
+
+/** Who sees a personal quest of this character, besides the GM. */
+const viewersOf = actor => game.users.filter(user => !user.isGM && actor.testUserPermission(user, "OWNER"));
+
+const escape = text => foundry.utils.escapeHTML(String(text));
+
+/** Set the quests up (starting over if they are there already) or remove them. */
+export async function playtest() {
+  if (!game.user.isGM) return;
+  const { secretModeOn, keyReady } = await import("../scripts/secret.mjs");
+  if (secretModeOn() && !(await keyReady())) {
+    ui.notifications.error("MQL.Secret.Locked", { localize: true });
+    return;
+  }
+  const actors = game.actors.filter(actor => actor.type === "character" && viewersOf(actor).length)
+    .sort((a, b) => /test/i.test(b.name) - /test/i.test(a.name) || a.name.localeCompare(b.name));
+  if (!actors.length) {
+    ui.notifications.warn("The playtest quests need a character that belongs to a player.");
+    return;
+  }
+  const there = testJournals().length > 0;
+  const options = actors.map(actor =>
+    `<option value="${actor.id}">${escape(actor.name)} (seen by ${escape(viewersOf(actor).map(user => user.name).join(", "))})</option>`).join("");
+  // An element, not a string: Foundry cleans strings, and might take the menu out.
+  const content = document.createElement("div");
+  content.innerHTML = `<div class="mb-gm-main">
+    <p class="mb-desc">Six personal quests for one character, T1 to T6. Only that character's players see them.${there ? " They are there already: setting them up again starts over." : ""}</p>
+    <div class="form-group"><label>Character</label><div class="form-fields"><select name="actor">${options}</select></div></div>
+  </div>`;
+  const result = await foundry.applications.api.DialogV2.wait({
+    window: { title: "Playtest quests", icon: "fa-solid fa-flask" },
+    position: { width: 480 },
+    classes: ["mql-ui", "mb-gm"],
+    content,
+    buttons: [
+      { action: "setUp", label: there ? "Start over" : "Set up", icon: "fa-solid fa-flask", default: true,
+        callback: (event, button) => ({ actor: button.form.elements.actor.value }) },
+      ...(there ? [{ action: "remove", label: "Remove", icon: "fa-solid fa-trash", callback: () => ({ remove: true }) }] : []),
+      { action: "cancel", label: game.i18n.localize("Cancel"), icon: "fa-solid fa-xmark", type: "button", callback: () => null }
+    ],
+    rejectClose: false
+  });
+  if (!result || typeof result !== "object") return;
+  await removeQuests();
+  if (result.remove) {
+    ui.notifications.info("Playtest quests removed.");
+    return;
+  }
+  await createQuests(game.actors.get(result.actor));
+}
+
+async function createQuests(actor) {
+  const { saveSecrets } = await import("../scripts/secret.mjs");
+  // The quest for the tracker belongs to a second character as well - one the very same players see.
+  const key = a => viewersOf(a).map(user => user.id).sort().join();
+  const partner = game.actors.find(a => a.type === "character" && a !== actor && key(a) === key(actor));
+
+  const journal = await CONFIG.JournalEntry.documentClass.create({
+    name: JOURNAL_NAME,
+    ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
+    flags: { [MODULE_ID]: { [FLAG]: true } }
+  });
+  const ids = Object.fromEntries(QUEST_KEYS.map(k => [k, foundry.utils.randomID()]));
+  const uuids = Object.fromEntries(QUEST_KEYS.map(k => [k, `${journal.uuid}.JournalEntryPage.${ids[k]}`]));
+  const quests = questLine(uuids, [actor.uuid], [actor, partner].filter(Boolean).map(a => a.uuid));
+  await journal.createEmbeddedDocuments("JournalEntryPage", QUEST_KEYS.map((k, i) => ({
+    _id: ids[k], type: PAGE_TYPE, sort: (i + 1) * CONST.SORT_INTEGER_DENSITY, ...quests[k]
+  })), { keepId: true });
+  // In secret mode: encrypt what is secret, as the edit window would.
+  for (const page of journal.pages.contents) await saveSecrets(page, {});
+  ui.notifications.info("Playtest quests are ready: T1 to T6.");
+  game.modules.get(MODULE_ID).api.openQuestLog(uuids.t1);
+}
+
+/** The test journal, and the cards its quests have on the Group Board (with their traces). */
+async function removeQuests() {
+  const { boardJournal } = await import("../scripts/group-board.mjs");
+  for (const journal of testJournals()) {
+    const quests = new Set(journal.pages.map(page => page.uuid));
+    const board = boardJournal();
+    if (board) {
+      const cards = new Set(board.pages.filter(p => p.type === CARD_TYPE && quests.has(p.system.quest)).map(p => p.id));
+      const traces = board.pages.filter(p => p.type === STRING_TYPE && (cards.has(p.system.from) || cards.has(p.system.to))).map(p => p.id);
+      if (cards.size) await board.deleteEmbeddedDocuments("JournalEntryPage", [...cards, ...traces]);
+    }
+    await journal.delete();
+  }
+}

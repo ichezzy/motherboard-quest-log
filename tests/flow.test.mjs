@@ -1,77 +1,14 @@
 /**
  * What one quest sets off in others, end to end: the real hooks (order, conclusions, chronicle,
- * next quests) against a tiny stand-in for Foundry's documents.
+ * next quests) against a tiny stand-in for Foundry's documents (stand-in.mjs).
  */
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { PAGE_TYPE } from "../scripts/constants.mjs";
 import { blankClue, blankConclusion, blankNext, questRef } from "../scripts/logic.mjs";
+import { pages, quest, settled } from "./stand-in.mjs";
 
-const hooks = new Map();
-const clone = value => structuredClone(value);
-const isPlain = v => v && typeof v === "object" && !Array.isArray(v);
-const merge = (target, changes) => {
-  for (const [key, value] of Object.entries(changes)) {
-    if (isPlain(value) && isPlain(target[key])) merge(target[key], value);
-    else target[key] = clone(value);
-  }
-  return target;
-};
-/** Only what really changes, as Foundry sends it. */
-const diff = (source, changes) => Object.fromEntries(Object.entries(changes)
-  .filter(([key, value]) => JSON.stringify(source[key]) !== JSON.stringify(value)));
+const { toggleConclusion, sourceOf } = await import("../scripts/conclusions.mjs");
 
-globalThis.Hooks = {
-  on: (name, fn) => hooks.set(name, [...(hooks.get(name) ?? []), fn]),
-  call: (name, ...args) => { for (const fn of hooks.get(name) ?? []) fn(...args); },
-  callAll() {}
-};
-let ids = 0;
-globalThis.foundry = { utils: {
-  deepClone: clone, randomID: () => `id${++ids}`,
-  mergeObject: (a, b, { inplace = true } = {}) => merge(inplace ? a : clone(a), b)
-} };
-const pages = [];
-globalThis.game = {
-  user: { id: "gm", isGM: true }, users: [], actors: [],
-  journal: { contents: [{ pages: { contents: pages } }] },
-  settings: { get: (module, key) => (key === "session" ? 5 : "") },
-  i18n: { localize: key => key, format: key => key, has: () => true }
-};
-globalThis.ui = { notifications: { error: msg => { throw new Error(msg); }, warn() {}, info() {} } };
-globalThis.fromUuidSync = uuid => pages.find(p => p.uuid === uuid) ?? null;
-
-function quest(id, system = {}) {
-  const page = {
-    id, uuid: id, name: id, type: PAGE_TYPE,
-    _source: { system: { status: "active", urgent: false, objectives: [], conclusions: [], clues: [], next: [], log: [], rewards: {}, characters: [], secret: "", brief: {}, obsidian: "", followUps: [], ...system } },
-    get system() { return this._source.system; },
-    async update(data, options = {}) {
-      const system = { ...(data.system ?? {}) };
-      for (const [key, value] of Object.entries(data)) if (key.startsWith("system.")) system[key.slice(7)] = value;
-      const changes = { system: diff(this._source.system, clone(system)) };
-      if (!Object.keys(changes.system).length) return;
-      Hooks.call("preUpdateJournalEntryPage", this, changes, options, "gm");
-      await new Promise(resolve => setTimeout(resolve, 2)); // the way to the server and back
-      merge(this._source.system, changes.system);
-      Hooks.call("updateJournalEntryPage", this, changes, options, "gm");
-    }
-  };
-  pages.push(page);
-  return page;
-}
-
-const { registerOrder } = await import("../scripts/order.mjs");
-const { registerConclusions, toggleConclusion, sourceOf } = await import("../scripts/conclusions.mjs");
-const { registerChronicle } = await import("../scripts/chronicle.mjs");
-const { registerNextQuests } = await import("../scripts/next-quests.mjs");
-const { inOrder } = await import("../scripts/queue.mjs");
-registerOrder();
-registerConclusions();
-registerChronicle();
-registerNextQuests();
-
-const settled = () => inOrder("test", async () => {});
 const kinds = page => page.system.log.map(entry => entry.kind);
 const conclusion = (id, extra = {}) => ({ ...blankConclusion(id), text: `Conclusion ${id}`, ...extra });
 const from = (id, under, source, other = "") => ({ ...blankClue(id, under), source, quest: other });
