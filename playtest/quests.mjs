@@ -51,7 +51,7 @@ export function questLine(uuid, characters, together = characters) {
         texts: [
           text("u1", "Hinter den Zählern klingt die Wand hohl. Jemand hat hier einen Schacht zugemauert – und vor Kurzem wieder geöffnet.", "objective:a2:"),
           text("u2", "Ilka wird blass: Im dritten Stock hängt ein Beatmungsgerät am Netz.\n\nWer hier Strom abzweigt, weiß vielleicht gar nicht, was er anrichtet.", "conclusion:c1:"),
-          text("u3", `Auf der Kellertreppe liegt eine Taschenuhr. Sie tickt, aber sie hat keine Zeiger – genau wie in @UUID[${uuid.t2}]{Die Uhr ohne Zeiger}.`),
+          text("u3", `Auf der Kellertreppe liegt eine Taschenuhr. Sie tickt, aber sie hat keine Zeiger – genau wie in „@UUID[${uuid.t2}]{Die Uhr ohne Zeiger}“.`),
           text("u4", "Seit drei Nächten brennt in Block Neun durchgehend Licht. Vor jeder Tür steht eine Dose Pfirsiche, und niemand will es gewesen sein.", "quest:completed:")
         ],
         objectives: [

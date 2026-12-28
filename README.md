@@ -29,7 +29,7 @@ For quick tests without a release:
 2. From the repo folder: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1` - runs the tests and copies only the module files via `scp`.
 3. A new module needs a Foundry restart. Updates: F5 in the world is usually enough; a changed `module.json` (e.g. new style files) needs *Return to Setup* and launching the world again.
 
-**Playtest quests:** the test copy brings a small quest line with everything set up - quests that follow each other, objectives and clues that wait, conclusions as clues. As GM, run this in a script macro:
+**Playtest quests:** the test copy brings a small quest line with everything set up - quests that follow each other, objectives, clues and texts that wait, conclusions as clues. As GM, run this in a script macro:
 
 ```js
 (await import("/modules/motherboard-quest-log/playtest/quests.mjs")).playtest();
@@ -55,14 +55,14 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **Where quests are kept:** underneath, every quest is a journal page of type **Quest** (that is how Foundry stores things each player may or may not see). New quests go into a journal "Quest Log" the module creates. Journals that only hold quests - that one and any you made yourself - stay out of the Journal sidebar for everyone; *Settings → Motherboard: Quest Log → Show quest journals* brings them back, e.g. to tidy up. A journal with other pages as well stays visible, and its quests still show up in the Quest Log. A link to a quest (`@UUID[…]` in a note or the chat) opens the Quest Log at that quest.
 
-**Edit window:** five tabs, so it no longer grows into one long page - **Basics** (status, urgent, optional, who sees it, location, quest giver, description), **Objectives** (with the group's decision), **Clues**, **Rewards** and **GM** (brief, Obsidian note, follow-ups). The tabs show counts: objectives, clues found, follow-ups due. The open tab stays open while you add rows or save.
+**Edit window:** five tabs, so it no longer grows into one long page - **Basics** (status, urgent, optional, who sees it, location, quest giver, description, text for later), **Objectives** (with the group's decision), **Clues**, **Rewards** and **GM** (brief, Obsidian note, follow-ups). The tabs show counts: objectives, clues found, follow-ups due. The open tab stays open while you add rows or save.
 - **Status** - Hidden · Active · Completed · Failed · Abandoned. Hidden quests are invisible to players; any other status shows the quest to the group - or, for a personal quest, to its players (the page's ownership follows the status and *Who sees it*).
 - **Urgent** - one quest at a time for the group, and one for each character: marking one clears the others of the same audience, closing a quest clears it. Players see a fire badge, the quest moves to the top of the list, and everyone gets "Urgent: …".
 - **Optional** - the group may leave this quest (Quest Guide: "optional doesn't mean worse"). Players see it marked *Optional*; it comes after the other quests in the list and in the tracker. A quest can be optional and urgent at once - then it is still on top. Optional is not a status: an optional quest can be completed, failed or abandoned like any other.
 - **Who sees it** - *Whole group*, or one or more player characters: a personal quest (see *Personal quests* below). A click saves right away; the tooltip on a character says who plays it.
 - **Quest giver** - drag an actor from the sidebar onto the portrait: name and image are filled in. Players see name and portrait without needing access to the actor.
 - **Location** - plain text, `@UUID[…]{…}` links work.
-- **Description** - what the group knows. The editor takes the free height of the window.
+- **Description** - what the group knows. The editor takes the free height of the window. Below it: **Text for later**, written now and shown when its time comes - see *What comes after what*.
 - **Objectives** - text plus *Revealed*, *Done*, *Optional*; reorder and delete with the buttons. Players only see revealed objectives. Optional objectives don't count towards progress. They can wait for each other, and have sub-objectives - see *What comes after what* below.
 - **The group's decision** - plain text; players see it in its own box as soon as it is filled in.
 - **Clues** (Three Clue Rule) - add a *conclusion* the group should draw ("The trader is a Gutter") and the clues that lead there. Drag a journal page, a Data Carrier (page or loot item), an item or an actor onto a clue to link it, or onto a conclusion for a new clue. Each conclusion shows "2 of 3 found" and a hint below three clues. Clues linked to a journal page or journal count as **found automatically** as soon as a player may see that document (e.g. the Data Carrier module unlocks it, or you show it); everything else you tick. Players only see found clues and get "New clue in …". The conclusion stays yours until the group gets there - then open its **eye**, see *Conclusions* below.
@@ -90,7 +90,7 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **Threads:** with more than four active group quests the GM gets a hint in the Quest Log (Quest Guide: two to four threads, one urgent). Personal quests don't count.
 
-**Announcements:** Everyone who can see the quest gets a short notice when the GM reveals a quest, reveals an objective, ticks a revealed objective done, a clue is found, a conclusion is figured out, the quest becomes urgent, or it closes (completed / failed / abandoned). Editing text stays silent, and so does everything while a quest is hidden.
+**Announcements:** Everyone who can see the quest gets a short notice when the GM reveals a quest, reveals an objective, ticks a revealed objective done, a clue is found, a conclusion is figured out, a text written for later joins the description, the quest becomes urgent, or it closes (completed / failed / abandoned). Editing text stays silent, and so does everything while a quest is hidden.
 
 **Look:** *Motherboard UI*, the shared look of the Motherboard modules - dark panels, left-aligned tabs and lists, the Quest Log's accent is amber. Its own parts: status as a stamp, urgent with hazard stripes, plates with a status edge, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. Explanations sit behind the **?** buttons. (The *Look* setting of 0.5 is gone; a stored value does nothing.)
 
@@ -98,9 +98,11 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 Set it up once, and the quest log follows the story on its own. Whatever is revealed this way is announced and logged like anything else.
 
-- **Objectives in order** - the chain button **After** on an objective picks what it waits for: one or more objectives above it. It is revealed by itself as soon as all of them are done; until then only the GM sees it, with what it waits for. Several objectives can wait for the same one. Take one back and everything after it is hidden and unticked again, log entries included.
-- **Objectives that wait for a quest** - under **After** you can also pick another quest and how it has to end: completed, failed, or over either way. If the objective waits for objectives as well, all of it has to be met. Reopen that quest and the objective is hidden again.
-- **Clues that wait** - the chain button on a clue (tab **Clues** in the edit window) picks what has to happen for the group to get it: pick the quest - this one or any other - and then an objective done, another clue found, a conclusion figured out, or how the quest ends. A pick saves right away; with several, all of them have to happen. The clue is then found by itself, and that can set off the next one. Take one of those things back and the clue is gone again, log entry included - but a clue you ticked yourself stays. Picking something that has happened already gives nothing away. Until a clue is found, its card shows the GM a chain with what it waits for.
+**The chain button** is the same everywhere in the edit window - on objectives, clues and texts for later. It picks what an entry waits for: first the quest - this one or any other - and then what has to happen there: an objective done, a clue found, a conclusion figured out, or how the quest ends (completed, failed, or over either way). A pick saves right away; with several, all of them have to happen. Until then only the GM sees the entry, with a chain that says what it waits for. One thing can set off the next, through as many quests as you like. Picking something that has happened already gives nothing away.
+
+- **Objectives that wait** - revealed by themselves. In their own quest they wait for objectives above them, clues and conclusions. Take one of those things back and the objective is hidden and unticked again, with everything after it, log entries included.
+- **Clues that wait** - found by themselves. Take one of those things back and the clue is gone again, log entry included - but a clue you ticked yourself stays.
+- **Text for later** (tab **Basics**, below the description) - as many texts as you like, written in advance: line breaks and `@UUID[…]` links work. Each joins the description by itself, or when you open its **eye** - in the edit window or in the quest. The group gets a notice, and the log keeps it. Take one of the things it waited for back and the text goes again, log entry included - but one you opened yourself stays. An empty text never opens. Conclusions, on the other hand, only ever open by your hand (see *Conclusions*).
 - **Sub-objectives** - indent an objective to put it under the one above. Players see it only together with that one, and the main objective is done by itself once all of its required sub-objectives are. Progress counts main objectives.
 - **Next quests** (tab **GM**) - which quests come after this one, and for which ending: completed, failed, or over either way. Different rows are different ways on. When the quest ends that way, the next one is revealed by itself. Reopen the quest and the next one is hidden again - as long as nothing has happened in it yet.
 - **Series** - quests tied together like this form a series. Each shows a strip with the parts in order, a click opens them; the list says "Part 2". Players only see the parts they may see, the GM sees all, hidden ones faded with what they come after. A series is called like its first quest until you enter a **Series name** in the tab **GM** - it goes for all of its quests.
@@ -169,11 +171,11 @@ One board for the whole group and the whole campaign, in its own window: the pla
 
 ## Secret mode
 
-Foundry 14 sends every journal page to every client - hiding a page doesn't stop someone who opens the browser console. In **secret mode** the GM's parts of a quest - the brief, the Obsidian note, the conclusions (until the group has figured them out) and the follow-up texts - are only stored encrypted, as one package per quest (AES-GCM 256, key via PBKDF2 from the GM's secret word; same scheme as the Data Carrier module). The word stays in the GM's browser; the world only holds salt and a check value.
+Foundry 14 sends every journal page to every client - hiding a page doesn't stop someone who opens the browser console. In **secret mode** the GM's parts of a quest - the brief, the Obsidian note, the conclusions (until the group has figured them out), the texts for later (until they open) and the follow-up texts - are only stored encrypted, as one package per quest (AES-GCM 256, key via PBKDF2 from the GM's secret word; same scheme as the Data Carrier module). The word stays in the GM's browser; the world only holds salt and a check value.
 
 - *Settings → Motherboard: Quest Log → Secret mode*: set a word, unlock in another browser, encrypt leftovers, forget the word in this browser, or turn secret mode off (decrypts everything).
 - **One word for both modules:** if the Data Carrier module knows a secret word in this browser, the Quest Log uses it - on first start it turns secret mode on with that word and encrypts everything written so far.
-- Without the word the secret parts stay shut: the view says so, and the edit window shows no brief fields and locked conclusion and follow-up texts, so nothing can be overwritten. Clues, session numbers and ticks still work.
+- Without the word the secret parts stay shut: the view says so, and the edit window shows no brief fields and locked conclusions, texts for later and follow-ups, so nothing can be overwritten. Clues, session numbers and ticks still work. A text for later can't open by itself without the word: the GM gets a warning instead.
 - Still readable through the console: names, descriptions, objectives, clue texts and rewards of hidden quests and of other players' personal quests. Briefs from 0.2 open as before; packages from before 0.8 simply have no Obsidian note.
 - The Group Board isn't encrypted: it only holds what the group knows anyway.
 
@@ -181,7 +183,7 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so is Phase 4: personal quests for single characters.
 
-Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. 0.11 adds the Chronicle. 0.12 adds order: objectives and quests that follow each other, sub-objectives, quest series, and conclusions the group figures out. Next, each with its own release: Daggerheart countdowns on quests, leads, and notes for the group and for each player.
+Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. 0.11 adds the Chronicle. 0.12 adds order: objectives and quests that follow each other, sub-objectives, quest series, and conclusions the group figures out. 0.13 lets a prepared quest run by itself: objectives, clues and texts written in advance wait for anything that happens, in any quest. Next, each with its own release: Daggerheart countdowns on quests, leads, and notes for the group and for each player.
 
 ## Files
 
@@ -196,13 +198,13 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `scripts/visibility.mjs` | Status and characters → ownership, who sees what, personal quests following their characters |
 | `scripts/notify.mjs` | Announcements over the module socket |
 | `scripts/journal.mjs` | Journal "Quest Log", new quests |
-| `scripts/secret.mjs`, `scripts/crypto.mjs`, `scripts/secret-config.mjs` | Secret mode: key, encrypting brief, Obsidian note, conclusions and follow-ups, settings window |
+| `scripts/secret.mjs`, `scripts/crypto.mjs`, `scripts/secret-config.mjs` | Secret mode: key, encrypting brief, Obsidian note, conclusions, texts for later and follow-ups, settings window |
 | `scripts/clues.mjs` | Clue links, finding clues automatically |
 | `scripts/conclusions.mjs` | Conclusions the group has figured out, conclusions as clues (also of other quests) |
-| `scripts/order.mjs` | Objectives in order: revealing what waited, taking it back, main objectives done by their sub-objectives |
-| `scripts/next-quests.mjs` | Quests that follow each other, objectives that wait for a quest |
+| `scripts/texts.mjs` | Text for later: opening it by hand, how the quest shows it |
+| `scripts/next-quests.mjs` | Quests that follow each other |
 | `scripts/series.mjs`, `scripts/series-logic.mjs` | Quest series: the strip, the name (logic tested) |
-| `scripts/waiting.mjs`, `scripts/waiting-logic.mjs` | Clues that wait for something to happen, in any quest |
+| `scripts/waiting.mjs`, `scripts/waiting-logic.mjs` | Objectives, clues and texts that wait for something to happen, in any quest; main objectives done by their sub-objectives (logic tested) |
 | `scripts/queue.mjs` | Runs updates of other quests one after the other |
 | `scripts/rewards.mjs` | Hand-out dialog: items, currency, chat |
 | `scripts/session.mjs` | Session number, "Start session" dialog |

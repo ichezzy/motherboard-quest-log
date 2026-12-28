@@ -217,12 +217,12 @@
 .mql-ui .mql-text { display: flex; align-items: flex-start; gap: var(--mb-space-10); color: var(--mb-text); }
 .mql-ui .mql-text-body { flex: 1; min-width: 0; margin: 0; font: 400 14px/1.5 var(--mb-font-body); overflow-wrap: anywhere; }
 .mql-ui .mql-text.mql-unrevealed {
-  padding: var(--mb-space-8) var(--mb-space-6) var(--mb-space-8) var(--mb-space-12);
+  padding: var(--mb-space-8) var(--mb-space-12);
   border: 1px dashed var(--mb-line-2);
   border-radius: var(--mb-radius);
   color: var(--mb-muted);
 }
-.mql-ui .mql-text.is-gm:not(.mql-unrevealed) { padding-right: calc(var(--mb-space-6) + 1px); }
+.mql-ui .mql-text.is-gm:not(.mql-unrevealed) { padding-right: calc(var(--mb-space-12) + 1px); }
 .mql-ui .mql-text > .mql-waits { flex: none; margin-top: 9px; font-size: 13px; }
 
 /* Plates with a status edge: objectives and follow-ups */
