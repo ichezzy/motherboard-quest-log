@@ -226,8 +226,14 @@
       "clue": "clue “{text}” found",
       "conclusion": "“{text}” figured out",
       "In": "{label} in {quest}",
-      "Clue": "Found by itself after: {list}",
-      "ClueNone": "Found when you tick it - click to pick what has to happen for it to be found by itself",
+      "By": {
+        "clue": "Found by itself after: {list}",
+        "text": "Joins the description by itself after: {list}"
+      },
+      "None": {
+        "clue": "Found when you tick it - click to pick what has to happen for it to be found by itself",
+        "text": "Shown when you open its eye - click to pick what has to happen for it to show up by itself"
+      },
       "Quest": "In which quest",
       "Pick": "What has to happen …",
       "Remove": "Waits for: {label}. Click to remove",
@@ -243,6 +249,19 @@
         "clue": "Clue {n}",
         "conclusion": "Conclusion {n}"
       }
+    },
+    "Text": {
+      "Title": "Text for later",
+      "Hint": "Write now what the players read later. Each text joins the description once you open its eye - or by itself, once everything it waits for has happened (the chain). Players get a short message, and it goes into the log. Until then only you see it; in secret mode it is stored encrypted. Take back what set it off, and it goes again.",
+      "N": "Text for later {n}",
+      "Placeholder": "What the players read once this shows up …",
+      "Add": "Add text",
+      "Delete": "Delete text",
+      "Show": "Only you see this text. Click to show it to the players.",
+      "Hide": "The players see this text. Click to hide it again.",
+      "Empty": "No text yet",
+      "Locked": "Texts that are not shown yet are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change them.",
+      "Stuck": "{quest}: a prepared text could not be changed, because the secret word is missing in this browser. Enter it under Settings → Motherboard: Quest Log → Secret mode, then use the text's eye."
     },
     "Clue": {
       "Missing": "The linked document doesn't exist any more.",
@@ -358,6 +377,7 @@
         "objective-done": "Objective complete",
         "clue": "Clue found",
         "conclusion": "Figured out",
+        "text": "New information",
         "urgent": "Marked urgent",
         "rewards": "Rewards handed out",
         "completed": "Quest completed",
@@ -473,6 +493,7 @@
       "ObjectiveDone": "Objective complete in {quest}: {text}",
       "Clue": "New clue in {quest}: {text}",
       "Conclusion": "Figured out in {quest}: {text}",
+      "Text": "New information in {quest}: {text}",
       "Closed": {
         "completed": "Quest completed: {quest}",
         "failed": "Quest failed: {quest}",

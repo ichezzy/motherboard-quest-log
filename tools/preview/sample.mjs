@@ -74,6 +74,14 @@ export function questView(isGM) {
     giver: { name: "Rook", img: PORTRAIT, canOpen: true },
     location: "Rostgrund, Südtor",
     description: "<p>Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.</p>",
+    // As textsContext() in texts.mjs builds them: players get the revealed ones only
+    texts: [
+      { id: "t1", revealed: true, eye: isGM, eyeLabel: lang.MQL.Text.Hide,
+        html: "Unter der Bake liegt ein Kabelschacht, den kein Plan verzeichnet. Rook hat ihn vor Jahren selbst zugeschweißt – jetzt steht er offen.<br><br>Wer immer hier war, kannte den Weg." },
+      { id: "t2", revealed: false, eye: true, eyeLabel: lang.MQL.Text.Show, waits: "Joins the description by itself after: “Die Spule wurde nach Nodport verkauft” figured out",
+        html: "In Nodport hängt ein Steckbrief von Grim. Das Kopfgeld kommt nicht von der Wache." },
+      { id: "t3", revealed: false, eye: false, note: lang.MQL.Text.Empty, html: "" }
+    ].filter(t => isGM || t.revealed).map(t => ({ ...t, gm: isGM })),
     objectives,
     // As seriesContext() in series.mjs builds it: players only get the parts they may see.
     series: {
@@ -293,6 +301,13 @@ export function questEdit(tab = "basics") {
       ],
       warnings: ["Mira has no player yet, so nobody sees the quest through this character."]
     },
+    texts: [
+      { id: "t1", revealed: true, eye: true, text: "Unter der Bake liegt ein Kabelschacht, den kein Plan verzeichnet. Rook hat ihn vor Jahren selbst zugeschweißt – jetzt steht er offen.\n\nWer immer hier war, kannte den Weg." },
+      { id: "t2", revealed: false, eye: true, afterOpen: true, text: "In Nodport hängt ein Steckbrief von Grim. Das Kopfgeld kommt nicht von der Wache.", waits: [
+        { ref: "conclusion:c2:", icon: "fa-solid fa-lightbulb", short: "Die Spule wurde nach Nodport verkauft", hint: lang.MQL.Wait.Remove }
+      ] },
+      { id: "t3", revealed: false, eye: false, text: "" }
+    ].map((text, i) => ({ waits: [], waitsTooltip: lang.MQL.Wait.None.text, waitChoices, label: `Text for later ${i + 1}`, ...text })),
     // As #objectiveRows in quest-sheet.mjs builds them: each with its After picker.
     objectives: (() => {
       const list = [
@@ -330,12 +345,12 @@ export function questEdit(tab = "basics") {
           { ref: "clue:k9:q2", icon: "fa-solid fa-magnifying-glass", short: "Ein Lied für Nachglut · Ein Notenblatt mit Ferrond-Stempel, halb verbrannt.", hint: lang.MQL.Wait.Remove },
           { ref: "quest:completed:q0", icon: "fa-solid fa-book-open", short: "Der Funkturm von Halde (completed)", hint: lang.MQL.Wait.Remove }
         ] }
-      ].map(clue => ({ waits: [], waitsTooltip: lang.MQL.Wait.ClueNone, waitChoices, ...clue })) },
+      ].map(clue => ({ waits: [], waitsTooltip: lang.MQL.Wait.None.clue, waitChoices, ...clue })) },
       { id: "c2", text: "Die Spule wurde nach Nodport verkauft", few: false, countLabel: "3 of 4 found", revealed: false, eye: true, choices: [
         { label: "Ein Lied für Nachglut", options: [{ value: "q2|c8", label: "Das Lied ist ein Rufzeichen" }] }
       ], clues: [
-        { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null, waits: [], waitsTooltip: lang.MQL.Wait.ClueNone },
-        { id: "k5", text: "", uuid: "", name: "", found: false, link: null, waits: [], waitsTooltip: lang.MQL.Wait.ClueNone },
+        { id: "k4", text: "Eine Quittung über 40 Bytes.", uuid: "", name: "", found: true, link: null, waits: [], waitsTooltip: lang.MQL.Wait.None.clue },
+        { id: "k5", text: "", uuid: "", name: "", found: false, link: null, waits: [], waitsTooltip: lang.MQL.Wait.None.clue },
         { id: "k6", source: "c1", found: true, from: { text: "Jemand aus der Wartungscrew hat die Bake sabotiert" } },
         { id: "k7", source: "c9", found: true, from: { text: "Der Funkturm wurde mit derselben Spule betrieben", quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
       ] }

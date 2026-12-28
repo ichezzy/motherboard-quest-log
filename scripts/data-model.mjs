@@ -55,6 +55,17 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       // What the group knows. Sanitized by the server (htmlFields in module.json).
       description: new HTMLField({ required: true, blank: true, initial: "" }),
 
+      // Written in advance, each joins the description once it is revealed: by the GM (the eye), or by itself
+      // when what it waits for has happened (texts.mjs; `after` and `auto` as for clues). Plain text with line
+      // breaks and @UUID links. In secret mode the text is empty here until then, and lives in `secret`.
+      texts: new ArrayField(new SchemaField({
+        id: idField(),
+        text: textField(),
+        revealed: new BooleanField({ initial: false }),
+        after: new ArrayField(new StringField({ required: true, blank: false })),
+        auto: new BooleanField({ initial: false })
+      })),
+
       objectives: new ArrayField(new SchemaField({
         id: new StringField({ required: true, blank: false, initial: () => foundry.utils.randomID() }),
         text: new StringField({ required: true, blank: true, initial: "" }),
@@ -144,7 +155,7 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       log: new ArrayField(new SchemaField({
         id: idField(),
         kind: new StringField({ required: true, blank: false, initial: "revealed" }),
-        // The objective's, clue's or conclusion's id - so taking it back removes the entry again
+        // The objective's, clue's, conclusion's or text's id - so taking it back removes the entry again
         ref: textField(),
         text: textField(),
         // For "closed": completed, failed or abandoned
@@ -163,7 +174,7 @@ export class QuestData extends foundry.abstract.TypeDataModel {
       // GM only - like the brief, empty in secret mode and then in `secret` (obsidian.mjs).
       obsidian: new StringField({ required: true, blank: true, initial: "" }),
 
-      // Secret mode: brief, Obsidian note, conclusion and follow-up texts, encrypted as one package (see secret.mjs).
+      // Secret mode: brief, Obsidian note, conclusions, prepared texts and follow-ups, encrypted as one package (see secret.mjs).
       // Empty = everything is in plain text.
       secret: new StringField({ required: true, blank: true, initial: "" })
     };

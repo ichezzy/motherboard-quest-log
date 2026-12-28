@@ -212,6 +212,18 @@
 .mql-ui .mql-description { color: var(--mb-text); font: 400 14px/1.5 var(--mb-font-body); }
 .mql-ui .mql-description > :first-child { margin-top: 0; }
 .mql-ui .mql-description > :last-child { margin-bottom: 0; }
+/* Prepared texts read on like the description; the GM has an eye for each, the closed ones dashed */
+.mql-ui .mql-texts { display: flex; flex-direction: column; gap: var(--mb-space-12); }
+.mql-ui .mql-text { display: flex; align-items: flex-start; gap: var(--mb-space-10); color: var(--mb-text); }
+.mql-ui .mql-text-body { flex: 1; min-width: 0; margin: 0; font: 400 14px/1.5 var(--mb-font-body); overflow-wrap: anywhere; }
+.mql-ui .mql-text.mql-unrevealed {
+  padding: var(--mb-space-8) var(--mb-space-6) var(--mb-space-8) var(--mb-space-12);
+  border: 1px dashed var(--mb-line-2);
+  border-radius: var(--mb-radius);
+  color: var(--mb-muted);
+}
+.mql-ui .mql-text.is-gm:not(.mql-unrevealed) { padding-right: calc(var(--mb-space-6) + 1px); }
+.mql-ui .mql-text > .mql-waits { flex: none; margin-top: 9px; font-size: 13px; }
 
 /* Plates with a status edge: objectives and follow-ups */
 .mql-ui .mql-plate {
@@ -445,6 +457,14 @@
 .mql-ui .mql-objective-row .mql-sub-toggle[aria-pressed="true"]:not(#mb):not(#mb) { color: var(--mb-accent); }
 .mql-ui .mql-objective-row > .mql-auto-done { justify-self: center; font-size: 15px; color: var(--mb-muted); cursor: help; }
 .mql-ui .mql-follow-up-row.mql-due input[data-field="session"] { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
+
+/* Prepared texts: a field with its buttons beside it */
+.mql-ui .mql-text-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mb-space-10); }
+.mql-ui .mql-text-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--mb-space-6) var(--mb-space-8); }
+.mql-ui .mql-text-row textarea { width: 100%; min-height: 94px; resize: vertical; }
+.mql-ui .mql-text-row.mql-unrevealed textarea { border-style: dashed; }
+.mql-ui .mql-text-buttons { display: grid; grid-template-columns: 30px 30px; gap: 2px; }
+.mql-ui .mql-text-buttons .mql-after-count { right: 2px; bottom: 1px; }
 
 /* Clues: one plate per conclusion */
 .mql-ui .mql-conclusion-edit {

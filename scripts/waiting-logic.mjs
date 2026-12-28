@@ -1,7 +1,7 @@
 /**
  * Waiting: what has to happen before something opens by itself. Plain logic, no Foundry.
  *
- * An entry (a clue so far) keeps in `after` what it waits for, one string each:
+ * An entry (a clue, a prepared text) keeps in `after` what it waits for, one string each:
  *
  *   "quest:<completed|failed|any>:<quest>"   the quest has ended that way
  *   "objective:<id>:<quest>"                 the objective is done (and revealed)
@@ -72,10 +72,29 @@ export function isMet(wait, state) {
 }
 
 /**
- * Clues that wait: found as soon as the last thing they wait for happens - and marked `auto`, so that
- * taking one of those back takes the clue back as well. A clue the GM ticked stays. One can set off the
- * next, so they go round until nothing changes.
+ * Open or close one waiting entry, as what it waits for has changed: it opens as soon as the last of it
+ * happens - marked `auto`, so that taking one of those back closes it again. What the GM opened stays.
  * Only what happens in this update counts: picking something that has happened already gives nothing away.
+ * @param {object} entry   changed in place
+ * @param {string} flag    what "open" is for it: "found", "revealed"
+ * @param {{was: object, is: object}} own   its quest (WAIT_PARTS) before and after
+ * @param {(quest: string) => {was: object, is: object}|null} other   another quest, by uuid
+ * @returns {boolean}   whether it changed
+ */
+function wake(entry, flag, own, other) {
+  const needs = waitsOf(entry).map(wait => {
+    const quest = wait.quest ? other(wait.quest) : own;
+    return { was: Boolean(isMet(wait, quest?.was)), is: isMet(wait, quest?.is) };
+  }).filter(need => need.is !== undefined);
+  const opens = !entry[flag] && needs.every(need => need.is) && needs.some(need => !need.was);
+  const closes = entry[flag] && entry.auto && needs.some(need => need.was && !need.is);
+  if (!opens && !closes) return false;
+  entry[flag] = entry.auto = opens;
+  return true;
+}
+
+/**
+ * Clues that wait (see `wake`). One can set off the next, so they go round until nothing changes.
  * Clues that are conclusions follow those instead (followConclusions in logic.mjs).
  * @param {{was: object, is: object}} own   the clues' quest (WAIT_PARTS) before and after
  * @param {(quest: string) => {was: object, is: object}|null} other   another quest, by uuid
@@ -83,24 +102,25 @@ export function isMet(wait, state) {
  */
 export function wakeClues(own, other = () => null) {
   const clues = (own.is.clues ?? []).map(clue => ({ ...clue }));
-  const now = { ...own.is, clues };
+  const now = { was: own.was, is: { ...own.is, clues } };
   let changed = false;
   // Unticked by hand: from here on it is the GM's.
   for (const clue of clues) if (clue.auto && !clue.found) { clue.auto = false; changed = true; }
   const waiting = clues.filter(clue => !clue.source && clue.after?.length);
   for (let round = 0, moved = true; moved && round <= clues.length; round++) {
     moved = false;
-    for (const clue of waiting) {
-      const needs = waitsOf(clue).map(wait => {
-        const quest = wait.quest ? other(wait.quest) : { was: own.was, is: now };
-        return { was: Boolean(isMet(wait, quest?.was)), is: isMet(wait, quest?.is) };
-      }).filter(need => need.is !== undefined);
-      const opens = !clue.found && needs.every(need => need.is) && needs.some(need => !need.was);
-      const closes = clue.found && clue.auto && needs.some(need => need.was && !need.is);
-      if (!opens && !closes) continue;
-      clue.found = clue.auto = opens;
-      moved = changed = true;
-    }
+    for (const clue of waiting) if (wake(clue, "found", now, other)) moved = changed = true;
   }
   return changed ? clues : null;
+}
+
+/**
+ * Prepared texts that wait (see `wake`). Nothing waits for a text, so one round is enough.
+ * @param {object[]} texts
+ * @returns {object[]|null}   the texts, or null if nothing changes
+ */
+export function wakeTexts(texts = [], own, other = () => null) {
+  const list = texts.map(text => ({ ...text }));
+  const moved = list.filter(text => wake(text, "revealed", own, other));
+  return moved.length ? list : null;
 }

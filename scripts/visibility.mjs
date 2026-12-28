@@ -29,6 +29,7 @@ export function snapshotOf(source) {
     // Texts only of the ones the group has figured out
     conclusions: (source.conclusions ?? []).map(c => ({ id: c.id, revealed: Boolean(c.revealed), text: c.revealed ? c.text ?? "" : "" })),
     clues: foundry.utils.deepClone(source.clues ?? []),
+    texts: (source.texts ?? []).map(t => ({ id: t.id, revealed: Boolean(t.revealed), text: t.revealed ? t.text ?? "" : "" })),
     handedOut: Boolean(source.rewards?.handedOut),
     received: foundry.utils.deepClone(source.rewards?.received ?? [])
   };

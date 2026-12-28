@@ -29,6 +29,7 @@ export const LOG_LOOK = {
   "objective-done": { icon: "fa-solid fa-square-check", tone: "ok" },
   clue: { icon: "fa-solid fa-magnifying-glass" },
   conclusion: { icon: "fa-solid fa-lightbulb", tone: "ok" },
+  text: { icon: "fa-solid fa-align-left" },
   urgent: { icon: "fa-solid fa-fire", tone: "hot" },
   rewards: { icon: "fa-solid fa-gift", tone: "ok" },
   completed: { icon: STATUS_ICONS.completed, tone: "ok" },

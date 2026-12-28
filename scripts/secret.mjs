@@ -9,9 +9,10 @@
  * - Players never need these parts, so only the GM ever decrypts.
  * - If the Data Carrier module knows a secret word in this browser, it is used too:
  *   one word for both modules.
- * - A conclusion the group has figured out stays in plain text: the players read it.
- * - Package: {brief, obsidian, conclusions: {id: text}, followUps: {id: text}}. Packages from 0.2 hold
- *   only the brief fields; packages before 0.8 have no obsidian.
+ * - A conclusion the group has figured out, or a prepared text that is revealed, stays in plain text:
+ *   the players read it.
+ * - Package: {brief, obsidian, conclusions: {id: text}, followUps: {id: text}, texts: {id: text}}. Packages
+ *   from 0.2 hold only the brief fields; packages before 0.8 have no obsidian, before 0.13 no texts.
  */
 import { MODULE_ID, BRIEF_FIELDS, DATA_CARRIER } from "./constants.mjs";
 import { cryptoAvailable, newSalt, keyFrom, encrypt, decrypt, createProbe, probeMatches } from "./crypto.mjs";
@@ -20,7 +21,7 @@ import { allQuests } from "./visibility.mjs";
 export const SECRET_CHANGED = `${MODULE_ID}.secretChanged`;
 
 /** Lists of a quest whose `text` is secret. */
-export const SECRET_LISTS = ["conclusions", "followUps"];
+export const SECRET_LISTS = ["conclusions", "followUps", "texts"];
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -83,7 +84,7 @@ export function asList(value) {
 
 const textsById = list => Object.fromEntries(list.filter(e => e.text?.trim()).map(e => [e.id, e.text]));
 
-/** Do the players read this entry already? A conclusion the group has figured out (conclusions.mjs). */
+/** Do the players read this entry already? A conclusion the group has figured out, a text that is revealed. */
 const isOpen = entry => Boolean(entry.revealed);
 
 /** Does a set of parts (from openSecrets) hold any text worth hiding? */
@@ -125,7 +126,7 @@ export async function keyReady() {
 /**
  * Everything secret mode protects, in plain text: the brief, the Obsidian note and the SECRET_LISTS
  * with their texts. Encrypted quests only open for the GM with the key.
- * @returns {Promise<{brief: Record<string, string>, obsidian: string, conclusions: object[], followUps: object[]}>}
+ * @returns {Promise<{brief: Record<string, string>, obsidian: string, conclusions: object[], followUps: object[], texts: object[]}>}
  */
 export async function openSecrets(page) {
   const parts = plainParts(page);

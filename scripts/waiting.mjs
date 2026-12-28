@@ -1,20 +1,23 @@
 /**
  * Waiting: things the GM has prepared open by themselves once what they wait for has happened.
  *
- * A clue can wait for an objective, another clue, a conclusion or the end of a quest - in its own
- * quest or in any other (its After field, waiting-logic.mjs). When all of it has happened, the clue is
- * found, announced and logged like one ticked by hand; when something is taken back, it is not found
- * any more and its log entry goes. What the GM ticked by hand stays. Conclusions never open by themselves: working those out is the
- * group's part.
+ * A clue or a prepared text can wait for an objective, a clue, a conclusion or the end of a quest - in
+ * its own quest or in any other (its After field, waiting-logic.mjs). When all of it has happened, it
+ * opens, announced and logged as if the GM had done it; when something is taken back, it closes and its
+ * log entry goes. What the GM opened by hand stays. Conclusions never open by themselves: working those
+ * out is the group's part.
  *
- * In the same quest it happens in the update itself, before the chronicle writes its entries. Other
- * quests get an update of their own, on the client that made the change (the GM's).
+ * Clues of the same quest open in the update itself, before the chronicle writes its entries. Other
+ * quests get an update of their own, on the client that made the change (the GM's) - and so do prepared
+ * texts, also those of the same quest: in secret mode they have to be decrypted first, which an update
+ * can't wait for.
  */
-import { PAGE_TYPE } from "./constants.mjs";
+import { MODULE_ID, PAGE_TYPE } from "./constants.mjs";
 import { NEXT_WHEN, plainLabel } from "./logic.mjs";
-import { WAIT_PARTS, waitRef, parseWait, isMet, waitsOn, wakeClues } from "./waiting-logic.mjs";
+import { WAIT_PARTS, waitRef, parseWait, isMet, waitsOn, wakeClues, wakeTexts } from "./waiting-logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { conclusionsOf } from "./conclusions.mjs";
+import { openSecrets, saveSecrets } from "./secret.mjs";
 import { inOrder } from "./queue.mjs";
 
 const L = key => game.i18n.localize(key);
@@ -63,19 +66,40 @@ export function registerWaiting() {
     const is = stateOf(page);
     known.set(page.uuid, is);
     if (userId !== game.user.id || !WAIT_PARTS.some(key => key in (changes.system ?? {}))) return;
-    inOrder("Waiting", () => wakeOthers(page.uuid, { was, is }));
+    inOrder("Waiting", async () => {
+      await openPrepared(page, { was, is });
+      await wakeOthers(page.uuid, { was, is });
+    });
   });
 
   Hooks.on("deleteJournalEntryPage", page => known.delete(page.uuid));
 }
 
-/** Clues in other quests that wait for something in this one. */
+/** Clues and texts in other quests that wait for something in this one. */
 async function wakeOthers(uuid, change) {
+  const other = quest => (quest === uuid ? change : standing(quest));
   for (const quest of allQuests()) {
-    if (quest.uuid === uuid || !(quest._source.system.clues ?? []).some(clue => waitsOn(clue, uuid))) continue;
-    const own = partsOf(quest._source.system);
-    const clues = wakeClues({ was: own, is: own }, other => (other === uuid ? change : standing(other)));
-    if (clues) await quest.update({ "system.clues": clues });
+    if (quest.uuid === uuid) continue;
+    const { clues = [], texts = [] } = quest._source.system;
+    if (clues.some(clue => waitsOn(clue, uuid))) {
+      const woken = wakeClues(standing(quest.uuid), other);
+      if (woken) await quest.update({ "system.clues": woken });
+    }
+    if (texts.some(text => waitsOn(text, uuid))) await openPrepared(quest, standing(quest.uuid), other);
+  }
+}
+
+/** Prepared texts of a quest: revealed or taken back. In secret mode that needs the secret word. */
+async function openPrepared(page, own, other = standing) {
+  if (!wakeTexts(page._source.system.texts, own, other)) return;
+  try {
+    const { texts } = await openSecrets(page);
+    // Nothing written yet: it stays closed, or it would be out as soon as the GM writes it.
+    const woken = wakeTexts(texts, own, other)?.map((text, i) => (text.text.trim() ? text : texts[i]));
+    if (woken?.some((text, i) => text !== texts[i] && text.revealed !== texts[i].revealed)) await saveSecrets(page, { texts: woken });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | Waiting`, err);
+    ui.notifications.warn(F("MQL.Text.Stuck", { quest: page.name }));
   }
 }
 

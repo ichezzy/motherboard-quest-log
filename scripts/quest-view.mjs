@@ -13,6 +13,7 @@ import { openSecrets } from "./secret.mjs";
 import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { sourceOf, toggleConclusion } from "./conclusions.mjs";
+import { textsContext, toggleText } from "./texts.mjs";
 import { waitLabels } from "./waiting.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
@@ -131,7 +132,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     return {
       ...c,
       gm: isGM,
-      waits: needs.length ? F("MQL.Wait.Clue", { list: needs.map(need => need.label).join(", ") }) : "",
+      waits: needs.length ? F("MQL.Wait.By.clue", { list: needs.map(need => need.label).join(", ") }) : "",
       from,
       html: text?.trim() ? await enrich(plainToHtml(text), page) : "",
       link: linkInfo(c),
@@ -190,13 +191,15 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     : [];
 
   const description = system.description ? await enrich(system.description, page, { secrets: isGM }) : "";
+  // Prepared texts: under the description, as if they had been a part of it
+  const texts = await textsContext(page, secrets, text => enrich(plainToHtml(text), page));
   const outcome = system.outcome?.trim() ? await enrich(plainToHtml(system.outcome), page) : "";
 
   // Log: what the players saw happen, by session (chronicle.mjs).
   const log = questLog(system.log);
 
   // Tabs: Overview, Clues (with something on the board), Log (with entries), GM (brief or follow-ups).
-  const hasOverview = Boolean(description || objectives.length || outcome || rewards.show);
+  const hasOverview = Boolean(description || texts.length || objectives.length || outcome || rewards.show);
   const hasClues = Boolean(clueSets.length || clues.length);
   const gmPanel = isGM && Boolean(brief.length || briefLocked || followUps.length);
   const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, log: log.length > 0, gm: gmPanel }, openTabs.get(page.uuid));
@@ -234,6 +237,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     giver: { name: system.giver.name, img: system.giver.img, canOpen: canOpenGiver(system.giver.uuid) },
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
     description,
+    texts,
     objectives,
     // The series this quest is a part of, as far as this user sees it
     series: seriesContext(page),
@@ -355,6 +359,7 @@ export function activateQuestView(root, page) {
   }));
 
   on("toggle-conclusion", button => toggleConclusion(page, button.dataset.id));
+  on("toggle-text", button => toggleText(page, button.dataset.id));
 
   on("reveal", () => setStatus(page, "active"));
   on("hide", () => setStatus(page, "hidden"));

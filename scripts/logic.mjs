@@ -509,6 +509,16 @@ export function figuredOut(conclusions = []) {
   return conclusions.filter(c => c.revealed && c.text?.trim());
 }
 
+/** A text the GM writes in advance; it joins the description once it is revealed (texts.mjs). */
+export function blankText(id) {
+  return { id, text: "", revealed: false, after: [], auto: false };
+}
+
+/** The prepared texts players read already. */
+export function openTexts(texts = []) {
+  return texts.filter(t => t.revealed && t.text?.trim());
+}
+
 /**
  * Clues that are conclusions themselves follow them: found, with the conclusion's text, once it is
  * figured out - and neither before, so the text of an open question stays where it is (secret mode).
@@ -765,9 +775,9 @@ export function upcomingFollowUps(followUps = [], session = 0) {
 
 /**
  * What players should hear about after an update.
- * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[]}} before
- * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[]}} after
- * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}   ref: the objective's or clue's id
+ * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[]}} before
+ * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[]}} after
+ * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}   ref: the id of the objective, clue, conclusion or text
  */
 export function questEvents(before, after) {
   const wasVisible = before.status !== "hidden";
@@ -796,6 +806,10 @@ export function questEvents(before, after) {
   for (const conclusion of figuredOut(after.conclusions)) {
     if (!wasClear.has(conclusion.id)) events.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
   }
+  const wasOpen = new Set(openTexts(before.texts).map(t => t.id));
+  for (const text of openTexts(after.texts)) {
+    if (!wasOpen.has(text.id)) events.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
+  }
   if (after.status !== before.status && isClosed(after.status)) events.push({ kind: "closed", status: after.status });
   return events;
 }
@@ -820,7 +834,7 @@ export function logEvents(before, after) {
   return events;
 }
 
-/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, conclusions, a closed status. */
+/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, conclusions, open texts, a closed status. */
 function visibleContents(quest) {
   const events = [];
   if (isUrgent(quest)) events.push({ kind: "urgent" });
@@ -831,6 +845,7 @@ function visibleContents(quest) {
   }
   for (const clue of foundClues(quest.conclusions, quest.clues)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   for (const conclusion of figuredOut(quest.conclusions)) events.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
+  for (const text of openTexts(quest.texts)) events.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
   if (isClosed(quest.status)) events.push({ kind: "closed", status: quest.status });
   return events;
 }
@@ -854,7 +869,7 @@ export function logEntries(events, { session = 0, time = 0, id }) {
 
 /**
  * What an update takes back, so its log entry goes again: an objective ticked off or revealed by mistake,
- * a clue unticked, a conclusion hidden, a quest reopened or hidden again, urgent switched off, a hand-out reset.
+ * a clue unticked, a conclusion or a text hidden, a quest reopened or hidden again, urgent switched off, a hand-out reset.
  * Not when another quest takes over "urgent" (urgentMoved), nor when closing the quest clears it.
  * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}
  */
@@ -878,11 +893,14 @@ export function logUndos(before, after, { urgentMoved = false } = {}) {
   for (const clue of foundClues(before.conclusions, before.clues)) {
     if (stillThere.has(clue.id) && !stillFound.has(clue.id)) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   }
-  const stillClear = new Set(figuredOut(after.conclusions).map(c => c.id));
-  const kept = new Set((after.conclusions ?? []).map(c => c.id));
-  for (const conclusion of figuredOut(before.conclusions)) {
-    if (kept.has(conclusion.id) && !stillClear.has(conclusion.id)) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
-  }
+  // Hidden again - not deleted: then the entry stays, as something that did happen.
+  const hidden = (list, open) => {
+    const still = new Set(open(after[list]).map(e => e.id));
+    const kept = new Set((after[list] ?? []).map(e => e.id));
+    return open(before[list]).filter(e => kept.has(e.id) && !still.has(e.id));
+  };
+  for (const conclusion of hidden("conclusions", figuredOut)) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
+  for (const text of hidden("texts", openTexts)) undos.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
   if (before.handedOut && !after.handedOut) undos.push({ kind: "rewards" });
   return undos;
 }
@@ -988,6 +1006,15 @@ export function plainLabel(text = "") {
     .replace(/@\w+\[([^\]]*)\]/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** The beginning of a longer text, for a log line or an announcement: plain, and cut after a whole word. */
+export function excerpt(text = "", max = 90) {
+  const plain = plainLabel(text);
+  if (plain.length <= max) return plain;
+  const cut = plain.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).replace(/[\s.,;:–-]+$/, "")} …`;
 }
 
 /**

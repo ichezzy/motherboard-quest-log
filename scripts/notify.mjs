@@ -1,6 +1,6 @@
 /**
  * Short announcements for everyone who can see the quest:
- * new quest, new objective, objective complete, new clue, conclusion figured out, urgent, quest completed / failed / abandoned.
+ * new quest, new objective, objective complete, new clue, conclusion figured out, a prepared text, urgent, quest completed / failed / abandoned.
  *
  * The GM's client compares the quest before and after its own update and sends the
  * events over the module socket; every client shows them only if it may see the quest.
@@ -21,6 +21,7 @@ function message(page, event) {
     case "urgent": return F("MQL.Notify.Urgent", { quest });
     case "clue": return F("MQL.Notify.Clue", { quest, text: plainLabel(event.text) });
     case "conclusion": return F("MQL.Notify.Conclusion", { quest, text: plainLabel(event.text) });
+    case "text": return F("MQL.Notify.Text", { quest, text: event.text });
     default: return null;
   }
 }

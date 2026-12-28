@@ -2,7 +2,7 @@ import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
   addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, toggleSub, doneBySubs, plainLabel,
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN,
-  questRef, questsWaitedFor, waitForQuest
+  questRef, questsWaitedFor, waitForQuest, blankText, moveById
 } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
@@ -124,7 +124,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /** Field that gets the focus after the next render (a freshly added row). */
   #focus = null;
 
-  /** Objectives and clues whose After picker is open: kept while the sheet re-renders. */
+  /** Objectives, clues and texts whose After picker is open: kept while the sheet re-renders. */
   #openAfter = new Set();
 
   /** The open tab of the edit window: kept while the sheet re-renders after each save. */
@@ -218,6 +218,16 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
 
     context.next = this.#nextRows(source.next);
     context.series = seriesField(page);
+
+    // Prepared texts: under the description, as in the quest view (texts.mjs)
+    const texts = this.#secretsOpen ? secrets.texts : source.texts;
+    context.texts = await Promise.all(texts.map(async (text, index) => ({
+      ...text,
+      text: this.#secretsOpen ? text.text : "",
+      label: F("MQL.Text.N", { n: index + 1 }),
+      eye: this.#secretsOpen && Boolean(text.revealed || text.text?.trim()),
+      ...(await this.#waitRow(text, "text", waits, conclusions))
+    })));
 
     const found = context.clueGroups.reduce((sum, group) => sum + group.found, 0);
     const total = context.clueGroups.reduce((sum, group) => sum + group.total, 0);
@@ -395,6 +405,28 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#dropZone(rewardList, event => this.#onDropReward(event));
     }
 
+    // Prepared texts: own handlers (they are secret until they are revealed).
+    on("add-text", () => {
+      const id = foundry.utils.randomID();
+      this.#focus = `.mql-text-row[data-id='${id}'] textarea`;
+      this.#saveSecretList("texts", [...this.#readTexts(), blankText(id)]);
+    });
+    on("delete-text", button => this.#saveSecretList("texts", removeById(this.#readTexts(), rowId(button))));
+    on("text-up", button => this.#saveSecretList("texts", moveById(this.#readTexts(), rowId(button), -1)));
+    on("text-down", button => this.#saveSecretList("texts", moveById(this.#readTexts(), rowId(button), 1)));
+    // The eye: from then on it is the GM's, nothing closes it by itself.
+    on("reveal-text", button => {
+      const texts = this.#readTexts();
+      const text = texts.find(t => t.id === rowId(button));
+      if (text) this.#saveSecretList("texts", patchById(texts, text.id, { revealed: !text.revealed, auto: false }));
+    });
+    const textSet = el.querySelector("[data-mql-list='texts']");
+    this.#activateWaits(textSet, () => this.#readTexts(), texts => this.#saveSecretList("texts", texts));
+    textSet?.addEventListener("change", event => {
+      event.stopPropagation(); // not a form submit
+      this.#saveSecretList("texts", this.#readTexts());
+    });
+
     // Next quests: own handlers too - a pick saves right away.
     on("add-next", () => this.#saveNext([...this.#readNext(), blankNext(foundry.utils.randomID())]));
     on("delete-next", button => this.#saveNext(removeById(this.#readNext(), rowId(button))));
@@ -409,12 +441,12 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       const id = foundry.utils.randomID();
       const session = currentSession();
       this.#focus = `.mql-follow-up-row[data-id='${id}'] input[data-field='text']`;
-      this.#saveFollowUps([...this.#readFollowUps(), blankFollowUp(id, session ? session + 1 : null)]);
+      this.#saveSecretList("followUps", [...this.#readFollowUps(), blankFollowUp(id, session ? session + 1 : null)]);
     });
-    on("delete-follow-up", button => this.#saveFollowUps(removeById(this.#readFollowUps(), rowId(button))));
+    on("delete-follow-up", button => this.#saveSecretList("followUps", removeById(this.#readFollowUps(), rowId(button))));
     el.querySelector("[data-mql-list='follow-ups']")?.addEventListener("change", event => {
       event.stopPropagation(); // not a form submit
-      this.#saveFollowUps(this.#readFollowUps());
+      this.#saveSecretList("followUps", this.#readFollowUps());
     });
 
     const giver = el.querySelector("[data-mql-drop='giver']");
@@ -588,19 +620,34 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     });
   }
 
+  #readTexts() {
+    const stored = this.document._source.system.texts ?? [];
+    return [...this.element.querySelectorAll(".mql-text-row")].map(row => {
+      const kept = stored.find(text => text.id === row.dataset.id);
+      return {
+        ...blankText(row.dataset.id),
+        text: row.querySelector("textarea[data-field='text']")?.value ?? "",
+        revealed: row.dataset.revealed === "true",
+        after: [...(kept?.after ?? [])],
+        auto: Boolean(kept?.auto)
+      };
+    });
+  }
+
   /**
-   * Save the follow-ups. If only session numbers or ticks changed, the texts stay where they are
-   * (nothing to encrypt); new or changed texts are saved the secret way.
+   * Save the follow-ups or the prepared texts. If only the rest of them changed (a session number, a tick,
+   * what a text waits for), the texts stay where they are (nothing to encrypt); new or changed ones - and
+   * ones that open or close - are saved the secret way.
+   * @param {"followUps"|"texts"} name
    */
-  async #saveFollowUps(list) {
+  async #saveSecretList(name, list) {
     const page = this.document;
-    const stored = new Map((page._source.system.followUps ?? []).map(f => [f.id, f.text]));
-    const keepTexts = () => list.map(f => ({ ...f, text: stored.get(f.id) ?? "" }));
+    const stored = new Map((page._source.system[name] ?? []).map(entry => [entry.id, entry.text]));
     try {
-      let system = { followUps: keepTexts() };
+      let system = { [name]: list.map(entry => ({ ...entry, text: stored.get(entry.id) ?? "" })) };
       if (this.#secretsOpen) {
         const parts = await openSecrets(page);
-        if (!sameTexts(parts.followUps, list)) system = await secretValues({ ...parts, followUps: list });
+        if (!sameTexts(parts[name], list)) system = await secretValues({ ...parts, [name]: list });
       }
       await page.update({ system });
     } catch (err) {
@@ -721,7 +768,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const taken = new Set(entry.after ?? []).add(waitRef(kind, entry.id));
     return {
       waits: waits.map(wait => ({ ...wait, hint: F(wait.met ? "MQL.Wait.RemoveMet" : "MQL.Wait.Remove", { label: wait.label }) })),
-      waitsTooltip: waits.length ? F("MQL.Wait.Clue", { list: waits.map(wait => wait.label).join(", ") }) : L("MQL.Wait.ClueNone"),
+      waitsTooltip: waits.length ? F(`MQL.Wait.By.${kind}`, { list: waits.map(wait => wait.label).join(", ") }) : L(`MQL.Wait.None.${kind}`),
       waitChoices: choices.map(({ label, options }) => ({ label, options: options.filter(o => !taken.has(o.value)) })).filter(group => group.options.length),
       afterOpen: this.#openAfter.has(entry.id)
     };
