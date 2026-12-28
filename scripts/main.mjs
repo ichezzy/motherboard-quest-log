@@ -3,7 +3,6 @@ import { QuestData } from "./data-model.mjs";
 import { QuestSheet } from "./quest-sheet.mjs";
 import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
-import { registerOrder } from "./order.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerNextQuests } from "./next-quests.mjs";
 import { registerConclusions } from "./conclusions.mjs";
@@ -39,10 +38,9 @@ Hooks.once("init", () => {
   registerSecretSettings(SecretConfig);
   registerSessionSettings();
   registerVisibility();
-  registerOrder(); // before the chronicle: it logs what the chain reveals
-  registerConclusions(); // before the chronicle, too: clues that are conclusions
-  registerWaiting(); // after both: clues can wait for objectives and conclusions
-  registerChronicle();
+  registerConclusions(); // clues that are conclusions - others may wait for those
+  registerWaiting(); // the order of the objectives, and everything that waits
+  registerChronicle(); // after both: it logs what they reveal
   registerNextQuests(); // after waiting: what a next quest waits for has opened before it is revealed
   registerClues();
   registerRewards();

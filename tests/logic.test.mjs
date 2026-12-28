@@ -8,9 +8,9 @@ import {
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
-  chronicleMarkdown, chainObjectives, toggleAfter, waitsFor, migrateChained,
+  chronicleMarkdown, chainObjectives, countingAfter, waitsFor, migrateChained,
   mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub, orderObjectives,
-  blankNext, nextFires, nextChanges, untouchedSince, questRef, parseQuestRef, questsWaitedFor, waitForQuest } from "../scripts/logic.mjs";
+  blankNext, nextFires, nextChanges, untouchedSince } from "../scripts/logic.mjs";
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -531,10 +531,11 @@ test("objectives in order: taking one back hides and unticks the whole chain bel
   assert.equal(full[1].revealed, true, "input untouched");
 });
 
-test("objectives in order: links are toggled, waitsFor only counts objectives above, old chain ticks carry over", () => {
-  const list = [o("a"), o("b"), o("c", { after: ["a"] })];
-  assert.deepEqual(toggleAfter(list, "c", "b")[2].after, ["a", "b"]);
-  assert.deepEqual(toggleAfter(list, "c", "a")[2].after, []);
+test("objectives in order: only objectives above count, in either spelling; old chain ticks carry over", () => {
+  assert.deepEqual(countingAfter([o("a"), o("b", { after: ["a", "objective:a:", "c", "objective:c:", "b", "objective:c:Q", "clue:k:", "quest:any:Q"] }), o("c")], 1),
+    ["a", "objective:a:", "objective:c:Q", "clue:k:", "quest:any:Q"]);
+  const spelled = [o("a", { revealed: true }), o("b", { after: ["objective:a:"] })];
+  assert.equal(chainObjectives(spelled, [o("a", { revealed: true, done: true }), spelled[1]])[1].revealed, true);
   assert.deepEqual(waitsFor([o("a", { after: ["b"] }), o("b"), o("c", { after: ["a", "x"] })], 2).map(x => x.id), ["a"]);
   assert.equal(waitsFor([o("a", { after: ["b"] }), o("b")], 0).length, 0);
   const old = [{ ...o("a"), chained: true }, { ...o("b"), chained: true }, { ...o("c"), chained: false }];
@@ -677,53 +678,6 @@ test("next quests: taken back only while nothing has happened in it", () => {
   assert.equal(untouchedSince({ status: "active", log: [...log, { kind: "clue", ref: "k", time: 200 }] }, "A"), false, "something happened");
   assert.equal(untouchedSince({ status: "completed", log }, "A"), false);
   assert.equal(untouchedSince({ status: "active", log: [] }, "A"), false);
-});
-
-/* Objectives that wait for another quest */
-
-test("waiting for a quest: the After entry, read back; one way per quest", () => {
-  const uuid = "JournalEntry.j.JournalEntryPage.p";
-  assert.equal(questRef(uuid, "failed"), `quest:failed:${uuid}`);
-  assert.deepEqual(parseQuestRef(questRef(uuid)), { uuid, when: "completed" });
-  assert.equal(parseQuestRef("o1"), null, "an objective id");
-  assert.equal(parseQuestRef("quest:later:X"), null, "no such end");
-  assert.equal(parseQuestRef("quest:any:"), null);
-  assert.deepEqual(questsWaitedFor(o("a", { after: ["o1", questRef("B", "any")] })), [{ uuid: "B", when: "any" }]);
-  // Waiting for B to fail instead of to be completed: replaced, not both
-  const list = waitForQuest(waitForQuest([o("a", { after: ["o1"] })], "a", "B"), "a", "B", "failed");
-  assert.deepEqual(list[0].after, ["o1", questRef("B", "failed")]);
-  // A quest entry is no objective above: the objective chain ignores it
-  assert.deepEqual(waitsFor([o("o1"), o("a", { after: ["o1", questRef("B")] })], 1).map(x => x.id), ["o1"]);
-});
-
-test("waiting for a quest: revealed when it ends that way, hidden and unticked when it is reopened", () => {
-  const status = (was, is) => ({ was: uuid => (uuid === "B" ? was : undefined), is: uuid => (uuid === "B" ? is : undefined) });
-  const list = [o("o1", { revealed: true, after: [questRef("B")] }), o("o2", { after: [questRef("B")] }), o("o3", { after: ["o2"] })];
-  // B is completed
-  const on = chainObjectives(list, list, status("active", "completed"));
-  assert.deepEqual(on.map(x => x.revealed), [true, true, false]);
-  // B fails instead: nothing for "completed"
-  assert.equal(chainObjectives(list, list, status("active", "failed")), null);
-  // o2 done, so o3 came along; then B is reopened: o1 and o2 hidden and unticked, the chain below with them
-  const done = on.map(x => (x.id === "o2" ? { ...x, done: true } : x.id === "o3" ? { ...x, revealed: true } : x));
-  const back = chainObjectives(done, done, status("completed", "active"));
-  assert.deepEqual(back.map(x => [x.revealed, x.done]), [[false, false], [false, false], [false, false]]);
-  // The update that saves it changes nothing more
-  assert.equal(orderObjectives(done, back, status("active", "active")), null);
-});
-
-test("waiting for a quest and an objective: both have to be met; a gone quest counts for nothing", () => {
-  const completed = { was: uuid => (uuid === "B" ? "completed" : undefined), is: uuid => (uuid === "B" ? "completed" : undefined) };
-  const before = [o("o1", { revealed: true }), o("o2", { after: ["o1", questRef("B")] })];
-  const after = [o("o1", { revealed: true, done: true }), o("o2", { after: ["o1", questRef("B")] })];
-  assert.equal(orderObjectives(before, after, completed)[1].revealed, true);
-  const active = { was: () => "active", is: () => "active" };
-  assert.equal(orderObjectives(before, after, active), null, "B not done yet");
-  // Without quest statuses (or B gone) only the objective counts
-  assert.equal(orderObjectives(before, after)[1].revealed, true);
-  // Only a quest it waits for, and that quest gone: nothing happens
-  const lone = [o("o1", { after: [questRef("X")] })];
-  assert.equal(chainObjectives(lone, lone, completed), null);
 });
 
 /* ---------- Conclusions figured out, conclusions as clues ---------- */

@@ -116,21 +116,14 @@
       "GiverClear": "Remove quest giver",
       "DropActorOnly": "Only actors can be dropped here.",
       "Objectives": "Objectives",
-      "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for - objectives above it, or how another quest ends: it is revealed by itself as soon as all of those are met. Indented objectives are sub-objectives: players see them under the one above, and that one is done by itself once all of its required sub-objectives are.",
-      "AfterHint": "After: what an objective waits for - objectives above it, or how another quest ends. Revealed by itself as soon as all of these are met; hidden and unticked again, with everything that waits for it, when one of them is taken back (an objective unticked, a quest reopened).",
+      "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for - an objective above it, a clue or a conclusion, or something in another quest: it is revealed by itself as soon as all of that has happened. Indented objectives are sub-objectives: players see them under the one above, and that one is done by itself once all of its required sub-objectives are.",
+      "AfterHint": "After: what an objective waits for - an objective above it, a clue or a conclusion, or something in another quest. Revealed by itself as soon as all of it has happened; hidden and unticked again, with everything that waits for it, when one of these is taken back (an objective unticked, a quest reopened).",
       "After": "After",
-      "AfterNone": "Waits for nothing - click to pick objectives or quests it comes after",
-      "AfterSome": "Comes after: {list}",
       "AfterQuest": {
         "completed": "{name} (completed)",
         "failed": "{name} (failed)",
         "any": "{name} (over, either way)"
       },
-      "AfterQuestPick": "Wait for a quest …",
-      "AfterQuestWhen": "How it has to end",
-      "AfterQuestAdd": "Wait for this quest",
-      "AfterQuestRemove": "Click to wait for this quest no longer",
-      "ObjectiveN": "Objective {n}",
       "Objective": "Objective",
       "ObjectivePlaceholder": "What can the group do?",
       "Revealed": "Revealed",
@@ -227,10 +220,12 @@
       "conclusion": "“{text}” figured out",
       "In": "{label} in {quest}",
       "By": {
+        "objective": "Revealed by itself after: {list}",
         "clue": "Found by itself after: {list}",
         "text": "Joins the description by itself after: {list}"
       },
       "None": {
+        "objective": "Revealed when you tick it - click to pick what has to happen for it to be revealed by itself",
         "clue": "Found when you tick it - click to pick what has to happen for it to be found by itself",
         "text": "Shown when you open its eye - click to pick what has to happen for it to show up by itself"
       },
@@ -331,7 +326,6 @@
       "ToggleDone": "Mark done / open",
       "DoneBySubs": "Done by itself once all of its required sub-objectives are done",
       "RevealObjective": "Reveal to players",
-      "Waits": "Revealed by itself after: {list}",
       "HideObjective": "Hide from players",
       "Brief": "GM Brief",
       "Empty": "Nothing known yet.",

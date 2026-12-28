@@ -1,10 +1,11 @@
 /**
- * What one quest sets off in others, end to end: the real hooks (order, conclusions, chronicle,
+ * What one quest sets off in others, end to end: the real hooks (conclusions, waiting, chronicle,
  * next quests) against a tiny stand-in for Foundry's documents (stand-in.mjs).
  */
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { blankClue, blankConclusion, blankNext, questRef } from "../scripts/logic.mjs";
+import { blankClue, blankConclusion, blankNext } from "../scripts/logic.mjs";
+import { waitRef } from "../scripts/waiting-logic.mjs";
 import { clearQuests, quest, settled } from "./stand-in.mjs";
 
 const { toggleConclusion, sourceOf } = await import("../scripts/conclusions.mjs");
@@ -55,7 +56,7 @@ test("a source that is gone: the clue stays, the GM is told", async () => {
 
 test("an objective waits for a quest: revealed when it ends, taken back with its entry when it is reopened", async () => {
   const a = quest("A");
-  const b = quest("B", { objectives: [objective("o1", { revealed: false, after: [questRef("A", "completed")] })] });
+  const b = quest("B", { objectives: [objective("o1", { revealed: false, after: [waitRef("quest", "completed", "A")] })] });
   await a.update({ "system.status": "completed" });
   await settled();
   assert.equal(b.system.objectives[0].revealed, true);
@@ -72,7 +73,7 @@ test("an objective waits for a quest: revealed when it ends, taken back with its
 
 test("the next quest with an objective that waits for the same quest: both come, both go", async () => {
   const a = quest("A", { next: [{ ...blankNext("n1"), quest: "B", when: "completed" }] });
-  const b = quest("B", { status: "hidden", objectives: [objective("o1", { revealed: false, after: [questRef("A", "completed")] })] });
+  const b = quest("B", { status: "hidden", objectives: [objective("o1", { revealed: false, after: [waitRef("quest", "completed", "A")] })] });
   await a.update({ "system.status": "completed" });
   await settled();
   assert.equal(b.system.status, "active");

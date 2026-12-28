@@ -8,14 +8,13 @@
  * Several rows: different ways on (completed → B, failed → C). Tied together like this, quests
  * form a series (series.mjs).
  *
- * Objectives can wait for a quest too (their After field, "quest:<when>:<uuid>"): when that
- * quest ends as they say, they are revealed; when it is reopened, they are hidden and unticked
- * again, like any chain (chainObjectives in logic.mjs).
+ * What waits for this quest's end in other quests (waiting.mjs) goes first: a next quest then comes with
+ * its objectives in one go - and an objective this quest revealed there doesn't count as "something has
+ * happened" when it is taken back. main.mjs registers the two in that order.
  * It runs on the client that changed the status (the GM's).
  */
 import { PAGE_TYPE } from "./constants.mjs";
-import { nextChanges, untouchedSince, chainObjectives, questsWaitedFor } from "./logic.mjs";
-import { allQuests } from "./visibility.mjs";
+import { nextChanges, untouchedSince } from "./logic.mjs";
 import { inOrder } from "./queue.mjs";
 
 /** Status right before an update, on the client that makes it. */
@@ -31,12 +30,7 @@ export function registerNextQuests() {
     statusBefore.delete(page.uuid);
     if (was === undefined || was === page.system.status) return;
     const now = page.system.status;
-    // Objectives first: a next quest then comes with its objectives in one go - and an objective
-    // this quest revealed there doesn't count as "something has happened" when it is taken back.
-    inOrder("Next quests", async () => {
-      await wakeWaiting(page, was);
-      await followOn(page, was, now);
-    });
+    inOrder("Next quests", () => followOn(page, was, now));
   });
 }
 
@@ -53,28 +47,7 @@ async function followOn(page, was, now) {
   }
 }
 
-/** Objectives in other quests that wait for this one: revealed, or taken back, as its status changed. */
-async function wakeWaiting(page, was) {
-  const quests = { was: uuid => (uuid === page.uuid ? was : statusOf(uuid)), is: statusOf };
-  for (const quest of allQuests()) {
-    if (quest.uuid === page.uuid) continue;
-    const objectives = quest._source.system.objectives ?? [];
-    if (!objectives.some(o => questsWaitedFor(o).some(q => q.uuid === page.uuid))) continue;
-    // Only the quest's status changed: the objectives are the same before and after.
-    const chained = chainObjectives(objectives, objectives, quests);
-    if (chained) await quest.update({ "system.objectives": chained });
-  }
-}
-
 function questAt(uuid) {
   const doc = fromUuidSync(uuid);
   return doc?.type === PAGE_TYPE ? doc : null;
 }
-
-/** A quest's status now; undefined if it doesn't exist. */
-function statusOf(uuid) {
-  return questAt(uuid)?.system.status;
-}
-
-/** Quest statuses for the chain in an update that doesn't change any (order.mjs). */
-export const currentStatuses = { was: statusOf, is: statusOf };

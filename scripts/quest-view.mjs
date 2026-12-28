@@ -5,8 +5,7 @@
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
   visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues, playerBoard,
-  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, waitsFor, plainLabel, doneBySubs,
-  questsWaitedFor
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, countingAfter, doneBySubs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -71,37 +70,21 @@ function enrich(html, page, { secrets = false } = {}) {
   return foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: page, secrets });
 }
 
+/** "Revealed by itself after: …" for a hidden objective that waits (waiting.mjs), else "". */
+async function waitsLabel(page, objectives, index, conclusions) {
+  const waits = await waitLabels(page, countingAfter(objectives, index), conclusions);
+  return waits.length ? F("MQL.Wait.By.objective", { list: waits.map(wait => wait.label).join(", ") }) : "";
+}
+
 /**
  * Render context for one quest, for the current user.
  * @param {JournalEntryPage} page
  * @param {{showTitle?: boolean, headingLevel?: number}} [options]
  */
-/** "Revealed by itself after: …" for a hidden objective that waits for others or for other quests, else "". */
-function waitsLabel(objectives, index) {
-  const needs = waitsFor(objectives, index).map(o => plainLabel(o.text).trim() || F("MQL.Edit.ObjectiveN", { n: objectives.indexOf(o) + 1 }));
-  for (const q of questsWaitedFor(objectives[index])) {
-    const quest = fromUuidSync(q.uuid);
-    if (quest) needs.push(F(`MQL.Edit.AfterQuest.${q.when}`, { name: quest.name }));
-  }
-  return needs.length ? F("MQL.View.Waits", { list: needs.join(", ") }) : "";
-}
-
 export async function questContext(page, { showTitle = true, headingLevel = 2 } = {}) {
   const system = page.system;
   const isGM = game.user.isGM;
   const status = system.status;
-
-  // Main objectives done by their sub-objectives: no tick box of their own
-  const auto = new Set(system.objectives.filter((o, i) => doneBySubs(system.objectives, i)).map(o => o.id));
-  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i, list) => ({
-    ...o,
-    gm: isGM,
-    auto: auto.has(o.id),
-    // GM: still hidden, waiting for other objectives (order.mjs)
-    waits: isGM && !o.revealed ? waitsLabel(list, i) : "",
-    html: await enrich(plainToHtml(o.text), page),
-    revealLabel: L(o.revealed ? "MQL.View.HideObjective" : "MQL.View.RevealObjective")
-  })));
 
   // GM brief and conclusions: only ever opened for the GM (encrypted in secret mode).
   const brief = [];
@@ -122,6 +105,17 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   // "Open in Obsidian": only when the quest names a note. Without a vault name the button says so.
   const obsidianLink = secrets?.obsidian?.trim() ?? "";
   const obsidian = obsidianLink ? { url: obsidianUrl(obsidianLink, obsidianVault()) } : null;
+
+  // Main objectives done by their sub-objectives: no tick box of their own
+  const auto = new Set(system.objectives.filter((o, i) => doneBySubs(system.objectives, i)).map(o => o.id));
+  const objectives = await Promise.all(visibleObjectives(system.objectives, isGM).map(async (o, i, list) => ({
+    ...o,
+    gm: isGM,
+    auto: auto.has(o.id),
+    waits: isGM && !o.revealed ? await waitsLabel(page, list, i, secrets?.conclusions) : "",
+    html: await enrich(plainToHtml(o.text), page),
+    revealLabel: L(o.revealed ? "MQL.View.HideObjective" : "MQL.View.RevealObjective")
+  })));
 
   const clue = async c => {
     // A clue may be a conclusion itself, of this quest or another one (conclusions.mjs)

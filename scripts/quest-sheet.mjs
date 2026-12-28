@@ -1,8 +1,8 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  addObjective, removeObjective, moveObjective, removeById, patchById, toggleAfter, toggleSub, doneBySubs, plainLabel,
+  addObjective, removeObjective, moveObjective, removeById, patchById, toggleSub, doneBySubs, countingAfter,
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN,
-  questRef, questsWaitedFor, waitForQuest, blankText, moveById
+  blankText, moveById
 } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
@@ -13,7 +13,7 @@ import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
 import { currencies, resetHandOut } from "./rewards.mjs";
 import { seriesField, renameSeries } from "./series.mjs";
 import { sourceOf, conclusionChoices } from "./conclusions.mjs";
-import { addWait, removeWait, waitRef } from "./waiting-logic.mjs";
+import { addWait, removeWait, waitRef, parseWait } from "./waiting-logic.mjs";
 import { waitLabels, waitChoices } from "./waiting.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
@@ -150,11 +150,6 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const source = page._source.system;
     context.giver = source.giver;
     context.hasGiver = Boolean(source.giver.uuid || source.giver.name || source.giver.img);
-    const others = this.#otherQuests();
-    context.objectives = this.#objectiveRows(source.objectives, others);
-    // After: the other quests an objective may wait for, and how they have to end
-    context.afterQuestOptions = others.map(other => ({ value: other.uuid, label: `${other.name} (${L(`MQL.Status.${other.system.status}`)})` }));
-    context.afterWhens = NEXT_WHEN.map(when => ({ value: when, label: L(`MQL.Edit.NextWhen.${when}`) }));
     context.audience = audienceContext(source.characters);
     context.secretOn = secretModeOn();
 
@@ -176,9 +171,12 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const conclusions = this.#secretsOpen ? secrets.conclusions : source.conclusions;
     // Conclusions can be clues, too: of this quest and the others (conclusions.mjs)
     const choices = this.#secretsOpen ? await conclusionChoices(page, conclusions) : [];
-    // What a clue can wait for: this quest first, the others by name (their things are loaded when picked)
-    context.waitQuests = [{ value: "", label: L("MQL.Edit.ThisQuest") }, ...context.afterQuestOptions];
+    // After - what objectives, clues and texts can wait for: this quest first, the others by name (their
+    // things are loaded when picked)
+    context.waitQuests = [{ value: "", label: L("MQL.Edit.ThisQuest") }, ...this.#otherQuests()
+      .map(other => ({ value: other.uuid, label: `${other.name} (${L(`MQL.Status.${other.system.status}`)})` }))];
     const waits = await waitChoices(page, "", conclusions);
+    context.objectives = await this.#objectiveRows(source.objectives, waits, conclusions);
     context.clueGroups = await Promise.all(clueGroups(conclusions, source.clues).map(async group => {
       const taken = new Set(group.clues.filter(clue => clue.source).map(clue => `${clue.quest}|${clue.source}`)).add(`|${group.id}`);
       return {
@@ -323,16 +321,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       const picker = button.closest("[data-id]")?.querySelector(".mql-after-picker");
       if (picker) picker.hidden = !open;
     });
-    on("toggle-after", button => this.#saveObjectives(toggleAfter(this.#readObjectives(), rowId(button), button.dataset.after)));
-    // Wait for a quest: picked in the two menus, added with the button.
-    on("add-after-quest", button => {
-      const box = button.closest(".mql-after-add");
-      const uuid = box?.querySelector("[data-field='after-quest']")?.value;
-      if (!uuid) return;
-      const when = box.querySelector("[data-field='after-when']")?.value ?? "completed";
-      this.#saveObjectives(waitForQuest(this.#readObjectives(), rowId(button), uuid, when));
-    });
-    for (const box of el.querySelectorAll(".mql-after-add")) box.addEventListener("change", event => event.stopPropagation()); // not a form submit
+    this.#activateWaits(el.querySelector("[data-mql-list='objectives']"), () => this.#readObjectives(), list => this.#saveObjectives(list));
     on("toggle-sub", button => this.#saveObjectives(toggleSub(this.#readObjectives(), rowId(button))));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
 
@@ -722,38 +711,29 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   }
 
   /**
-   * Objective rows for the edit window, each with its After picker: the objectives above it,
-   * the ones it waits for pressed, and the quests it waits for. Links to objectives no longer
-   * above it, or to quests that are gone, are left out (and go on save).
-   * @param {JournalEntryPage[]} others  the other quests
+   * Objective rows for the edit window, each with what it waits for. Links to objectives that no longer
+   * stand above it, or to things that are gone, are left out (and go on save).
+   * @param {object[]} objectives
+   * @param {object[]} choices      what there is to wait for in this quest (waitChoices)
+   * @param {object[]} conclusions  this quest's, opened already
    */
-  #objectiveRows(objectives = [], others = []) {
-    const names = new Map(others.map(other => [other.uuid, other.name]));
-    return objectives.map((objective, index) => {
-      const chosen = new Set(objective.after ?? []);
-      const options = objectives.slice(0, index).map((other, n) => ({
-        id: other.id,
-        label: plainLabel(other.text).trim() || F("MQL.Edit.ObjectiveN", { n: n + 1 }),
-        on: chosen.has(other.id)
-      }));
-      const picked = options.filter(option => option.on);
-      const quests = questsWaitedFor(objective)
-        .filter(q => names.has(q.uuid))
-        .map(q => ({ id: questRef(q.uuid, q.when), label: F(`MQL.Edit.AfterQuest.${q.when}`, { name: names.get(q.uuid) }) }));
-      const all = [...picked, ...quests];
+  #objectiveRows(objectives = [], choices = [], conclusions = []) {
+    return Promise.all(objectives.map(async (objective, index) => {
+      // In this quest: only objectives above it, so a chain can't go round. And not how the quest ends:
+      // too late for one of its own objectives.
+      const above = new Set(objectives.slice(0, index).map(o => o.id));
+      const own = choices.map(({ label, options }) => ({ label, options: options.filter(({ value }) => {
+        const { kind, id } = parseWait(value);
+        return kind === "objective" ? above.has(id) : kind !== "quest";
+      }) }));
       return {
         ...objective,
-        afterIds: all.map(option => option.id),
-        afterOptions: options,
-        afterQuests: quests,
-        hasAfter: Boolean(options.length || others.length),
-        afterOpen: this.#openAfter.has(objective.id),
-        afterTooltip: all.length ? F("MQL.Edit.AfterSome", { list: all.map(option => option.label).join(", ") }) : L("MQL.Edit.AfterNone"),
+        ...(await this.#waitRow({ ...objective, after: countingAfter(objectives, index) }, "objective", own, conclusions)),
         auto: doneBySubs(objectives, index),
         canIndent: index > 0,
         subLabel: L(objective.sub ? "MQL.Edit.Outdent" : "MQL.Edit.Indent")
       };
-    });
+    }));
   }
 
   /**
@@ -765,7 +745,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
    */
   async #waitRow(entry, kind, choices, conclusions) {
     const waits = await waitLabels(this.document, entry.after, conclusions);
-    const taken = new Set(entry.after ?? []).add(waitRef(kind, entry.id));
+    const taken = new Set((entry.after ?? []).map(parseWait).filter(Boolean).map(wait => waitRef(wait.kind, wait.id, wait.quest))).add(waitRef(kind, entry.id));
     return {
       waits: waits.map(wait => ({ ...wait, hint: F(wait.met ? "MQL.Wait.RemoveMet" : "MQL.Wait.Remove", { label: wait.label }) })),
       waitsTooltip: waits.length ? F(`MQL.Wait.By.${kind}`, { list: waits.map(wait => wait.label).join(", ") }) : L(`MQL.Wait.None.${kind}`),

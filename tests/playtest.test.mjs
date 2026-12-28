@@ -4,13 +4,14 @@
  */
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { blankClue, blankConclusion, foundClues, playerBoard, toggleById } from "../scripts/logic.mjs";
+import { blankClue, blankConclusion, blankText, foundClues, openTexts, playerBoard, toggleById } from "../scripts/logic.mjs";
 import { questSeries } from "../scripts/series-logic.mjs";
 import { waitsOf, isMet } from "../scripts/waiting-logic.mjs";
 import { pages, clearQuests, quest, settled } from "./stand-in.mjs";
 import { questLine, QUEST_KEYS } from "../playtest/quests.mjs";
 
 const { toggleConclusion } = await import("../scripts/conclusions.mjs");
+const { toggleText } = await import("../scripts/texts.mjs");
 
 /** What Foundry's data model fills in. */
 function filled(system) {
@@ -19,6 +20,7 @@ function filled(system) {
     objectives: (system.objectives ?? []).map(o => ({ done: false, optional: false, sub: false, after: [], ...o })),
     conclusions: (system.conclusions ?? []).map(c => ({ ...blankConclusion(c.id), ...c })),
     clues: (system.clues ?? []).map(c => ({ ...blankClue(c.id, c.conclusion), ...c })),
+    texts: (system.texts ?? []).map(t => ({ ...blankText(t.id), ...t })),
     next: system.next ?? []
   };
 }
@@ -34,18 +36,21 @@ const status = async (key, value) => { await q[key].update({ "system.status": va
 const tick = async (key, id) => { await q[key].update({ "system.objectives": toggleById(structuredClone(q[key].system.objectives), id, "done") }); await settled(); };
 const clues = key => foundClues(q[key].system.conclusions, q[key].system.clues).map(c => c.id);
 const seen = key => q[key].system.objectives.filter(o => o.revealed).map(o => o.id);
+const texts = key => openTexts(q[key].system.texts).map(t => t.id);
+const kinds = key => q[key].system.log.map(e => e.kind);
 const states = () => QUEST_KEYS.map(k => q[k].system.status).join(" ");
 const START = "active active hidden hidden hidden active";
 
 test("playtest: every link leads somewhere, clues belong to a conclusion", () => {
   for (const page of pages) {
-    const { objectives, conclusions, clues, next } = page.system;
+    const { objectives, conclusions, clues, texts, next } = page.system;
     for (const row of next) assert.ok(q[row.quest], row.quest);
-    for (const o of objectives) for (const a of o.after) assert.ok(a === "quest:completed:t1" || objectives.some(x => x.id === a), a);
+    for (const entry of [...objectives, ...clues, ...texts]) {
+      assert.equal(waitsOf(entry).length, entry.after.length);
+      for (const wait of waitsOf(entry)) assert.equal(isMet(wait, (wait.quest ? q[wait.quest] : page).system), false, `${entry.id}: there, and not yet`);
+    }
     for (const c of clues) {
       assert.ok(conclusions.some(x => x.id === c.conclusion));
-      assert.equal(waitsOf(c).length, c.after.length);
-      for (const wait of waitsOf(c)) assert.equal(isMet(wait, (wait.quest ? q[wait.quest] : page).system), false, "there, and not yet");
       if (c.source) assert.ok((c.quest ? q[c.quest].system.conclusions : conclusions).some(x => x.id === c.source));
     }
   }
@@ -68,6 +73,7 @@ test("playtest: T1 completed brings T3 and the objectives that waited; reopened,
   assert.deepEqual(seen("t2"), ["b1"]);
   assert.equal(q.t2.system.objectives[1].done, false);
   assert.deepEqual(q.t2.system.log.map(e => [e.kind, e.ref]), [["objective-done", "b1"]], "only what the group did itself is left");
+  assert.deepEqual([texts("t1"), kinds("t1")], [[], []], "T1's last text is gone, too");
   assert.deepEqual(seen("t3"), ["e1"]);
 });
 
@@ -96,19 +102,38 @@ test("playtest: the eye on T1's first conclusion, in T1 and in T2 - and back", a
   assert.deepEqual(board("t1").loose.map(c => c.id), ["k4"]);
   assert.equal(q.t1.system.clues.find(c => c.id === "k8").found, true);
   assert.deepEqual(clues("t2"), ["m1", "m3", "m4"], "the conclusion itself, and the clue that waited for it");
-  assert.deepEqual([q.t1, q.t2].map(p => p.system.log.map(e => e.kind)), [["conclusion"], ["clue", "clue"]]);
+  assert.deepEqual([kinds("t1"), kinds("t2")], [["objective-revealed", "conclusion", "text"], ["clue", "clue"]]);
+  assert.deepEqual([seen("t1"), texts("t1")], [["a1", "a2", "a3"], ["u2"]], "the next objective, and what Ilka knows");
   await toggleConclusion(q.t1, "c1");
   await settled();
   assert.deepEqual([q.t1, q.t2].map(p => p.system.log.length), [0, 0]);
+  assert.deepEqual([seen("t1"), texts("t1")], [["a1", "a2"], []]);
   assert.deepEqual(foundClues(q.t2.system.conclusions, q.t2.system.clues).map(c => c.id), ["m1"]);
 });
 
 test("playtest: clues that wait - T1's cellar gives one there, and with Thessa's answer one in T2", async () => {
   await tick("t1", "a2");
   assert.deepEqual([clues("t1"), clues("t2")], [["k1", "k2", "k3", "k4"], ["m1"]], "T2 still waits for Thessa");
+  assert.deepEqual([texts("t1"), texts("t2")], [["u1"], ["v1"]], "the wall in T1, the list in T2");
   await tick("t2", "b1");
-  assert.deepEqual(clues("t2"), ["m1", "m2"]);
+  assert.deepEqual([clues("t2"), seen("t2")], [["m1", "m2"], ["b1", "b4"]], "the order book, and the objective that waited for it");
+  assert.deepEqual(seen("t6"), ["h1", "h2"], "Thessa's answer counts in T6");
+  assert.deepEqual([kinds("t1"), kinds("t2"), kinds("t6")],
+    [["objective-done", "clue", "text"], ["text", "objective-done", "objective-revealed", "clue"], ["objective-revealed"]]);
   await tick("t1", "a2");
-  assert.deepEqual([clues("t1"), clues("t2")], [["k1", "k2", "k4"], ["m1"]]);
-  assert.deepEqual([q.t1, q.t2].map(p => p.system.log.map(e => e.kind)), [[], ["objective-done"]]);
+  assert.deepEqual([clues("t1"), clues("t2"), seen("t2")], [["k1", "k2", "k4"], ["m1"], ["b1"]]);
+  assert.deepEqual([texts("t1"), texts("t2")], [[], []]);
+  assert.deepEqual([kinds("t1"), kinds("t2")], [[], ["objective-done"]]);
+});
+
+test("playtest: T1's texts - one by its eye, one as the quest is completed", async () => {
+  await toggleText(q.t1, "u3");
+  assert.deepEqual(texts("t1"), ["u3"]);
+  assert.match(q.t1.system.log[0].text, /^Auf der Kellertreppe liegt eine Taschenuhr\. .* …$/);
+  await status("t1", "completed");
+  assert.deepEqual([texts("t1"), kinds("t1")], [["u3", "u4"], ["text", "closed", "text"]]);
+  await status("t1", "active");
+  assert.deepEqual(texts("t1"), ["u3"]);
+  await toggleText(q.t1, "u3");
+  assert.deepEqual(kinds("t1"), []);
 });

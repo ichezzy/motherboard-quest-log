@@ -1,6 +1,6 @@
 /**
- * A tiny stand-in for Foundry's documents and hooks, with the module's real hooks for order,
- * conclusions, waiting, the chronicle and next quests registered. For tests that follow a change from quest to quest.
+ * A tiny stand-in for Foundry's documents and hooks, with the module's real hooks for
+ * conclusions, waiting (with the order of objectives), the chronicle and next quests registered. For tests that follow a change from quest to quest.
  */
 import { PAGE_TYPE } from "../scripts/constants.mjs";
 
@@ -59,13 +59,11 @@ export function quest(id, system = {}) {
   return page;
 }
 
-const { registerOrder } = await import("../scripts/order.mjs");
 const { registerConclusions } = await import("../scripts/conclusions.mjs");
 const { registerWaiting } = await import("../scripts/waiting.mjs");
 const { registerChronicle } = await import("../scripts/chronicle.mjs");
 const { registerNextQuests } = await import("../scripts/next-quests.mjs");
 const { inOrder } = await import("../scripts/queue.mjs");
-registerOrder();
 registerConclusions();
 registerWaiting();
 registerChronicle();

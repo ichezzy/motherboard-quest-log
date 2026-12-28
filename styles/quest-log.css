@@ -250,7 +250,7 @@
 .mql-ui .mql-objective-text,
 .mql-ui .mql-follow-up-text { flex: 1; min-width: 0; }
 .mql-ui .mql-plate .mb-chip { flex: none; }
-/* GM: an objective waiting for the one above */
+/* GM: an objective that waits */
 .mql-ui .mql-plate > .mql-waits { flex: none; font-size: 13px; color: var(--mb-muted); }
 /* Sub-objectives: indented under theirs, a little lower */
 .mql-ui .mql-plate.mql-objective.is-sub { margin-left: 28px; min-height: 36px; }
@@ -270,15 +270,6 @@
 }
 .mql-ui .mql-after-picker[hidden] { display: none; }
 .mql-ui .mql-after-picker .mb-btn:not(#mb):not(#mb) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
-/* Waiting for another quest: a line of its own - quest, how it ends, add */
-.mql-ui .mql-after-add {
-  flex: 0 0 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 11rem 30px;
-  align-items: center;
-  gap: var(--mb-space-6);
-}
-
 /* Waiting for anything in any quest: which quest, and what has to happen there */
 .mql-ui .mql-wait-add {
   flex: 0 0 100%;

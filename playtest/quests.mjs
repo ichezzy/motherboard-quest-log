@@ -1,6 +1,6 @@
 /**
  * Playtest quests: a small quest line with everything set up already - quests that follow each
- * other, objectives and clues that wait, conclusions as clues. For testing in a running world.
+ * other, objectives, clues and texts that wait, conclusions as clues. For testing in a running world.
  *
  * Only on test copies: tools/deploy.ps1 copies this folder to the server, releases leave it out.
  * In Foundry, as GM, run this in a script macro:
@@ -19,6 +19,7 @@ const FLAG = "playtest";
 const objective = (id, text, extra = {}) => ({ id, text, revealed: true, ...extra });
 const clue = (id, conclusion, text, found = false) => ({ id, conclusion, text, found });
 const waitingClue = (id, conclusion, text, ...after) => ({ ...clue(id, conclusion, text), after });
+const text = (id, content, ...after) => ({ id, text: content, after });
 const conclusionClue = (id, conclusion, source, quest = "") => ({ id, conclusion, source, quest });
 
 /** The keys of the quests below. */
@@ -30,6 +31,9 @@ export const QUEST_KEYS = ["t1", "t2", "t3", "t4", "t5", "t6"];
  *   T2: objectives that wait for T1, a clue that is a conclusion of T1
  *   Clues that wait: T1's objective → a clue in T1 → (with an objective of T2) a clue in T2;
  *   T1's conclusion → a clue in T2; T2's objective → a clue in T1
+ *   Objectives that wait: T1's conclusion → one in T1; T2's clue → one in T2; T2's objective → one in T6
+ *   Texts that wait: T1's objective, conclusion and end → three in T1 (and one without a chain);
+ *   T1's clue → one in T2
  *   T6: a long name with both tags, for the tracker
  * @param {Record<string, string>} uuid   each quest's uuid, by key
  * @param {string[]} characters           whose quests they are (actor uuids)
@@ -44,9 +48,16 @@ export function questLine(uuid, characters, together = characters) {
       system: {
         status: "active", characters, location: "Block Neun, Treppenhaus Ost",
         description: "<p>Jede Nacht um 03:12 geht in Block Neun das Licht aus – für genau zwölf Minuten. Die Hausmeisterin Ilka Brandt hat drei Sicherungen getauscht und glaubt nicht mehr an Zufall.</p>",
+        texts: [
+          text("u1", "Hinter den Zählern klingt die Wand hohl. Jemand hat hier einen Schacht zugemauert – und vor Kurzem wieder geöffnet.", "objective:a2:"),
+          text("u2", "Ilka wird blass: Im dritten Stock hängt ein Beatmungsgerät am Netz.\n\nWer hier Strom abzweigt, weiß vielleicht gar nicht, was er anrichtet.", "conclusion:c1:"),
+          text("u3", `Auf der Kellertreppe liegt eine Taschenuhr. Sie tickt, aber sie hat keine Zeiger – genau wie in @UUID[${uuid.t2}]{Die Uhr ohne Zeiger}.`),
+          text("u4", "Seit drei Nächten brennt in Block Neun durchgehend Licht. Vor jeder Tür steht eine Dose Pfirsiche, und niemand will es gewesen sein.", "quest:completed:")
+        ],
         objectives: [
           objective("a1", "Mit Ilka Brandt sprechen", { done: true }),
-          objective("a2", "Den Zählerkeller untersuchen")
+          objective("a2", "Den Zählerkeller untersuchen"),
+          objective("a3", "Dem Kabel des Stromdiebs folgen", { revealed: false, after: ["conclusion:c1:"] })
         ],
         conclusions: [
           { id: "c1", text: "Jemand zapft nachts den Strom von Block Neun ab" },
@@ -77,10 +88,14 @@ export function questLine(uuid, characters, together = characters) {
       system: {
         status: "active", characters, location: "Uhrmacherei Lohm",
         description: "<p>Die Uhrmacherin Thessa Lohm hat eine Uhr ohne Zeiger verkauft. Seitdem wird sie beobachtet.</p>",
+        texts: [
+          text("v1", "Thessa legt Ilkas Nachtliste neben ihr Auftragsbuch. Die Zeiten stimmen auf die Minute überein.", "clue:k3:" + uuid.t1)
+        ],
         objectives: [
           objective("b1", "Thessa Lohm nach dem Käufer fragen"),
           objective("b2", "Thessas Bauplan aus Block Neun holen", { revealed: false, after: [whenT1] }),
-          objective("b3", "Den Taktgeber im Pumpwerk abstellen", { revealed: false, after: ["b1", whenT1] })
+          objective("b3", "Den Taktgeber im Pumpwerk abstellen", { revealed: false, after: ["b1", whenT1] }),
+          objective("b4", "Den Kunden „03:12“ im Uhrenviertel suchen", { revealed: false, after: ["clue:m2:"] })
         ],
         conclusions: [{ id: "d1", text: "Thessas Uhr gibt dem Stromdieb den Takt" }],
         clues: [
@@ -125,7 +140,10 @@ export function questLine(uuid, characters, together = characters) {
       system: {
         status: "active", optional: true, characters: together, location: "Netzamt",
         description: "<p>Das Netzamt will es ganz genau wissen.</p>",
-        objectives: [objective("h1", "Drei Nachbarn befragen")]
+        objectives: [
+          objective("h1", "Drei Nachbarn befragen"),
+          objective("h2", "Thessas Aussage zu Protokoll geben", { revealed: false, after: ["objective:b1:" + uuid.t2] })
+        ]
       }
     }
   };
