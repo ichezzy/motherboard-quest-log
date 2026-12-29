@@ -1,7 +1,13 @@
+{{!-- Start a session, or set its number: the counter, and what comes back with it (filled in by session.mjs) --}}
 <div class="mb-gm-main mql-session-body">
-  <p class="mb-desc">{{hint}}</p>
-  <div class="form-group">
-    <label>{{localize "MQL.Session.Number"}}</label>
-    <div class="form-fields"><input type="number" name="session" value="{{value}}" min="1" step="1" autofocus></div>
+  <div class="mql-ask"><div>
+    <p class="mql-ask-question">{{localize "MQL.Session.Question"}}</p>
+    {{#if note}}<p class="mql-ask-note">{{note}}</p>{{/if}}
+  </div></div>
+  <div class="mql-counter">
+    <button type="button" class="mb-btn is-ghost" data-mql-step="-1" aria-label="{{localize "MQL.Session.Less"}}"><i class="fa-solid fa-minus" inert></i></button>
+    <input type="number" name="session" value="{{value}}" min="1" step="1" autofocus aria-label="{{localize "MQL.Session.Number"}}">
+    <button type="button" class="mb-btn is-ghost" data-mql-step="1" aria-label="{{localize "MQL.Session.More"}}"><i class="fa-solid fa-plus" inert></i></button>
   </div>
+  <div class="mql-comes-back" aria-live="polite"></div>
 </div>

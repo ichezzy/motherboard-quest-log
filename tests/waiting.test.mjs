@@ -384,7 +384,7 @@ test("a quest that came next goes back even if the chain had gone on into it", a
   await new Promise(resolve => setTimeout(resolve, 20));
   await set(c, "objectives", "o1", { done: true });
   const told = [];
-  ui.notifications.info = text => told.push(text);
+  ui.notifications.info = html => told.push(html.replace(/<[^>]+>/g, "").trim());
   await a.update({ "system.status": "active" });
   await settled();
   assert.equal(c.system.status, "active");

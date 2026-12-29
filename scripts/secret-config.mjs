@@ -3,9 +3,11 @@ import { cryptoAvailable } from "./crypto.mjs";
 import {
   secretModeOn, keyReady, secretStatus, setup, unlock, encryptOpen, turnOff, forget, SECRET_CHANGED
 } from "./secret.mjs";
+import { ask } from "./dialogs.mjs";
 
-const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const L = key => game.i18n.localize(key);
+const F = (key, data) => game.i18n.format(key, data);
 
 /** Window "Secret mode" (Settings → Motherboard: Quest Log). */
 export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -26,13 +28,15 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     const on = secretModeOn();
     const ready = on && (await keyReady());
     const crypto = cryptoAvailable();
+    const status = secretStatus();
     return Object.assign(context, {
       crypto,
       on,
       ready,
       // The switch rests while this browser can't change anything
       switchLocked: !crypto || (on && !ready),
-      status: secretStatus()
+      status,
+      openText: F(status.open === 1 ? "MQL.Secret.StateOpenOne" : "MQL.Secret.StateOpen", { n: status.open })
     });
   }
 
@@ -40,34 +44,64 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(context, options) {
     await super._onRender(context, options);
     const el = this.element;
-    const value = name => el.querySelector(`[name='${name}']`)?.value ?? "";
-    const action = (name, fn) => el.querySelectorAll(`[data-mql-action='${name}']`).forEach(button => button.addEventListener("click", async event => {
+    const field = name => el.querySelector(`[name='${name}']`);
+    const run = {
+      setup: async () => {
+        const word = field("word").value;
+        if (word.length < 8) return this.#wrong("word", L("MQL.Secret.TooShort"));
+        if (word !== field("repeat").value) return this.#wrong("repeat", L("MQL.Secret.Mismatch"));
+        await setup(word);
+      },
+      unlock: async () => {
+        try {
+          await unlock(field("word").value);
+        } catch (err) {
+          return this.#wrong("word", err.message);
+        }
+      },
+      encrypt: () => encryptOpen(),
+      forget: async () => {
+        if (await ask({
+          title: L("MQL.Secret.ForgetTitle"), icon: "fa-solid fa-eraser", yes: L("MQL.Secret.ForgetYes"),
+          question: L("MQL.Secret.ForgetQuestion"), note: L("MQL.Secret.ForgetNote")
+        })) await forget();
+      },
+      "turn-off": async () => {
+        if (await ask({
+          title: L("MQL.Secret.Name"), icon: "fa-solid fa-lock-open", yes: L("MQL.Secret.TurnOffYes"),
+          question: L("MQL.Secret.TurnOffTitle"), note: L("MQL.Secret.TurnOffQuestion")
+        })) await turnOff();
+      }
+    };
+    // Done: SECRET_CHANGED draws the window again. Something wrong: it says so and keeps what was typed.
+    const act = async (event, name) => {
       event.preventDefault();
       try {
-        await fn();
+        await run[name]();
       } catch (err) {
-        ui.notifications.error(err.message);
+        this.#wrong(null, err.message);
       }
-      this.render();
-    }));
-
-    action("setup", async () => {
-      const word = value("word");
-      if (word.length < 8) throw new Error(L("MQL.Secret.TooShort"));
-      if (word !== value("repeat")) throw new Error(L("MQL.Secret.Mismatch"));
-      await setup(word);
-    });
-    action("unlock", () => unlock(value("word")));
-    action("encrypt", () => encryptOpen());
-    action("forget", () => forget());
-    action("turn-off", async () => {
-      const yes = await DialogV2.confirm({
-        window: { title: L("MQL.Secret.TurnOffTitle"), icon: "fa-solid fa-lock-open" },
-        classes: ["mql-ui", "mb-gm"],
-        content: `<div class="mb-gm-main"><p class="mb-desc">${L("MQL.Secret.TurnOffQuestion")}</p></div>`
+    };
+    for (const button of el.querySelectorAll("[data-mql-action]")) button.addEventListener("click", event => act(event, button.dataset.mqlAction));
+    for (const input of el.querySelectorAll("[data-mql-enter]")) {
+      input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && !event.isComposing) act(event, input.dataset.mqlEnter);
       });
-      if (yes) await turnOff();
-    });
+      input.addEventListener("input", () => this.#wrong());
+    }
+  }
+
+  /** What went wrong, right where the word is typed; without a text, all is well again. */
+  #wrong(name = null, text = "") {
+    const alert = this.element?.querySelector(".mql-alert");
+    if (!alert) return;
+    alert.textContent = text;
+    alert.hidden = !text;
+    for (const input of this.element.querySelectorAll("input")) {
+      if (text && input.name === name) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+    }
+    if (name) this.element.querySelector(`[name='${name}']`)?.focus();
   }
 }
 

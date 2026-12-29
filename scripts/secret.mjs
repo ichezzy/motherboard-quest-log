@@ -17,6 +17,7 @@
 import { MODULE_ID, BRIEF_FIELDS, DATA_CARRIER } from "./constants.mjs";
 import { cryptoAvailable, newSalt, keyFrom, encrypt, decrypt, createProbe, probeMatches } from "./crypto.mjs";
 import { allQuests } from "./visibility.mjs";
+import { notice } from "./notices.mjs";
 
 export const SECRET_CHANGED = `${MODULE_ID}.secretChanged`;
 
@@ -241,6 +242,9 @@ async function rewriteAll(encrypted) {
 /*  Set up, unlock, turn off                    */
 /* -------------------------------------------- */
 
+const locked = text => ({ lines: [{ icon: "fa-solid fa-lock", text }] });
+const unlocked = text => ({ lines: [{ icon: "fa-solid fa-lock-open", text }] });
+
 async function setUp(word) {
   const salt = newSalt();
   const k = await keyFrom(word, salt);
@@ -257,7 +261,7 @@ export async function setup(word) {
   if (!cryptoAvailable()) throw new Error(L("MQL.Secret.NoCrypto"));
   loading = setUp(word).then(() => key);
   await loading;
-  ui.notifications.info(F("MQL.Secret.SetUp", { n: secretStatus().encrypted }));
+  notice(locked(F("MQL.Secret.SetUp", { n: secretStatus().encrypted })));
   changed();
 }
 
@@ -268,7 +272,7 @@ export async function unlock(word) {
   await game.settings.set(MODULE_ID, "secretWord", word);
   key = k;
   loading = Promise.resolve(k);
-  ui.notifications.info("MQL.Secret.Unlocked", { localize: true });
+  notice(unlocked(L("MQL.Secret.Unlocked")));
   changed();
 }
 
@@ -276,7 +280,7 @@ export async function unlock(word) {
 export async function encryptOpen() {
   if (!(await keyReady())) throw new Error(L("MQL.Secret.Locked"));
   const n = await rewriteAll(true);
-  ui.notifications.info(F("MQL.Secret.Encrypted", { n }));
+  notice(locked(F("MQL.Secret.Encrypted", { n })));
   changed();
 }
 
@@ -289,7 +293,7 @@ export async function turnOff() {
   await game.settings.set(MODULE_ID, "secretWord", "");
   key = null;
   loading = null;
-  ui.notifications.info(F("MQL.Secret.TurnedOff", { n }));
+  notice(unlocked(F("MQL.Secret.TurnedOff", { n })));
   changed();
 }
 
@@ -328,7 +332,7 @@ export function loadKey() {
 
     if (shared) {
       const n = await setUp(shared);
-      ui.notifications.info(F("MQL.Secret.SetUpShared", { n }));
+      notice(locked(F("MQL.Secret.SetUpShared", { n })));
       return key;
     }
     if (secretStatus().open) ui.notifications.warn("MQL.Secret.NotSetUp", { localize: true });

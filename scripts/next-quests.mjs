@@ -18,6 +18,7 @@ import { PAGE_TYPE } from "./constants.mjs";
 import { nextChanges, nextFires, untouchedSince, cameFrom } from "./logic.mjs";
 import { tellTakenBack } from "./waiting.mjs";
 import { inOrder, whenIdle } from "./queue.mjs";
+import { notice } from "./notices.mjs";
 
 /** Status right before an update, on the client that makes it. */
 const statusBefore = new Map();
@@ -54,7 +55,7 @@ async function hideNext(page, uuids) {
       await quest.update({ "system.status": "hidden" });
       tellTakenBack(quest.name, 0);
     } else if (cameFrom(quest._source.system, page.uuid)) {
-      ui.notifications.info(game.i18n.format("MQL.Wait.NextStays", { quest: quest.name }));
+      notice(game.i18n.format("MQL.Wait.NextStays", { quest: quest.name }));
     }
   }
 }

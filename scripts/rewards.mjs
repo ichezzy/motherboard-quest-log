@@ -8,6 +8,7 @@
  */
 import { MODULE_ID, PAGE_TYPE, CURRENCY_KEYS } from "./constants.mjs";
 import { hasRewards, rewardPlan, itemLabel, currencyLabel, splitAmount, canSplit, planLines, escapeHtml } from "./logic.mjs";
+import { DIALOG_CLASSES, cancelButton } from "./dialogs.mjs";
 import { questViewers } from "./visibility.mjs";
 import { inTurn } from "./queue.mjs";
 
@@ -77,12 +78,12 @@ async function giveItem(actor, source, quantity) {
   return actor.createEmbeddedDocuments("Item", Array.from({ length: quantity }, () => foundry.utils.deepClone(data)));
 }
 
-/** The dialog's form (templates/hand-out.hbs): one picker per item and per currency. */
+/** The dialog's form (templates/hand-out.hbs): a row of keys per item and per currency. */
 function dialogData(rewards, money, { party, characters, others, personal }) {
-  const option = (value, label, selected = false) => ({ value, label, selected });
+  const option = (actor, selected = false) => ({ value: actor.id, label: actor.name, img: actor.img, tip: "", selected });
   const first = personal ? characters[0].id : party?.id ?? characters[0]?.id;
   const order = personal ? [...characters, party, ...others] : [party, ...characters];
-  const actorOptions = order.filter(Boolean).map(actor => option(actor.id, actor.name, actor.id === first));
+  const actorOptions = order.filter(Boolean).map(actor => option(actor, actor.id === first));
   const restTo = personal ? characters[0] : party ?? characters[0];
 
   const rows = [];
@@ -97,40 +98,45 @@ function dialogData(rewards, money, { party, characters, others, personal }) {
     if (personal) {
       // A personal quest: split among its characters, or all to its one character.
       if (split) options.push({ ...split, selected: true });
-      for (const actor of order.filter(Boolean)) options.push(option(actor.id, actor.name, !split && actor === characters[0]));
+      for (const actor of order.filter(Boolean)) options.push(option(actor, !split && actor === characters[0]));
     } else {
-      if (party) options.push(option(party.id, party.name, true));
+      if (party) options.push(option(party, true));
       if (split) options.push({ ...split, selected: !party });
-      for (const actor of characters) options.push(option(actor.id, actor.name));
+      for (const actor of characters) options.push(option(actor, !party && !split && actor === characters[0]));
     }
-    rows.push({ name: `currency.${c.key}`, icon: c.icon, label: `${amount} ${c.label}`, options });
+    rows.push({ name: `currency.${c.key}`, icon: c.icon || "fa-solid fa-coins", label: `${amount} ${c.label}`, options });
   }
-  return { rows, text: rewards.text?.trim() ?? "" };
+  // Every row has its keys below those of the row above, six at most in one line
+  const columns = Math.min(6, Math.max(1, ...rows.map(row => row.options.length)));
+  return { rows, columns, text: rewards.text?.trim() ?? "" };
 }
 
-/** "Split: 2 Bits each, 1 to Party" - only offered if every character gets at least one. */
+/** "Split", in its tooltip "2 Bits each, 1 to Party" - only offered if every character gets at least one. */
 function splitOption(amount, label, restTo, characters) {
   if (!canSplit(amount, characters.length)) return null;
   const { each, rest } = splitAmount(amount, characters.length);
-  const text = rest
+  const tip = rest
     ? F("MQL.HandOut.SplitRest", { each, label, rest, name: restTo.name })
     : F("MQL.HandOut.SplitEven", { each, label });
-  return { value: "split", label: text, selected: false };
+  return { value: "split", label: L("MQL.HandOut.Split"), icon: "fa-solid fa-arrows-split-up-and-left", tip, selected: false };
 }
 
-/** Who gets what, as the dialog's pickers stand right now. */
+/** Who gets what, as the dialog's keys stand right now. */
 function choicesOf(form) {
   const data = foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(form).object);
   return { items: data.item ?? {}, currency: data.currency ?? {} };
 }
 
-/** Keep the summary at the bottom of the dialog up to date. */
+/** Keep the receipt at the bottom of the dialog up to date. */
 function showSummary(form, rewards, money, who) {
-  const list = form.querySelector(".mql-hand-out-summary ul");
+  const list = form.querySelector(".mql-receipt ul");
   if (!list) return;
   const plan = planFor(rewards, choicesOf(form), who);
-  const lines = planLines(plan, id => game.actors.get(id)?.name ?? "?", money);
-  list.innerHTML = lines.map(r => `<li><strong>${escapeHtml(r.actor)}:</strong> ${escapeHtml(r.text)}</li>`).join("");
+  const lines = planLines(plan, id => id, money);
+  list.innerHTML = lines.map(({ actor: id, text }) => {
+    const actor = game.actors.get(id);
+    return `<li><img src="${escapeHtml(actor?.img ?? "")}" alt=""><strong>${escapeHtml(actor?.name ?? "?")}</strong><span>${escapeHtml(text)}</span></li>`;
+  }).join("");
 }
 
 /**
@@ -156,29 +162,26 @@ export async function handOutRewards(page) {
   }
 
   const money = currencies();
-  let data = null;
-  try {
-    data = await foundry.applications.api.DialogV2.input({
-      window: { title: F("MQL.HandOut.Title", { quest: page.name }), icon: "fa-solid fa-gift" },
-      position: { width: 480 },
-      classes: ["mql-hand-out", "mql-ui", "mb-gm"],
-      content: await foundry.applications.handlebars.renderTemplate(HAND_OUT_TEMPLATE, dialogData(rewards, money, who)),
-      ok: { label: L("MQL.HandOut.Give"), icon: "fa-solid fa-gift" },
-      render: (event, dialog) => {
-        const form = dialog.element.querySelector("form");
-        if (!form) return;
-        form.addEventListener("change", () => showSummary(form, rewards, money, who));
-        showSummary(form, rewards, money, who);
-      },
-      rejectClose: false
-    });
-  } catch {
-    return;
-  }
-  if (!data) return;
-  const form = foundry.utils.expandObject(data);
+  const choices = await foundry.applications.api.DialogV2.wait({
+    window: { title: F("MQL.HandOut.Title", { quest: page.name }), icon: "fa-solid fa-gift" },
+    position: { width: 700 },
+    classes: ["mql-hand-out", ...DIALOG_CLASSES],
+    content: await foundry.applications.handlebars.renderTemplate(HAND_OUT_TEMPLATE, dialogData(rewards, money, who)),
+    buttons: [
+      { action: "give", label: L("MQL.HandOut.Give"), icon: "fa-solid fa-gift", default: true, callback: (event, button) => choicesOf(button.form) },
+      cancelButton(L("MQL.HandOut.Later")) // the quest's bar keeps the button
+    ],
+    render: (event, dialog) => {
+      const form = dialog.element.querySelector("form");
+      if (!form) return;
+      form.addEventListener("change", () => showSummary(form, rewards, money, who));
+      showSummary(form, rewards, money, who);
+    },
+    rejectClose: false
+  });
+  if (!choices?.items) return;
 
-  const plan = planFor(rewards, { items: form.item ?? {}, currency: form.currency ?? {} }, who);
+  const plan = planFor(rewards, choices, who);
 
   const received = [];
   for (const [actorId, share] of plan) {

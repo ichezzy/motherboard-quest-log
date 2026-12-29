@@ -1,16 +1,32 @@
+{{!-- Hand out rewards: a row of keys per reward, and the receipt of who gets what (filled in by rewards.mjs) --}}
 <div class="mb-gm-main mql-hand-out-body">
-  <div class="mb-section-head">
-    <span class="mb-pill">{{localize "MQL.Edit.Rewards"}}</span>
-    <span class="mb-help" data-tooltip="{{localize "MQL.HandOut.Hint"}}" aria-label="{{localize "MQL.HandOut.Hint"}}">?</span>
-  </div>
-  {{#each rows}}
-  <div class="form-group">
-    <label>{{#if img}}<img class="mql-reward-img" src="{{img}}" alt="">{{/if}}{{#if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}</label>
-    <div class="form-fields">
-      <select name="{{name}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+  <div class="mql-ask"><div>
+    <p class="mql-ask-question">{{localize "MQL.HandOut.Question"}} <span class="mb-help" data-tooltip="{{localize "MQL.HandOut.Hint"}}" aria-label="{{localize "MQL.HandOut.Hint"}}">?</span></p>
+  </div></div>
+  {{#if rows.length}}
+  <div class="mql-shares" style="--mql-keys: {{columns}}">
+    {{#each rows}}
+    <div class="mql-share" role="radiogroup" aria-label="{{label}}">
+      <span class="mql-share-what">
+        {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}" inert></i>{{/if}}
+        <strong>{{label}}</strong>
+      </span>
+      <span class="mql-share-keys">
+        {{#each options}}
+        <label data-tooltip="{{tip}}">
+          <input type="radio" name="{{../name}}" value="{{value}}" {{#if selected}}checked{{/if}}>
+          {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="{{icon}}" inert></i>{{/if}}
+          <span>{{label}}</span>
+        </label>
+        {{/each}}
+      </span>
     </div>
+    {{/each}}
   </div>
-  {{/each}}
-  {{#if text}}<p class="mb-desc mql-hand-out-text"><span class="mb-caps">{{localize "MQL.HandOut.AlsoTell"}}</span> {{text}}</p>{{/if}}
-  <div class="mb-card is-column mql-hand-out-summary"><span class="mb-caps">{{localize "MQL.HandOut.Summary"}}</span><ul></ul></div>
+  {{/if}}
+  <div class="mql-receipt">
+    <h3>{{localize "MQL.HandOut.Summary"}}</h3>
+    <ul aria-live="polite"></ul>
+    {{#if text}}<p><b>{{localize "MQL.HandOut.AlsoTell"}}</b> {{text}}</p>{{/if}}
+  </div>
 </div>

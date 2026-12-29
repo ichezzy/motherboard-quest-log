@@ -16,6 +16,8 @@ import { sourceOf, conclusionChoices } from "./conclusions.mjs";
 import { addWait, removeWait, waitRef, parseWait } from "./waiting-logic.mjs";
 import { waitLabels, waitChoices } from "./waiting.mjs";
 import { beforeDeleting } from "./deleting.mjs";
+import { DIALOG_CLASSES, cancelButton } from "./dialogs.mjs";
+import { notice } from "./notices.mjs";
 import { inTurn } from "./queue.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
@@ -27,6 +29,31 @@ const PASTE_TEMPLATE = `modules/${MODULE_ID}/templates/paste.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
+
+/** "Paste quest profile": the main button, for as many fields as the text has. */
+function pasteLabel(n) {
+  return n ? F(n === 1 ? "MQL.Paste.ApplyOne" : "MQL.Paste.ApplyMany", { n }) : L("MQL.Paste.Apply");
+}
+
+/** While something is pasted: a lamp for every field found in it, before anything is saved. old: what stands there now. */
+function showPasted(element, old) {
+  const text = element.querySelector("textarea[name='profile']");
+  const main = element.querySelector("footer button[data-action='ok']");
+  const update = () => {
+    const { name, brief, count } = parseQuestProfile(text.value);
+    for (const row of element.querySelectorAll(".mql-paste-fields [data-field]")) {
+      const text = count ? { name, ...brief }[row.dataset.field] : null;
+      const before = old[row.dataset.field]?.trim();
+      row.classList.toggle("is-found", Boolean(text));
+      row.classList.toggle("is-replacing", Boolean(text && before) && text.trim() !== before);
+    }
+    element.querySelector(".mql-alert").hidden = count > 0 || !text.value.trim();
+    main.querySelector("span").textContent = pasteLabel(count && count + (name ? 1 : 0));
+    main.disabled = !count;
+  };
+  text.addEventListener("input", update);
+  update();
+}
 
 /** Can the browser make a field as high as its text? */
 const FITS_BY_ITSELF = globalThis.CSS?.supports?.("field-sizing", "content") ?? false;
@@ -766,35 +793,33 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
    * from the heading). Fields found replace what is there, the others stay.
    */
   async #pasteProfile() {
-    let data = null;
-    try {
-      data = await foundry.applications.api.DialogV2.input({
-        window: { title: L("MQL.Paste.Title"), icon: "fa-solid fa-paste" },
-        position: { width: 640 },
-        classes: ["mql-paste-dialog", "mql-ui", "mb-gm"],
-        content: await foundry.applications.handlebars.renderTemplate(PASTE_TEMPLATE, {}),
-        ok: { label: L("MQL.Paste.Apply"), icon: "fa-solid fa-paste" },
-        rejectClose: false
-      });
-    } catch {
-      return; // closed
-    }
-    const text = data?.profile ?? "";
-    if (!text.trim()) return;
-
-    const parsed = parseQuestProfile(text);
-    if (!parsed.count) {
-      ui.notifications.warn("MQL.Paste.NoFields", { localize: true });
-      return;
-    }
     const page = this.document;
     try {
+      const { brief } = await openSecrets(page);
+      const fields = [
+        { id: "name", label: L("MQL.Paste.Name") },
+        ...BRIEF_FIELDS.map(id => ({ id, label: L(`MQL.Quest.FIELDS.brief.${id}.label`) }))
+      ];
+      const parsed = await foundry.applications.api.DialogV2.wait({
+        window: { title: L("MQL.Paste.Title"), icon: "fa-solid fa-paste" },
+        position: { width: 640 },
+        classes: ["mql-paste-dialog", ...DIALOG_CLASSES],
+        content: await foundry.applications.handlebars.renderTemplate(PASTE_TEMPLATE, { fields }),
+        buttons: [
+          { action: "ok", label: pasteLabel(0), icon: "fa-solid fa-paste", default: true, callback: (event, button) => parseQuestProfile(button.form.elements.profile.value) },
+          cancelButton()
+        ],
+        render: (event, dialog) => showPasted(dialog.element, { ...brief, name: page.name === L("MQL.Log.NewQuestName") ? "" : page.name }),
+        rejectClose: false
+      });
+      if (!parsed?.count) return;
+
       const parts = await openSecrets(page);
       parts.brief = { ...parts.brief, ...parsed.brief };
       const update = { system: await secretValues(parts) };
       if (parsed.name) update.name = parsed.name;
       await page.update(update);
-      ui.notifications.info(F("MQL.Paste.Done", { n: parsed.count }));
+      notice({ title: page.name, lines: [{ icon: "fa-solid fa-paste", text: F("MQL.Paste.Done", { n: parsed.count + (parsed.name ? 1 : 0) }) }] });
     } catch (err) {
       ui.notifications.error(err.message);
     }

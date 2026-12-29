@@ -12,6 +12,7 @@ import { logEvents, logEntries, logUndos, removeUndone, logBySession, chronicle,
 import { snapshotOf, allQuests, canSee } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
 import { inTurn } from "./queue.mjs";
+import { notice } from "./notices.mjs";
 
 /** The Chronicle area of the Quest Log, and one log entry (also used by the quest view's Log tab). */
 export const CHRONICLE_TEMPLATE = `modules/${MODULE_ID}/templates/chronicle.hbs`;
@@ -114,7 +115,7 @@ export async function copyChronicle(only = "all", session) {
   const text = chronicleMarkdown(picked);
   if (!text) return;
   await game.clipboard.copyPlainText(text);
-  ui.notifications.info("MQL.Chronicle.Copied", { localize: true });
+  notice({ lines: [{ icon: "fa-solid fa-copy", text: L("MQL.Chronicle.Copied") }] });
 }
 
 /** GM: delete one entry. */

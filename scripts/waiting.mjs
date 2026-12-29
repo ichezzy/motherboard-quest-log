@@ -23,6 +23,7 @@ import { allQuests } from "./visibility.mjs";
 import { conclusionsOf } from "./conclusions.mjs";
 import { openSecrets, saveSecrets } from "./secret.mjs";
 import { inOrder, whenIdle } from "./queue.mjs";
+import { notice } from "./notices.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -118,7 +119,7 @@ export function tellTakenBack(name, n) {
     whenIdle().then(() => new Promise(resolve => setTimeout(resolve, MOMENT))).then(whenIdle).then(() => {
       const list = [...takenBack].map(([quest, count]) => F(count ? "MQL.Wait.TakenBackIn" : "MQL.Wait.TakenBackQuest", { quest, n: count }));
       takenBack.clear();
-      ui.notifications.info(F("MQL.Wait.TakenBack", { list: list.join(", ") }));
+      notice({ lines: [{ icon: "fa-solid fa-rotate-left", text: F("MQL.Wait.TakenBack", { list: list.join(", ") }) }] });
     });
   }
   takenBack.set(name, n && takenBack.get(name) !== 0 ? (takenBack.get(name) ?? 0) + n : 0);

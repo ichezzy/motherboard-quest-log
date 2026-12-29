@@ -18,12 +18,13 @@ import {
   cardElement, updateCard, enableDragging, enablePanning, fitText, showCard, scaleOf,
   drawTraces, enableHighlight, enableConnecting, enableZoom, viewCentre
 } from "./board-surface.mjs";
-import { foundClues, figuredOut, clueLabel } from "./logic.mjs";
+import { foundClues, figuredOut, clueLabel, escapeHtml } from "./logic.mjs";
+import { ask } from "./dialogs.mjs";
 import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { linkInfo, linkFromDrop, openLink } from "./clues.mjs";
 import { openQuestLog } from "./quest-log.mjs";
 
-const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
 const L = key => game.i18n.localize(key);
@@ -456,10 +457,10 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     const text = page.system.kind === "note"
       ? this.#cards.get(id)?.querySelector(".mql-gb-text")?.value ?? page.system.text : "";
     if (text.trim()) {
-      const ok = await DialogV2.confirm({
-        window: { title: "MQL.Group.RemoveTitle", icon: "fa-solid fa-trash" },
-        classes: ["mql-ui", "mb-gm"],
-        content: `<div class="mb-gm-main"><p class="mb-desc">${L("MQL.Group.RemoveConfirm")}</p></div>`
+      const ok = await ask({
+        title: L("MQL.Group.RemoveTitle"), icon: "fa-solid fa-trash", yes: L("MQL.Group.RemoveTitle"),
+        question: L("MQL.Group.RemoveConfirm"),
+        body: `<p class="mql-slip">${escapeHtml(text.trim())}</p>`
       });
       if (!ok) return;
     }

@@ -105,6 +105,9 @@ export class QuestTracker extends HandlebarsApplicationMixin(ApplicationV2) {
     return Object.assign(context, {
       quests: list,
       count: list.filter(quest => !quest.done).length,
+      // Folded up: what the head still tells
+      urgent: list.some(quest => quest.urgent && !quest.done),
+      news: list.some(quest => quest.fresh || quest.objectives.some(objective => objective.fresh)),
       collapsed: isCollapsed(),
       floating: Boolean(loadPosition())
     });

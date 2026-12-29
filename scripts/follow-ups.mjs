@@ -90,8 +90,5 @@ export function openFollowUps() {
 /** New session: open the reminders if anything is due (active GM only). */
 export function onSessionChanged() {
   if (game.user !== game.users.activeGM) return;
-  const n = dueCount();
-  if (!n) return;
-  ui.notifications.info(F("MQL.FollowUp.DueNotice", { n }));
-  openFollowUps();
+  if (dueCount()) openFollowUps();
 }

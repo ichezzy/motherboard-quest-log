@@ -4,6 +4,7 @@
  * entry doesn't ask.
  */
 import { escapeHtml, nextFires, cameFrom } from "./logic.mjs";
+import { DIALOG_CLASSES, ask, askHtml, cancelButton } from "./dialogs.mjs";
 import { setOffBy } from "./waiting.mjs";
 import { clueIn } from "./conclusions.mjs";
 import { inTurn, whenIdle } from "./queue.mjs";
@@ -15,29 +16,30 @@ const F = (key, data) => game.i18n.format(key, data);
 const SHOWN = 6;
 const LENGTH = 80;
 
-/** One thing that was set off, as the dialog lists it. */
-function named({ kind, label, quest }) {
+/** One thing that was set off, as the dialog lists it: what it is, and in which quest if that is another one. */
+function row({ kind, label, quest }) {
   const text = label.length > LENGTH ? `${label.slice(0, LENGTH).trimEnd()} …` : label;
-  return F(quest ? "MQL.Delete.EntryIn" : "MQL.Delete.Entry", { kind: L(`MQL.Delete.Kind.${kind}`), label: text, quest });
+  const where = [L(`MQL.Delete.Kind.${kind}`), quest].filter(Boolean).join(" · ");
+  return `<li><small>${escapeHtml(where)}</small>${escapeHtml(text)}</li>`;
 }
 
 /**
- * @param {string} lead      the dialog's first line
+ * @param {string} question   HTML
  * @param {Array<{kind: string, label: string, quest: string}>} list   what was set off; quest: if it is in another one
  * @returns {Promise<"back"|"keep"|null>}   null: cancelled
  */
-async function ask(title, lead, list) {
-  const rows = list.slice(0, SHOWN).map(entry => `<li>${escapeHtml(named(entry))}</li>`);
+async function askBack({ title, question, img = "" }, list) {
+  const rows = list.slice(0, SHOWN).map(row);
   if (list.length > SHOWN) rows.push(`<li>${escapeHtml(F("MQL.Delete.More", { n: list.length - SHOWN }))}</li>`);
   const how = await foundry.applications.api.DialogV2.wait({
     window: { title, icon: "fa-solid fa-trash" },
     position: { width: 660 },
-    classes: ["mql-ui", "mb-gm"],
-    content: `<div class="mb-gm-main"><p class="mb-desc">${lead}</p><p class="mb-desc">${L("MQL.Delete.SetOff")}</p><ul class="mql-set-off">${rows.join("")}</ul></div>`,
+    classes: DIALOG_CLASSES,
+    content: askHtml({ question, img, body: `<div class="mql-set-off"><h3>${L("MQL.Delete.SetOff")}</h3><ul>${rows.join("")}</ul></div>` }),
     buttons: [
-      { action: "back", label: L("MQL.Delete.Back"), icon: "fa-solid fa-rotate-left", default: true },
-      { action: "keep", label: L("MQL.Delete.Keep"), icon: "fa-solid fa-trash" },
-      { action: "cancel", label: L("Cancel"), icon: "fa-solid fa-xmark" }
+      { action: "back", label: L("MQL.Delete.Back"), icon: "fa-solid fa-rotate-left" },
+      { action: "keep", label: L("MQL.Delete.Keep"), icon: "fa-solid fa-trash", type: "button" },
+      { ...cancelButton(), default: true } // Enter leaves everything as it is
     ],
     rejectClose: false
   });
@@ -54,29 +56,26 @@ async function ask(title, lead, list) {
 export async function beforeDeleting(page, kind, refs) {
   const list = [...setOffBy(page, refs), ...clueIn(page, refs)];
   if (!list.length) return {};
-  const how = await ask(L(`MQL.Delete.Title.${kind}`), L(`MQL.Delete.Lead.${kind}`), list);
+  const how = await askBack({ title: L(`MQL.Delete.Title.${kind}`), question: L(`MQL.Delete.Lead.${kind}`) }, list);
   return how && (how === "keep" ? { mqlKeep: true } : {});
 }
 
 /** Delete a quest, after asking. Its edit window closes by itself. */
 export async function deleteQuest(page) {
   if (!game.user.isGM) return;
-  const title = L("MQL.View.DeleteTitle");
-  const lead = F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) });
+  const about = {
+    title: L("MQL.View.DeleteTitle"),
+    question: F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) }),
+    img: page.system.giver?.img ?? ""
+  };
   const next = page.system.next.filter(row => nextFires(row.when, page.system.status)).map(row => fromUuidSync(row.quest))
     .filter(quest => quest && quest.system.status !== "hidden" && cameFrom(quest.system, page.uuid)).map(quest => ({ kind: "quest", label: quest.name, quest: "" }));
   const list = page.system.status === "hidden" ? [] : [...next, ...setOffBy(page), ...clueIn(page)];
   if (!list.length) {
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      window: { title, icon: "fa-solid fa-trash" },
-      classes: ["mql-ui", "mb-gm"],
-      content: `<div class="mb-gm-main"><p class="mb-desc">${lead}</p></div>`,
-      rejectClose: false
-    });
-    if (ok) await page.delete();
+    if (await ask({ ...about, note: L("MQL.View.DeleteNote"), icon: "fa-solid fa-trash", yes: L("MQL.View.DeleteTitle") })) await page.delete();
     return;
   }
-  const how = await ask(title, lead, list);
+  const how = await askBack(about, list);
   if (!how) return;
   // Hiding a quest takes back everything it set off elsewhere.
   if (how === "back") {

@@ -7,6 +7,7 @@
 import { showBoards } from "../../scripts/board.mjs";
 import { cardElement, enableDragging, enablePanning, fitText, drawTraces, enableHighlight, enableConnecting, enableZoom } from "../../scripts/board-surface.mjs";
 import { liveStrings, stringKey } from "../../scripts/group-logic.mjs";
+import { askHtml } from "../../scripts/dialogs.mjs";
 import * as sample from "./sample.mjs";
 
 const Handlebars = window.Handlebars;
@@ -156,23 +157,25 @@ const WINDOWS = {
     content: part(templates["quest-log"](sample.questLogFollowUps()), "log")
   }),
   secret: () => app({
-    classes: ["mql-secret", "mql-ui", "mb-gm"], title: localize("MQL.Secret.Name"), icon: "fa-solid fa-key", width: 520,
+    classes: ["mql-secret", "mql-ui", "mb-gm"], title: localize("MQL.Secret.Name"), icon: "fa-solid fa-key", width: 546,
     content: part(templates.secret(sample.secret()), "content")
   }),
   handOut: () => dialog({
-    classes: ["mql-hand-out", "mql-ui", "mb-gm"], title: "Hand out rewards: Die stumme Bake", icon: "fa-solid fa-gift", width: 460,
-    content: templates["hand-out"](sample.handOut()),
-    buttons: [{ action: "ok", label: localize("MQL.HandOut.Give"), icon: "fa-solid fa-gift" }]
+    classes: ["mql-hand-out", "mql-ui", "mb-gm"], title: "Hand out rewards: Die stumme Bake", icon: "fa-solid fa-gift", width: 700,
+    content: templates["hand-out"](sample.handOut()).replace("></ul>", `>${sample.receipt}</ul>`),
+    buttons: [{ action: "give", label: localize("MQL.HandOut.Give"), icon: "fa-solid fa-gift", default: true },
+      { action: "cancel", label: localize("MQL.HandOut.Later"), icon: "fa-solid fa-xmark", type: "button" }]
   }),
   paste: () => dialog({
-    classes: ["mql-paste-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Paste.Title"), icon: "fa-solid fa-paste", width: 620,
-    content: templates.paste({}),
-    buttons: [{ action: "ok", label: localize("MQL.Paste.Apply"), icon: "fa-solid fa-paste" }]
+    classes: ["mql-paste-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Paste.Title"), icon: "fa-solid fa-paste", width: 640,
+    content: templates.paste(sample.paste()),
+    buttons: [{ action: "ok", label: localize("MQL.Paste.Apply"), icon: "fa-solid fa-paste", default: true },
+      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", type: "button" }]
   }),
   session: () => dialog({
-    classes: ["mql-session-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Session.StartTitle"), icon: "fa-solid fa-calendar-day", width: 380,
-    content: templates.session(sample.session()),
-    buttons: [{ action: "ok", label: localize("MQL.Session.Start"), icon: "fa-solid fa-play", default: true },
+    classes: ["mql-session-dialog", "mql-ui", "mb-gm"], title: localize("MQL.Session.StartTitle"), icon: "fa-solid fa-calendar-day", width: 460,
+    content: templates.session(sample.session()).replace(/(mql-comes-back"[^>]*>)/, `$1${sample.comesBack}`),
+    buttons: [{ action: "ok", label: localize("MQL.Session.Start").replace("{n}", 6), icon: "fa-solid fa-play", default: true },
       { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", type: "button" }]
   }),
   board: gm => app({
@@ -194,18 +197,18 @@ const WINDOWS = {
     + `<aside id="mql-tracker" class="mql-ui mql-tracker">${part(templates.tracker({ quests: [] }), "tracker")}</aside>`
     + `<div class="pv-chat">chat notifications</div></div></div><div class="pv-sidebar">sidebar</div></section>`,
   delete: () => dialog({
-    classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 400,
-    content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake"))}</p></div>`,
-    buttons: [{ action: "yes", label: "Yes", icon: "fa-solid fa-check" },
-      { action: "no", label: "No", icon: "fa-solid fa-xmark", type: "button", default: true }]
+    classes: ["mql-ui", "mb-gm"], title: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash", width: 460,
+    content: askHtml({ img: sample.PORTRAIT, question: localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake")), note: localize("MQL.View.DeleteNote") }),
+    buttons: [{ action: "yes", label: localize("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash" },
+      { action: "no", label: "Cancel", icon: "fa-solid fa-xmark", type: "button", default: true }]
   }),
   deleteSetOff: () => dialog({
-    classes: ["mql-ui", "mb-gm"], title: localize("MQL.Delete.Title.clue"), icon: "fa-solid fa-trash", width: 640,
-    content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.Delete.Lead.clue")}</p><p class="mb-desc">${localize("MQL.Delete.SetOff")}</p>`
-      + `<ul class="mql-set-off">${sample.setOff.map(text => `<li>${esc(text)}</li>`).join("")}</ul></div>`,
-    buttons: [{ action: "back", label: localize("MQL.Delete.Back"), icon: "fa-solid fa-rotate-left", default: true },
-      { action: "keep", label: localize("MQL.Delete.Keep"), icon: "fa-solid fa-trash" },
-      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark" }]
+    classes: ["mql-ui", "mb-gm"], title: localize("MQL.Delete.Title.clue"), icon: "fa-solid fa-trash", width: 660,
+    content: askHtml({ question: localize("MQL.Delete.Lead.clue"), body: `<div class="mql-set-off"><h3>${localize("MQL.Delete.SetOff")}</h3><ul>`
+      + `${sample.setOff.map(([what, text]) => `<li><small>${esc(what)}</small>${esc(text)}</li>`).join("")}</ul></div>` }),
+    buttons: [{ action: "back", label: localize("MQL.Delete.Back"), icon: "fa-solid fa-rotate-left" },
+      { action: "keep", label: localize("MQL.Delete.Keep"), icon: "fa-solid fa-trash", type: "button" },
+      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark", type: "button", default: true }]
   })
 };
 

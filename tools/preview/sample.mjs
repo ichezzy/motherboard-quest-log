@@ -243,7 +243,7 @@ export function tracker({ changes = false, collapsed = false } = {}) {
     lied.objectives.push({ ...plain, id: "o4", text: "Den Chor in der Unterführung finden", optional: false, fresh: true, age: "animation-delay: -400ms" });
     Object.assign(zahnrad, { fresh: true, age: "animation-delay: -400ms" });
   }
-  return { quests, count: quests.length, collapsed, floating: false };
+  return { quests, count: quests.length, urgent: true, news: collapsed, collapsed, floating: false };
 }
 
 /** The Closed tab, to see the stamps. */
@@ -417,18 +417,28 @@ export function secret() {
 }
 
 export function handOut() {
-  const actors = [{ value: "party", label: "Party", selected: true }, { value: "a1", label: "Vanya" }, { value: "a2", label: "Kasimir" }, { value: "a3", label: "Mara" }];
+  const actors = [{ value: "party", label: "Party", img: PORTRAIT, selected: true }, ...["Vanya", "Kasimir", "Mara"].map(label => ({ value: label, label, img: PORTRAIT }))];
   return {
+    columns: 5,
     rows: [
       { name: "item.r1", img: ITEM, label: "Health Stim ×2", options: actors },
-      { name: "currency.handfuls", label: "12 Bytes", options: [actors[0], { value: "split", label: "Split: 4 Bytes each" }, ...actors.slice(1)] }
+      { name: "currency.handfuls", icon: "fa-solid fa-coins", label: "12 Bytes",
+        options: [actors[0], { value: "split", label: lang.MQL.HandOut.Split, icon: "fa-solid fa-arrows-split-up-and-left", tip: "4 Bytes each" }, ...actors.slice(1)] }
     ],
     text: "Rook schuldet euch einen Gefallen."
   };
 }
 
+/** What the scripts write into the dialogs once they are open. */
+export const receipt = `<li><img src="${PORTRAIT}" alt=""><strong>Party</strong><span>Health Stim ×2, 12 Bytes</span></li>`;
+export const comesBack = "<h3>1 follow-up is due</h3><ul><li><small>Die stumme Bake</small>Die Karawane kommt durch – Dank oder Vorwurf</li></ul>";
+
 export function session() {
-  return { hint: "Start session 6? (Last session: 5.) Follow-ups due by then show up in the reminder.", value: 6 };
+  return { note: "Last session: 5", value: 6 };
+}
+
+export function paste() {
+  return { fields: [{ id: "name", label: lang.MQL.Paste.Name }, ...Object.entries(lang.MQL.Quest.FIELDS.brief).filter(([, f]) => f.label).map(([id, f]) => ({ id, label: f.label }))] };
 }
 
 /** Group Board: the window, a few cards (added by board-surface.mjs) and the drawer. */
@@ -467,7 +477,7 @@ export const boardCards = [
 
 /** Strings between the cards above. */
 /** What the dialog before deleting lists. */
-export const setOff = ["Objective: Mit dem Leuchtfeuerwärter reden", "Text: Im Logbuch fehlen drei Seiten. Jemand hat sie sauber herausgetrennt, und der …", "Clue: Signal kommt jede Nacht um 03:12. (in Die stumme Bake)"];
+export const setOff = [["Objective", "Mit dem Leuchtfeuerwärter reden"], ["Text", "Im Logbuch fehlen drei Seiten. Jemand hat sie sauber herausgetrennt, und der …"], ["Clue · Die stumme Bake", "Signal kommt jede Nacht um 03:12."]];
 
 export const boardStrings = [
   { id: "s1", from: "n1", to: "c1" },
