@@ -1,3 +1,4 @@
+{{!-- What lies in the folder, a leaf per tab: rows look like the quest itself, only the text can be written on. --}}
 {{!-- What an entry waits for (waiting.mjs): the chain button in its row, and the picker below it. No `name`: saved by a handler of its own. --}}
 {{#*inline "waitToggle"}}
 <button type="button" class="mb-icon-btn mql-after-toggle {{#if waits.length}}is-linked{{/if}}" data-mql-action="after-picker"
@@ -7,7 +8,7 @@
 {{/inline}}
 {{#*inline "waitPicker"}}
 <div class="mql-after-picker" data-mql-waits {{#unless afterOpen}}hidden{{/unless}}>
-  <span class="mb-caps">{{localize "MQL.Edit.After"}}</span>
+  <span class="mql-after-label">{{localize "MQL.Edit.After"}}</span>
   {{#each waits}}
   <button type="button" class="mb-btn is-ghost is-small mql-wait" data-mql-action="remove-wait" data-ref="{{ref}}" aria-pressed="true"
           data-tooltip="{{hint}}"><i class="{{icon}}" inert></i> {{short}}{{#if met}} <i class="fa-solid fa-check mql-wait-met" inert></i>{{/if}}</button>
@@ -24,103 +25,41 @@
 </div>
 {{/inline}}
 {{#*inline "help"}}{{#if text}}<span class="mb-help" data-tooltip="{{text}}" aria-label="{{text}}">?</span>{{/if}}{{/inline}}
-{{#*inline "head"}}
-<div class="mb-section-head">
-  <span class="mb-pill">{{title}}</span>
-  {{#if chip}}<span class="mb-chip {{chipClass}}">{{chip}}</span>{{/if}}
-  {{> help text=help}}
-</div>
+{{#*inline "head"}}<h4 class="mql-sheet-head">{{title}} {{> help text=help}}</h4>{{/inline}}
+{{!-- Something here is encrypted and this browser has no secret word --}}
+{{#*inline "sealed"}}
+<p class="mql-sealed"><i class="fa-solid fa-key" inert></i> <span>{{text}}
+  <button type="button" class="mb-btn" data-mql-action="open-secret">{{localize "MQL.Secret.Enter"}}</button></span></p>
 {{/inline}}
-{{!-- A form row with the hint behind "?" instead of under the field. --}}
-{{#*inline "row"}}
-<div class="form-group {{#if stacked}}stacked{{/if}} {{classes}}">
-  <label>{{field.label}} {{> help text=field.hint}}</label>
-  <div class="form-fields">{{formInput field value=value localize=localize elementType=elementType}}</div>
-</div>
-{{/inline}}
-<div class="mb-gm-main mql-edit">
-  {{!-- Basics: status, who sees it, where, from whom, what it is about --}}
-  <div class="mql-edit-panel" data-mql-panel="basics" role="tabpanel" {{#unless tab.basics}}hidden{{/unless}}>
-  <section class="mql-edit-basics">
-    {{> row field=systemFields.status value=source.system.status localize=true}}
-    {{> row field=systemFields.urgent value=source.system.urgent}}
-    {{> row field=systemFields.optional value=source.system.optional}}
-    {{!-- Who sees it: saved by its own handlers, no name attributes. --}}
-    <div class="form-group mql-audience-row">
-      <label>{{localize "MQL.Edit.Audience"}} {{> help text=(localize "MQL.Edit.AudienceHint")}}</label>
-      <div class="form-fields mql-audience">
-        <button type="button" class="mb-btn is-ghost is-small" data-mql-action="audience-group"
-                aria-pressed="{{#if audience.group}}true{{else}}false{{/if}}">
-          <i class="fa-solid fa-users" inert></i> {{localize "MQL.Edit.Group"}}
-        </button>
-        {{#each audience.characters}}
-        <button type="button" class="mb-btn is-ghost is-small" data-mql-action="audience-character" data-uuid="{{uuid}}"
-                aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
-          {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-user-slash" inert></i>{{/if}} {{name}}
-        </button>
-        {{/each}}
-      </div>
-    </div>
-    {{#each audience.warnings}}<p class="mb-warning"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
-    {{> row field=systemFields.location value=source.system.location}}
-  </section>
-
-  <section class="mql-edit-section mql-giver-set">
-    {{> head title=(localize "MQL.Edit.Giver") help=(localize "MQL.Edit.GiverHint")}}
-    <div class="mql-giver-row">
-      <div class="mql-giver-drop" data-mql-drop="giver" data-tooltip="{{localize "MQL.Edit.GiverDrop"}}"
-           aria-label="{{localize "MQL.Edit.GiverDrop"}}">
-        {{#if giver.img}}<img src="{{giver.img}}" alt="">{{else}}<i class="fa-solid fa-user-plus" inert></i>{{/if}}
-      </div>
-      <div class="mql-giver-fields">
-        {{> row field=systemFields.giver.fields.name value=giver.name}}
-        {{> row field=systemFields.giver.fields.img value=giver.img}}
-        {{#if hasGiver}}
-        <button type="button" class="mb-btn is-ghost is-small mql-clear-giver" data-mql-action="clear-giver">
-          <i class="fa-solid fa-xmark" inert></i> {{localize "MQL.Edit.GiverClear"}}
-        </button>
-        {{/if}}
-      </div>
-    </div>
-  </section>
-
-  <section class="mql-edit-section mql-description-group">
+{{!-- An icon button: action, icon, label (its tooltip) --}}
+{{#*inline "tool"}}<button type="button" class="mb-icon-btn" data-mql-action="{{action}}" data-tooltip="{{label}}" aria-label="{{label}}"><i class="fa-solid {{icon}}" inert></i></button>{{/inline}}
+{{!-- An eye: do the players see it? Its row keeps the state (data-revealed). --}}
+{{#*inline "eye"}}<button type="button" class="mb-icon-btn mql-eye-btn" data-mql-action="{{action}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{label}}" aria-label="{{label}}"><i class="fa-solid {{#if on}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>{{/inline}}
+<div class="mql-edit">
+  {{!-- Description: what the group knows, and what it learns later --}}
+  <div class="mql-quest-panel mql-sheet" data-mql-panel="basics" role="tabpanel" {{#unless tab.basics}}hidden{{/unless}}>
+  <section class="mql-description-group">
     {{> head title=systemFields.description.label help=systemFields.description.hint}}
     <prose-mirror name="system.description" value="{{source.system.description}}"
                   data-document-uuid="{{document.uuid}}" class="mql-editor"></prose-mirror>
   </section>
 
   {{!-- Prepared texts (texts.mjs). No `name` attributes: saved by their own handlers. --}}
-  <section class="mql-edit-section mql-texts-set" data-mql-list="texts">
+  <section class="mql-texts-set" data-mql-list="texts">
     {{> head title=(localize "MQL.Text.Title") help=(localize "MQL.Text.Hint")}}
-    {{#if secretsLocked}}{{#if texts.length}}
-    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Text.Locked"}}</p>
-    {{/if}}{{/if}}
+    {{#if secretsLocked}}{{#if texts.length}}{{> sealed text=(localize "MQL.Secret.LockedHere")}}{{/if}}{{/if}}
     {{#if texts.length}}
     <ol class="mql-text-rows">
       {{#each texts}}
       <li class="mql-text-row {{#unless revealed}}mql-unrevealed{{/unless}}" data-id="{{id}}" data-revealed="{{#if revealed}}true{{else}}false{{/if}}">
-        <textarea data-field="text" rows="4" aria-label="{{label}}" {{#if ../secretsLocked}}disabled{{/if}}
+        <textarea class="mql-write" data-field="text" rows="2" aria-label="{{label}}" {{#if ../secretsLocked}}disabled{{/if}}
                   placeholder="{{#if ../secretsLocked}}{{localize "MQL.Edit.Encrypted"}}{{else}}{{localize "MQL.Text.Placeholder"}}{{/if}}">{{text}}</textarea>
-        <span class="mql-text-buttons">
-          {{> waitToggle}}
-          {{#if eye}}
-          <button type="button" class="mb-icon-btn" data-mql-action="reveal-text" aria-pressed="{{#if revealed}}true{{else}}false{{/if}}"
-                  data-tooltip="{{#if revealed}}{{localize "MQL.Text.Hide"}}{{else}}{{localize "MQL.Text.Show"}}{{/if}}"
-                  aria-label="{{#if revealed}}{{localize "MQL.Text.Hide"}}{{else}}{{localize "MQL.Text.Show"}}{{/if}}">
-            <i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>
-          {{else}}<span></span>{{/if}}
-          <button type="button" class="mb-icon-btn" data-mql-action="text-up"
-                  data-tooltip="{{localize "MQL.Edit.MoveUp"}}" aria-label="{{localize "MQL.Edit.MoveUp"}}">
-            <i class="fa-solid fa-arrow-up" inert></i></button>
-          <button type="button" class="mb-icon-btn" data-mql-action="text-down"
-                  data-tooltip="{{localize "MQL.Edit.MoveDown"}}" aria-label="{{localize "MQL.Edit.MoveDown"}}">
-            <i class="fa-solid fa-arrow-down" inert></i></button>
-          {{#unless ../secretsLocked}}
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-text"
-                  data-tooltip="{{localize "MQL.Text.Delete"}}" aria-label="{{localize "MQL.Text.Delete"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
-          {{/unless}}
+        {{> waitToggle}}
+        {{#if eye}}{{#if revealed}}{{> eye action="reveal-text" on=true label=(localize "MQL.Text.Hide")}}{{else}}{{> eye action="reveal-text" on=false label=(localize "MQL.Text.Show")}}{{/if}}{{else}}<span></span>{{/if}}
+        <span class="mql-row-buttons">
+          {{> tool action="text-up" icon="fa-arrow-up" label=(localize "MQL.Edit.MoveUp")}}
+          {{> tool action="text-down" icon="fa-arrow-down" label=(localize "MQL.Edit.MoveDown")}}
+          {{#unless ../secretsLocked}}{{> tool action="delete-text" icon="fa-trash" label=(localize "MQL.Text.Delete")}}{{/unless}}
         </span>
         {{> waitPicker quests=@root.waitQuests}}
       </li>
@@ -133,154 +72,116 @@
     </button>
     {{/unless}}
   </section>
-
   </div>
 
-  <div class="mql-edit-panel" data-mql-panel="objectives" role="tabpanel" {{#unless tab.objectives}}hidden{{/unless}}>
-  <section class="mql-edit-section mql-objectives-set" data-mql-list="objectives">
+  {{!-- Objectives: the job sheet's lines - box, text, optional, chain, eye --}}
+  <div class="mql-quest-panel mql-sheet" data-mql-panel="objectives" role="tabpanel" {{#unless tab.objectives}}hidden{{/unless}}>
+  <section class="mql-objectives-set" data-mql-list="objectives">
     {{> head title=(localize "MQL.Edit.Objectives") help=(localize "MQL.Edit.ObjectivesHint")}}
     {{#if objectives.length}}
     <ol class="mql-objective-rows">
-      <li class="mql-objective-head mb-caps" aria-hidden="true">
-        <span>{{localize "MQL.Edit.Objective"}}</span>
-        <span class="mql-after-head" data-tooltip="{{localize "MQL.Edit.AfterHint"}}"><i class="fa-solid fa-link" inert></i></span>
-        <span>{{localize "MQL.Edit.Revealed"}}</span>
-        <span>{{localize "MQL.Edit.Done"}}</span>
-        <span>{{localize "MQL.Edit.Optional"}}</span>
-        <span></span>
-      </li>
       {{#each objectives}}
-      <li class="mql-objective-row {{#if sub}}is-sub{{/if}}" data-id="{{id}}">
+      <li class="mql-objective-row {{#if sub}}is-sub{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}" data-id="{{id}}">
         <input type="hidden" name="system.objectives.{{@index}}.id" value="{{id}}">
         <input type="hidden" name="system.objectives.{{@index}}.sub" value="{{#if sub}}true{{else}}false{{/if}}" data-field="sub">
         {{#each afterRefs}}<input type="hidden" name="system.objectives.{{@../index}}.after.{{@index}}" value="{{this}}" data-field="after">{{/each}}
-        <input type="text" name="system.objectives.{{@index}}.text" value="{{text}}" data-field="text"
-               placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">
-        {{> waitToggle}}
-        <input type="checkbox" name="system.objectives.{{@index}}.revealed" data-field="revealed" {{checked revealed}}
-               aria-label="{{localize "MQL.Edit.Revealed"}}">
         {{#if auto}}
         {{!-- Done by itself, as its required sub-objectives are (logic.mjs) --}}
         <input type="hidden" name="system.objectives.{{@index}}.done" value="{{#if done}}true{{else}}false{{/if}}" data-field="done">
-        <i class="mql-auto-done {{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}"
-           data-tooltip="{{localize "MQL.Edit.DoneBySubs"}}" aria-label="{{localize "MQL.Edit.DoneBySubs"}}" role="img"></i>
+        <span class="mql-tick"><span class="mql-box" role="img" data-tooltip="{{localize "MQL.Edit.DoneBySubs"}}" aria-label="{{localize "MQL.Edit.DoneBySubs"}}">{{#if done}}<i class="fa-solid fa-check" inert></i>{{/if}}</span></span>
         {{else}}
-        <input type="checkbox" name="system.objectives.{{@index}}.done" data-field="done" {{checked done}}
-               aria-label="{{localize "MQL.Edit.Done"}}">
+        <label class="mql-tick" data-tooltip="{{localize "MQL.Edit.Done"}}">
+          <input type="checkbox" name="system.objectives.{{@index}}.done" data-field="done" {{checked done}} aria-label="{{localize "MQL.Edit.Done"}}">
+          <span class="mql-box" inert><i class="fa-solid fa-check"></i></span></label>
         {{/if}}
-        <input type="checkbox" name="system.objectives.{{@index}}.optional" data-field="optional" {{checked optional}}
-               aria-label="{{localize "MQL.Edit.Optional"}}">
+        <textarea class="mql-write is-line" name="system.objectives.{{@index}}.text" data-field="text" rows="1" data-mql-enter="add-objective"
+                  placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">{{text}}</textarea>
+        <label class="mql-optional"><input type="checkbox" name="system.objectives.{{@index}}.optional" data-field="optional" {{checked optional}}>
+          <span class="mql-tag">{{localize "MQL.Edit.Optional"}}</span></label>
+        {{> waitToggle}}
+        <label class="mql-eye" data-tooltip="{{localize "MQL.Edit.Revealed"}}">
+          <input type="checkbox" name="system.objectives.{{@index}}.revealed" data-field="revealed" {{checked revealed}} aria-label="{{localize "MQL.Edit.Revealed"}}">
+          <i class="fa-solid fa-eye" inert></i><i class="fa-solid fa-eye-slash" inert></i></label>
         <span class="mql-row-buttons">
           {{#if canIndent}}
           <button type="button" class="mb-icon-btn mql-sub-toggle" data-mql-action="toggle-sub" aria-pressed="{{#if sub}}true{{else}}false{{/if}}"
-                  data-tooltip="{{subLabel}}" aria-label="{{subLabel}}">
-            <i class="fa-solid {{#if sub}}fa-outdent{{else}}fa-indent{{/if}}" inert></i></button>
+                  data-tooltip="{{subLabel}}" aria-label="{{subLabel}}"><i class="fa-solid {{#if sub}}fa-outdent{{else}}fa-indent{{/if}}" inert></i></button>
           {{else}}<span class="mql-sub-spacer"></span>{{/if}}
-          <button type="button" class="mb-icon-btn" data-mql-action="move-up"
-                  data-tooltip="{{localize "MQL.Edit.MoveUp"}}" aria-label="{{localize "MQL.Edit.MoveUp"}}">
-            <i class="fa-solid fa-arrow-up" inert></i></button>
-          <button type="button" class="mb-icon-btn" data-mql-action="move-down"
-                  data-tooltip="{{localize "MQL.Edit.MoveDown"}}" aria-label="{{localize "MQL.Edit.MoveDown"}}">
-            <i class="fa-solid fa-arrow-down" inert></i></button>
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-objective"
-                  data-tooltip="{{localize "MQL.Edit.Delete"}}" aria-label="{{localize "MQL.Edit.Delete"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
+          {{> tool action="move-up" icon="fa-arrow-up" label=(localize "MQL.Edit.MoveUp")}}
+          {{> tool action="move-down" icon="fa-arrow-down" label=(localize "MQL.Edit.MoveDown")}}
+          {{> tool action="delete-objective" icon="fa-trash" label=(localize "MQL.Edit.Delete")}}
         </span>
         {{> waitPicker quests=@root.waitQuests}}
       </li>
       {{/each}}
     </ol>
     {{else}}
-    <p class="mb-lead">{{localize "MQL.Edit.NoObjectives"}}</p>
+    <p class="mql-sheet-empty">{{localize "MQL.Edit.NoObjectives"}}</p>
     {{/if}}
     <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-objective">
       <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddObjective"}}
     </button>
   </section>
 
-  <section class="mql-edit-section mql-outcome-set">
+  <section class="mql-outcome-set">
     {{> head title=systemFields.outcome.label help=systemFields.outcome.hint}}
     {{formInput systemFields.outcome value=source.system.outcome elementType="textarea"}}
   </section>
-
   </div>
 
-  <div class="mql-edit-panel" data-mql-panel="clues" role="tabpanel" {{#unless tab.clues}}hidden{{/unless}}>
-  {{!-- No `name` attributes in here: conclusions and clues are saved by their own handlers. --}}
-  <section class="mql-edit-section mql-clues-set" data-mql-list="clues">
+  {{!-- Clues: the board's colours. No `name` attributes in here: conclusions and clues are saved by their own handlers. --}}
+  <div class="mql-quest-panel is-clues" data-mql-panel="clues" role="tabpanel" {{#unless tab.clues}}hidden{{/unless}}>
+  <section class="mql-clues-set" data-mql-list="clues">
     {{> head title=(localize "MQL.Edit.Clues") help=(localize "MQL.Edit.CluesHint")}}
-    {{#if secretsLocked}}{{#if clueGroups.length}}
-    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.ConclusionsLocked"}}</p>
-    {{/if}}{{/if}}
+    {{#if secretsLocked}}{{#if clueGroups.length}}{{> sealed text=(localize "MQL.Secret.LockedHere")}}{{/if}}{{/if}}
     {{#each clueGroups}}
     <div class="mql-conclusion-edit" data-id="{{id}}" data-revealed="{{#if revealed}}true{{else}}false{{/if}}">
       <div class="mql-conclusion-head">
         <i class="fa-solid fa-lightbulb" inert></i>
-        <input type="text" data-field="text" value="{{text}}"
-               placeholder="{{#if ../secretsLocked}}{{localize "MQL.Edit.Encrypted"}}{{else}}{{localize "MQL.Edit.ConclusionPlaceholder"}}{{/if}}"
-               aria-label="{{localize "MQL.Edit.Conclusion"}}" {{#if ../secretsLocked}}disabled{{/if}}>
+        <textarea class="mql-write is-line" data-field="text" rows="1"
+                  placeholder="{{#if ../secretsLocked}}{{localize "MQL.Edit.Encrypted"}}{{else}}{{localize "MQL.Edit.ConclusionPlaceholder"}}{{/if}}"
+                  aria-label="{{localize "MQL.Edit.Conclusion"}}" {{#if ../secretsLocked}}disabled{{/if}}>{{text}}</textarea>
         <span class="mql-found-count {{#if few}}mql-few{{/if}}"
               {{#if few}}data-tooltip="{{localize "MQL.Edit.FewClues"}}"{{/if}}>{{countLabel}}</span>
-        {{#if eye}}
-        <button type="button" class="mb-icon-btn" data-mql-action="reveal-conclusion"
-                aria-pressed="{{#if revealed}}true{{else}}false{{/if}}"
-                data-tooltip="{{#if revealed}}{{localize "MQL.View.ConclusionHide"}}{{else}}{{localize "MQL.View.ConclusionShow"}}{{/if}}"
-                aria-label="{{#if revealed}}{{localize "MQL.View.ConclusionHide"}}{{else}}{{localize "MQL.View.ConclusionShow"}}{{/if}}">
-          <i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>
-        {{/if}}
-        {{#unless ../secretsLocked}}
-        <button type="button" class="mb-icon-btn" data-mql-action="delete-conclusion"
-                data-tooltip="{{localize "MQL.Edit.DeleteConclusion"}}" aria-label="{{localize "MQL.Edit.DeleteConclusion"}}">
-          <i class="fa-solid fa-trash" inert></i></button>
-        {{/unless}}
+        {{#if eye}}{{#if revealed}}{{> eye action="reveal-conclusion" on=true label=(localize "MQL.View.ConclusionHide")}}{{else}}{{> eye action="reveal-conclusion" on=false label=(localize "MQL.View.ConclusionShow")}}{{/if}}{{/if}}
+        {{#unless ../secretsLocked}}{{> tool action="delete-conclusion" icon="fa-trash" label=(localize "MQL.Edit.DeleteConclusion")}}{{/unless}}
       </div>
       <ol class="mql-clue-rows">
         {{#each clues}}
         {{#if from}}
         {{!-- A conclusion as a clue: found by itself (conclusions.mjs) --}}
         <li class="mql-clue-row" data-id="{{id}}" data-source="{{source}}">
-          <span class="mql-clue-link {{#if from.missing}}mql-missing{{/if}}" {{#if from.quest}}data-tooltip="{{from.quest.name}}"{{/if}}>
-            <i class="fa-solid fa-lightbulb" inert></i>
-            <span class="mql-clue-link-name">{{#if from.quest}}{{from.quest.name}}{{else}}{{localize "MQL.Edit.Conclusion"}}{{/if}}</span>
-          </span>
-          <span class="mql-clue-source">{{#if from.text}}{{from.text}}{{else}}<em>{{from.note}}</em>{{/if}}</span>
+          <span class="mql-tick"><span class="mql-box" role="img" data-tooltip="{{localize "MQL.View.FoundBySource"}}" aria-label="{{localize "MQL.View.FoundBySource"}}">{{#if found}}<i class="fa-solid fa-check" inert></i>{{/if}}</span></span>
+          <div class="mql-clue-body">
+            <span class="mql-clue-source">{{#if from.text}}{{from.text}}{{else}}<em>{{from.note}}</em>{{/if}}</span>
+            <span class="mql-clue-link {{#if from.missing}}mql-missing{{/if}}"><i class="fa-solid fa-lightbulb" inert></i>
+              <span class="mql-clue-link-name">{{localize "MQL.Edit.Conclusion"}}{{#if from.quest}} · {{from.quest.name}}{{/if}}</span></span>
+          </div>
           <span></span>
-          <label class="mql-found-toggle" data-tooltip="{{localize "MQL.View.FoundBySource"}}">
-            <input type="checkbox" {{checked found}} disabled> {{localize "MQL.Edit.Found"}}
-          </label>
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-clue"
-                  data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
+          {{> tool action="delete-clue" icon="fa-trash" label=(localize "MQL.Edit.DeleteClue")}}
         </li>
         {{else}}
         <li class="mql-clue-row" data-id="{{id}}" data-uuid="{{uuid}}" data-name="{{name}}">
-          <span class="mql-clue-link {{#unless link}}mql-clue-link-empty{{/unless}} {{#if link.missing}}mql-missing{{/if}}"
-                data-tooltip="{{localize "MQL.Edit.ClueDrop"}}">
+          <label class="mql-tick" data-tooltip="{{localize "MQL.Edit.Found"}}">
+            <input type="checkbox" data-field="found" {{checked found}} aria-label="{{localize "MQL.Edit.Found"}}">
+            <span class="mql-box" inert><i class="fa-solid fa-check"></i></span></label>
+          <div class="mql-clue-body">
+            <textarea class="mql-write is-line" data-field="text" rows="1" data-mql-enter="add-clue"
+                      placeholder="{{localize "MQL.Edit.CluePlaceholder"}}" aria-label="{{localize "MQL.Edit.Clue"}}">{{text}}</textarea>
             {{#if link}}
-            <i class="{{link.icon}}" inert></i><span class="mql-clue-link-name">{{link.name}}</span>
-            <button type="button" class="mb-icon-btn" data-mql-action="clear-link"
-                    data-tooltip="{{localize "MQL.Edit.ClearLink"}}" aria-label="{{localize "MQL.Edit.ClearLink"}}">
-              <i class="fa-solid fa-xmark" inert></i></button>
-            {{else}}
-            <i class="fa-solid fa-link" inert></i><span class="mql-clue-link-name">{{localize "MQL.Edit.NoLink"}}</span>
+            <span class="mql-clue-link {{#if link.missing}}mql-missing{{/if}}"><i class="{{link.icon}}" inert></i> <span class="mql-clue-link-name">{{link.name}}</span>
+              {{> tool action="clear-link" icon="fa-xmark" label=(localize "MQL.Edit.ClearLink")}}</span>
             {{/if}}
-          </span>
-          <input type="text" data-field="text" value="{{text}}"
-                 placeholder="{{localize "MQL.Edit.CluePlaceholder"}}" aria-label="{{localize "MQL.Edit.Clue"}}">
+          </div>
           {{> waitToggle}}
-          <label class="mql-found-toggle">
-            <input type="checkbox" data-field="found" {{checked found}}> {{localize "MQL.Edit.Found"}}
-          </label>
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-clue"
-                  data-tooltip="{{localize "MQL.Edit.DeleteClue"}}" aria-label="{{localize "MQL.Edit.DeleteClue"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
+          {{> tool action="delete-clue" icon="fa-trash" label=(localize "MQL.Edit.DeleteClue")}}
           {{> waitPicker quests=@root.waitQuests}}
         </li>
         {{/if}}
         {{/each}}
       </ol>
       <div class="mql-clue-add">
-        <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-clue">
+        <button type="button" class="mb-btn is-ghost is-small" data-mql-action="add-clue">
           <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddClue"}}
         </button>
         {{#if choices.length}}
@@ -294,25 +195,27 @@
       </div>
     </div>
     {{else}}
-    <p class="mb-lead">{{localize "MQL.Edit.NoConclusions"}}</p>
+    <p class="mql-sheet-empty">{{localize "MQL.Edit.NoConclusions"}}</p>
     {{/each}}
-    {{#unless secretsLocked}}
-    <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-conclusion">
-      <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddConclusion"}}
-    </button>
-    {{/unless}}
+    <div class="mql-clues-foot">
+      {{#unless secretsLocked}}
+      <button type="button" class="mb-btn is-ghost is-small" data-mql-action="add-conclusion">
+        <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddConclusion"}}
+      </button>
+      {{/unless}}
+      {{#if clueGroups.length}}<span class="mql-drop-hint"><i class="fa-solid fa-hand-holding" inert></i> {{localize "MQL.Edit.ClueDrop"}}</span>{{/if}}
+    </div>
   </section>
-
   </div>
 
-  <div class="mql-edit-panel" data-mql-panel="rewards" role="tabpanel" {{#unless tab.rewards}}hidden{{/unless}}>
-  <section class="mql-edit-section mql-rewards-set">
+  <div class="mql-quest-panel mql-sheet" data-mql-panel="rewards" role="tabpanel" {{#unless tab.rewards}}hidden{{/unless}}>
+  <section class="mql-rewards-set">
     {{> head title=(localize "MQL.Edit.Rewards") help=(localize "MQL.Edit.RewardsHint")}}
     {{#if rewards.handedOut}}
-    <div class="mb-card is-column mql-handed-out">
-      <p class="mql-handed-out-title"><i class="fa-solid fa-circle-check" inert></i> {{localize "MQL.Edit.HandedOut"}}</p>
+    <div class="mql-handed-out">
+      <span class="mb-stamp is-ok">{{localize "MQL.Edit.HandedOut"}}</span>
       {{#if rewards.received.length}}
-      <ul class="mql-received">{{#each rewards.received}}<li><strong>{{actor}}:</strong> {{text}}</li>{{/each}}</ul>
+      <ul class="mql-received">{{#each rewards.received}}<li><strong>{{actor}}</strong> <span>{{text}}</span></li>{{/each}}</ul>
       {{/if}}
       <button type="button" class="mb-btn is-ghost is-small" data-mql-action="reset-hand-out">
         <i class="fa-solid fa-rotate-left" inert></i> {{localize "MQL.Edit.ResetHandOut"}}
@@ -320,7 +223,7 @@
     </div>
     {{/if}}
     {{!-- No `name` attributes in the item list: saved by its own handlers. --}}
-    <div class="mql-reward-items" data-mql-list="reward-items" data-tooltip="{{localize "MQL.Edit.RewardDrop"}}">
+    <div class="mql-reward-items" data-mql-list="reward-items">
       {{#each rewards.items}}
       <div class="mql-reward-row {{#unless revealed}}mql-unrevealed{{/unless}}" data-id="{{id}}" data-uuid="{{uuid}}" data-name="{{name}}" data-img="{{img}}"
            data-revealed="{{#if revealed}}true{{else}}false{{/if}}">
@@ -328,140 +231,123 @@
         <span class="mql-reward-name">{{name}}</span>
         <input type="number" data-field="quantity" value="{{quantity}}" min="1" step="1"
                aria-label="{{localize "MQL.Edit.Quantity"}}" data-tooltip="{{localize "MQL.Edit.Quantity"}}">
-        <button type="button" class="mb-icon-btn" data-mql-action="reveal-reward"
-                aria-pressed="{{#if revealed}}true{{else}}false{{/if}}"
-                data-tooltip="{{#if revealed}}{{localize "MQL.Edit.RewardHide"}}{{else}}{{localize "MQL.Edit.RewardShow"}}{{/if}}"
-                aria-label="{{#if revealed}}{{localize "MQL.Edit.RewardHide"}}{{else}}{{localize "MQL.Edit.RewardShow"}}{{/if}}">
-          <i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>
-        <button type="button" class="mb-icon-btn" data-mql-action="delete-reward"
-                data-tooltip="{{localize "MQL.Edit.DeleteReward"}}" aria-label="{{localize "MQL.Edit.DeleteReward"}}">
-          <i class="fa-solid fa-trash" inert></i></button>
+        {{#if revealed}}{{> eye action="reveal-reward" on=true label=(localize "MQL.Edit.RewardHide")}}{{else}}{{> eye action="reveal-reward" on=false label=(localize "MQL.Edit.RewardShow")}}{{/if}}
+        {{> tool action="delete-reward" icon="fa-trash" label=(localize "MQL.Edit.DeleteReward")}}
       </div>
-      {{else}}
-      <p class="mql-reward-drop-hint"><i class="fa-solid fa-hand-holding" inert></i> {{localize "MQL.Edit.RewardDrop"}}</p>
+      {{/each}}
+      <p class="mql-drop-hint"><i class="fa-solid fa-hand-holding" inert></i> {{localize "MQL.Edit.RewardDrop"}}</p>
+    </div>
+  </section>
+  {{#if rewards.currency.length}}
+  <section>
+    {{> head title=(localize "MQL.Edit.Currency")}}
+    <div class="mql-currency">
+      {{#each rewards.currency}}
+      <label class="mql-currency-slot">{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}
+        <input type="number" name="{{name}}" value="{{value}}" min="0" step="1"> {{label}}</label>
       {{/each}}
     </div>
-    {{#if rewards.currency.length}}
-    <div class="form-group">
-      <label>{{localize "MQL.Edit.Currency"}}</label>
-      <div class="form-fields mql-currency">
-        {{#each rewards.currency}}
-        <label class="mql-currency-slot">
-          {{#if icon}}<i class="{{icon}}" inert></i>{{/if}} {{label}}
-          <input type="number" name="{{name}}" value="{{value}}" min="0" step="1">
-        </label>
-        {{/each}}
-      </div>
-    </div>
-    {{/if}}
-    {{> row field=systemFields.rewards.fields.text value=rewards.text elementType="textarea" stacked=true classes="mql-reward-text"}}
   </section>
-
+  {{/if}}
+  <section>
+    {{> head title=systemFields.rewards.fields.text.label help=systemFields.rewards.fields.text.hint}}
+    {{formInput systemFields.rewards.fields.text value=rewards.text elementType="textarea"}}
+  </section>
   </div>
 
-  {{!-- GM: never shown to players --}}
-  <div class="mql-edit-panel" data-mql-panel="gm" role="tabpanel" {{#unless tab.gm}}hidden{{/unless}}>
-  <section class="mql-edit-section mql-brief-set">
-    {{#if briefLocked}}
-    {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.Encrypted") chipClass="is-ready"}}
-    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{briefLocked}}</p>
-    {{else if secretOn}}
-    {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.Encrypted") chipClass="is-ready" help=(localize "MQL.Edit.BriefEncrypted")}}
-    {{else}}
-    {{> head title=(localize "MQL.Edit.Brief") chip=(localize "MQL.Edit.NotEncrypted") chipClass="is-danger" help=(localize "MQL.Edit.BriefHint")}}
-    {{/if}}
-    {{#unless briefLocked}}
-    <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="paste-profile">
+  {{!-- GM: the envelope, never shown to players --}}
+  <div class="mql-quest-panel is-gm" data-mql-panel="gm" role="tabpanel" {{#unless tab.gm}}hidden{{/unless}}>
+  <span class="mb-stamp mql-gm-stamp">{{localize "MQL.View.GMOnly"}}</span>
+  <section class="mql-brief-set">
+    <h4 class="mql-sheet-head">{{localize "MQL.Edit.Brief"}}
+      {{#if briefLocked}}<span class="mql-tag">{{localize "MQL.Edit.Encrypted"}}</span>
+      {{else if secretOn}}<span class="mql-tag" data-tooltip="{{localize "MQL.Edit.BriefEncrypted"}}"><i class="fa-solid fa-lock" inert></i> {{localize "MQL.Edit.Encrypted"}}</span>
+      {{else}}<span class="mql-tag is-open" data-tooltip="{{localize "MQL.Edit.BriefHint"}}"><i class="fa-solid fa-lock-open" inert></i> {{localize "MQL.Edit.NotEncrypted"}}</span>
+      {{/if}}
+    </h4>
+    {{#if briefLocked}}{{> sealed text=briefLocked}}{{else}}
+    <button type="button" class="mb-btn is-ghost is-small mql-paste" data-mql-action="paste-profile">
       <i class="fa-solid fa-paste" inert></i> {{localize "MQL.Paste.Button"}}
     </button>
-    {{/unless}}
-    {{#each briefFields}}
-    {{> row field=field value=value elementType="textarea" stacked=true}}
-    {{/each}}
-    {{#if obsidianField}}{{> row field=obsidianField.field value=obsidianField.value}}{{/if}}
-  </section>
-
-  {{!-- No `name` attributes in here either: next quests are saved by their own handlers. --}}
-  <section class="mql-edit-section mql-next-set" data-mql-list="next">
-    {{> head title=(localize "MQL.Edit.NextQuests") help=(localize "MQL.Edit.NextQuestsHint")}}
-    {{#if next.length}}
-    <ol class="mql-next-rows">
-      <li class="mql-next-head mb-caps" aria-hidden="true">
-        <span>{{localize "MQL.Edit.NextQuest"}}</span>
-        <span>{{localize "MQL.Edit.NextWhenLabel"}}</span>
-        <span></span>
-      </li>
-      {{#each next}}
-      <li class="mql-next-row" data-id="{{id}}">
-        <select data-field="quest" aria-label="{{localize "MQL.Edit.NextQuest"}}">
-          <option value="" {{#unless quest}}selected{{/unless}}>{{localize "MQL.Edit.NextPick"}}</option>
-          {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-        <select data-field="when" aria-label="{{localize "MQL.Edit.NextWhenLabel"}}">
-          {{#each whens}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-        <span class="mql-row-buttons">
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-next"
-                  data-tooltip="{{localize "MQL.Edit.DeleteNext"}}" aria-label="{{localize "MQL.Edit.DeleteNext"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
-        </span>
-      </li>
+    {{/if}}
+    <div class="mql-brief-fields">
+      {{#each briefFields}}
+      <div class="mql-brief-field">
+        <label>{{field.label}} {{> help text=field.hint}}</label>
+        {{formInput field value=value elementType="textarea"}}
+      </div>
       {{/each}}
-    </ol>
-    {{else}}
-    <p class="mb-lead">{{localize "MQL.Edit.NoNext"}}</p>
-    {{/if}}
-    <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-next">
-      <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddNext"}}
-    </button>
-    {{#if series}}
-    <label class="mql-series-name">
-      <span class="mb-caps">{{localize "MQL.Edit.SeriesName"}} <span class="mb-help" data-tooltip="{{localize "MQL.Edit.SeriesNameHint"}}" aria-label="{{localize "MQL.Edit.SeriesNameHint"}}">?</span></span>
-      <input type="text" data-field="series" value="{{series.value}}" placeholder="{{series.first}}">
-    </label>
-    {{/if}}
+      {{#if obsidianField}}
+      <div class="mql-brief-field">
+        <label>{{obsidianField.field.label}} {{> help text=obsidianField.field.hint}}</label>
+        {{formInput obsidianField.field value=obsidianField.value}}
+      </div>
+      {{/if}}
+    </div>
   </section>
 
   {{!-- No `name` attributes in here: follow-ups are saved by their own handlers. --}}
-  <section class="mql-edit-section mql-follow-ups-set" data-mql-list="follow-ups">
-    {{> head title=(localize "MQL.Edit.FollowUps") chip=sessionChip help=followUpsHelp}}
-    {{#if secretsLocked}}{{#if followUps.length}}
-    <p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{localize "MQL.Edit.FollowUpsLocked"}}</p>
-    {{/if}}{{/if}}
+  <section class="mql-follow-ups-set" data-mql-list="follow-ups">
+    {{> head title=(localize "MQL.Edit.FollowUps") help=followUpsHelp}}
+    {{#if secretsLocked}}{{#if followUps.length}}{{#unless briefLocked}}{{> sealed text=(localize "MQL.Secret.LockedHere")}}{{/unless}}{{/if}}{{/if}}
     {{#if followUps.length}}
     <ol class="mql-follow-up-rows">
-      <li class="mql-follow-up-head mb-caps" aria-hidden="true">
-        <span>{{localize "MQL.Edit.FollowUp"}}</span>
-        <span>{{localize "MQL.Edit.Session"}}</span>
-        <span>{{localize "MQL.Edit.Done"}}</span>
-        <span></span>
-      </li>
       {{#each followUps}}
-      <li class="mql-follow-up-row {{#if due}}mql-due{{/if}}" data-id="{{id}}">
-        <input type="text" data-field="text" value="{{text}}"
-               placeholder="{{#if ../secretsLocked}}{{localize "MQL.Edit.Encrypted"}}{{else}}{{localize "MQL.Edit.FollowUpPlaceholder"}}{{/if}}"
-               aria-label="{{localize "MQL.Edit.FollowUp"}}" {{#if ../secretsLocked}}disabled{{/if}}>
-        <input type="number" data-field="session" value="{{session}}" min="1" step="1"
-               aria-label="{{localize "MQL.Edit.Session"}}">
-        <input type="checkbox" data-field="done" {{checked done}} aria-label="{{localize "MQL.Edit.Done"}}">
-        <span class="mql-row-buttons">
-          {{#unless ../secretsLocked}}
-          <button type="button" class="mb-icon-btn" data-mql-action="delete-follow-up"
-                  data-tooltip="{{localize "MQL.Edit.DeleteFollowUp"}}" aria-label="{{localize "MQL.Edit.DeleteFollowUp"}}">
-            <i class="fa-solid fa-trash" inert></i></button>
-          {{/unless}}
-        </span>
+      <li class="mql-follow-up-row {{#if due}}is-due{{/if}}" data-id="{{id}}">
+        <label class="mql-tick" data-tooltip="{{localize "MQL.Edit.Done"}}">
+          <input type="checkbox" data-field="done" {{checked done}} aria-label="{{localize "MQL.Edit.Done"}}">
+          <span class="mql-box" inert><i class="fa-solid fa-check"></i></span></label>
+        <textarea class="mql-write is-line" data-field="text" rows="1" data-mql-enter="add-follow-up"
+                  placeholder="{{#if ../secretsLocked}}{{localize "MQL.Edit.Encrypted"}}{{else}}{{localize "MQL.Edit.FollowUpPlaceholder"}}{{/if}}"
+                  aria-label="{{localize "MQL.Edit.FollowUp"}}" {{#if ../secretsLocked}}disabled{{/if}}>{{text}}</textarea>
+        <label class="mql-follow-up-when">{{localize "MQL.Edit.Session"}}
+          <input type="number" data-field="session" value="{{session}}" min="1" step="1"></label>
+        {{#unless ../secretsLocked}}{{> tool action="delete-follow-up" icon="fa-trash" label=(localize "MQL.Edit.DeleteFollowUp")}}{{/unless}}
       </li>
       {{/each}}
     </ol>
     {{else}}
-    <p class="mb-lead">{{localize "MQL.Edit.NoFollowUps"}}</p>
+    <p class="mql-sheet-empty">{{localize "MQL.Edit.NoFollowUps"}}</p>
     {{/if}}
     {{#unless secretsLocked}}
     <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-follow-up">
       <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddFollowUp"}}
     </button>
     {{/unless}}
+  </section>
+
+  {{!-- No `name` attributes in here either: next quests are saved by their own handlers. --}}
+  <section class="mql-next-set" data-mql-list="next">
+    {{> head title=(localize "MQL.Edit.NextQuests") help=(localize "MQL.Edit.NextQuestsHint")}}
+    {{#if next.length}}
+    <ol class="mql-next-rows">
+      {{#each next}}
+      <li class="mql-next-row" data-id="{{id}}">
+        <span class="mql-next-label">{{localize "MQL.Edit.NextWhenLabel"}}</span>
+        <select data-field="when" aria-label="{{localize "MQL.Edit.NextWhenLabel"}}">
+          {{#each whens}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        <i class="fa-solid fa-arrow-right" inert></i>
+        <select data-field="quest" aria-label="{{localize "MQL.Edit.NextQuest"}}">
+          <option value="" {{#unless quest}}selected{{/unless}}>{{localize "MQL.Edit.NextPick"}}</option>
+          {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        {{> tool action="delete-next" icon="fa-trash" label=(localize "MQL.Edit.DeleteNext")}}
+      </li>
+      {{/each}}
+    </ol>
+    {{else}}
+    <p class="mql-sheet-empty">{{localize "MQL.Edit.NoNext"}}</p>
+    {{/if}}
+    <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-next">
+      <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Edit.AddNext"}}
+    </button>
+    {{#if series}}
+    <div class="mql-brief-fields">
+      <label class="mql-brief-field"><span>{{localize "MQL.Edit.SeriesName"}} {{> help text=(localize "MQL.Edit.SeriesNameHint")}}</span>
+        <input type="text" data-field="series" value="{{series.value}}" placeholder="{{series.first}}"></label>
+    </div>
+    {{/if}}
   </section>
   </div>
 </div>

@@ -6,8 +6,8 @@ import {
 } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
-import { VIEW_TEMPLATE, questContext, activateQuestView, switchTab } from "./quest-view.mjs";
-import { openSecrets, secretValues, secretsWritable, secretModeOn, isEncrypted, pickBrief } from "./secret.mjs";
+import { VIEW_TEMPLATE, questContext, activateQuestView, switchTab, statusKeys, setStatus } from "./quest-view.mjs";
+import { openSecrets, secretValues, secretsWritable, secretModeOn, isEncrypted, pickBrief, openSecretConfig, lockedText } from "./secret.mjs";
 import { parseQuestProfile } from "./profile.mjs";
 import { linkInfo, linkFromDrop, openToPlayers } from "./clues.mjs";
 import { currencies, resetHandOut } from "./rewards.mjs";
@@ -22,10 +22,14 @@ const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
 export const EDIT_TEMPLATE = `modules/${MODULE_ID}/templates/quest-edit.hbs`;
 const EDIT_TABS_TEMPLATE = `modules/${MODULE_ID}/templates/edit-tabs.hbs`;
+const EDIT_FOOT_TEMPLATE = `modules/${MODULE_ID}/templates/edit-foot.hbs`;
 const PASTE_TEMPLATE = `modules/${MODULE_ID}/templates/paste.hbs`;
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
+
+/** Can the browser make a field as high as its text? */
+const FITS_BY_ITSELF = globalThis.CSS?.supports?.("field-sizing", "content") ?? false;
 
 /** The edit window's tabs, in order. */
 const EDIT_TABS = [
@@ -86,12 +90,12 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   static DEFAULT_OPTIONS = {
     classes: ["mql-sheet"],
     window: { icon: "fa-solid fa-list-check" },
-    position: { width: 720, height: 820 }
+    position: { width: 840, height: 860 }
   };
 
   static EDIT_PARTS = {
     header: super.EDIT_PARTS.header,
-    // Its own part: stays put while the content scrolls, and is outside the .standard-form.
+    // The cover and the tabs: stay put while the content scrolls, and are outside the .standard-form.
     tabs: { template: EDIT_TABS_TEMPLATE },
     content: {
       template: EDIT_TEMPLATE,
@@ -99,7 +103,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       classes: ["standard-form", "scrollable"],
       scrollable: [""]
     },
-    footer: super.EDIT_PARTS.footer
+    // Not Foundry's "Save Changes": everything is saved as it changes, so the button is the way out.
+    footer: { template: EDIT_FOOT_TEMPLATE }
   };
 
   /**
@@ -156,15 +161,16 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.giver = source.giver;
     context.hasGiver = Boolean(source.giver.uuid || source.giver.name || source.giver.img);
     context.audience = audienceContext(source.characters);
+    context.statuses = statusKeys(source.status);
     context.secretOn = secretModeOn();
 
     // Encrypted without key: show no secret fields, so saving can't overwrite them with blanks.
     let secrets = null;
     try {
       secrets = await openSecrets(page);
-      if (!(await secretsWritable(page))) context.briefLocked = L("MQL.Secret.Locked");
+      if (!(await secretsWritable(page))) context.briefLocked = L("MQL.Secret.LockedHere");
     } catch (err) {
-      context.briefLocked = err.message;
+      context.briefLocked = lockedText(err);
     }
     this.#secretsOpen = Boolean(secrets) && !context.briefLocked;
     context.secretsLocked = !this.#secretsOpen;
@@ -215,7 +221,6 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const session = currentSession();
     const followUps = this.#secretsOpen ? secrets.followUps : source.followUps;
     context.followUps = followUps.map(f => ({ ...f, text: this.#secretsOpen ? f.text : "", due: isDue(f, session) }));
-    context.sessionChip = session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet");
     const sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
     context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
 
@@ -308,6 +313,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         this.#tab = button.dataset.mqlTab;
         switchTab(el, this.#tab);
         el.querySelector(".mql-edit")?.scrollTo({ top: 0 });
+        this.#fitFields();
       });
     }
 
@@ -316,7 +322,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
 
     on("add-objective", () => {
       const id = foundry.utils.randomID();
-      this.#focus = `.mql-objective-row[data-id='${id}'] input[data-field='text']`;
+      this.#focus = `.mql-objective-row[data-id='${id}'] [data-field='text']`;
       this.#saveObjectives(addObjective(this.#readObjectives(), id));
     });
     on("delete-objective", async button => {
@@ -339,6 +345,20 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     this.#activateWaits(el.querySelector("[data-mql-list='objectives']"), () => this.#readObjectives(), list => this.#saveObjectives(list));
     on("toggle-sub", button => this.#saveObjectives(toggleSub(this.#readObjectives(), rowId(button))));
     on("clear-giver", () => page.update({ "system.giver": { uuid: null, name: "", img: null } }));
+    on("pick-portrait", () => new foundry.applications.apps.FilePicker.implementation({
+      type: "image",
+      current: page._source.system.giver.img ?? "",
+      callback: img => page.update({ "system.giver.img": img })
+    }).browse());
+    on("toggle-urgent", () => inTurn(() => page.update({ "system.urgent": !page.system.urgent })));
+    on("toggle-optional", () => inTurn(() => page.update({ "system.optional": !page.system.optional })));
+    on("set-status", button => setStatus(page, button.dataset.status));
+    on("save-close", async () => {
+      await this.submit();
+      await this.close();
+    });
+    on("open-secret", () => openSecretConfig());
+    this.#activateFields();
 
     // Who sees it: saved right away, like the lists (no name attributes).
     on("audience-group", () => page.update({ "system.characters": [] }));
@@ -352,7 +372,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     // Clues: saved by their own handlers, never by the form.
     on("add-conclusion", () => {
       const id = foundry.utils.randomID();
-      this.#focus = `.mql-conclusion-edit[data-id='${id}'] .mql-conclusion-head input`;
+      this.#focus = `.mql-conclusion-edit[data-id='${id}'] .mql-conclusion-head textarea`;
       this.#saveClues({ conclusions: [...this.#readConclusions(), blankConclusion(id)] });
     });
     on("delete-conclusion", async button => {
@@ -363,7 +383,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     });
     on("add-clue", button => {
       const id = foundry.utils.randomID();
-      this.#focus = `.mql-clue-row[data-id='${id}'] input[data-field='text']`;
+      this.#focus = `.mql-clue-row[data-id='${id}'] [data-field='text']`;
       this.#saveClues({ clues: [...this.#readClues(), blankClue(id, conclusionId(button))] });
     });
     on("delete-clue", async button => {
@@ -451,7 +471,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("add-follow-up", () => {
       const id = foundry.utils.randomID();
       const session = currentSession();
-      this.#focus = `.mql-follow-up-row[data-id='${id}'] input[data-field='text']`;
+      this.#focus = `.mql-follow-up-row[data-id='${id}'] [data-field='text']`;
       this.#saveSecretList("followUps", [...this.#readFollowUps(), blankFollowUp(id, session ? session + 1 : null)]);
     });
     on("delete-follow-up", button => this.#saveSecretList("followUps", removeById(this.#readFollowUps(), rowId(button))));
@@ -466,6 +486,42 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     if (this.#focus) {
       el.querySelector(this.#focus)?.focus();
       this.#focus = null;
+    }
+  }
+
+  /**
+   * Fields as high as their text. Lines (.is-line) stay one paragraph: Enter saves them, and in the last
+   * line of a list it also adds the next one.
+   */
+  #activateFields() {
+    for (const field of this.element.querySelectorAll("textarea.is-line")) {
+      field.addEventListener("input", () => {
+        if (!field.value.includes("\n")) return; // pasted
+        const at = field.selectionEnd;
+        field.value = field.value.replace(/[\r\n]/g, " ");
+        field.setSelectionRange(at, at);
+      });
+      field.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.isComposing) return;
+        event.preventDefault();
+        const row = field.closest("li[data-id]");
+        const add = field.dataset.mqlEnter && field.value.trim() && !row?.nextElementSibling
+          ? row?.parentElement.parentElement.querySelector(`[data-mql-action='${field.dataset.mqlEnter}']`) : null;
+        field.blur();
+        add?.click();
+      });
+    }
+    if (FITS_BY_ITSELF) return;
+    for (const field of this.element.querySelectorAll("textarea")) field.addEventListener("input", () => this.#fitFields([field]));
+    this.#fitFields();
+  }
+
+  /** For browsers that can't do it in CSS yet (field-sizing). A hidden tab has no height: again when it opens. */
+  #fitFields(fields = this.element.querySelectorAll("textarea")) {
+    if (FITS_BY_ITSELF) return;
+    for (const field of fields) {
+      field.style.height = "auto";
+      if (field.scrollHeight) field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
     }
   }
 
@@ -515,7 +571,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   #readConclusions() {
     return [...this.element.querySelectorAll(".mql-conclusion-edit")].map(box => ({
       id: box.dataset.id,
-      text: box.querySelector(".mql-conclusion-head input[data-field='text']")?.value ?? "",
+      text: box.querySelector(".mql-conclusion-head [data-field='text']")?.value ?? "",
       revealed: box.dataset.revealed === "true"
     }));
   }
@@ -529,7 +585,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       if (kept && row.dataset.source) return { ...kept };
       return {
         ...blankClue(id, row.closest(".mql-conclusion-edit")?.dataset.id ?? ""),
-        text: row.querySelector("input[data-field='text']")?.value ?? "",
+        text: row.querySelector("[data-field='text']")?.value ?? "",
         uuid: row.dataset.uuid ?? "",
         name: row.dataset.name ?? "",
         found: Boolean(row.querySelector("input[data-field='found']")?.checked),
@@ -580,7 +636,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     const clues = this.#readClues();
     if (zone.classList.contains("mql-clue-row")) return this.#saveClues({ clues: patchById(clues, zone.dataset.id, patch) });
     const clue = { ...blankClue(foundry.utils.randomID(), zone.dataset.id), ...patch };
-    this.#focus = `.mql-clue-row[data-id='${clue.id}'] input[data-field='text']`;
+    this.#focus = `.mql-clue-row[data-id='${clue.id}'] [data-field='text']`;
     return this.#saveClues({ clues: [...clues, clue] });
   }
 
@@ -631,7 +687,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       const session = Number.parseInt(row.querySelector("input[data-field='session']")?.value, 10);
       return {
         id: row.dataset.id,
-        text: row.querySelector("input[data-field='text']")?.value ?? "",
+        text: row.querySelector("[data-field='text']")?.value ?? "",
         session: session > 0 ? session : null,
         done: Boolean(row.querySelector("input[data-field='done']")?.checked)
       };

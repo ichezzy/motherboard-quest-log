@@ -33,6 +33,8 @@
   /* The GM's envelope, and the clue board's ground (board.css) */
   --mql-envelope: #D9C8A5;
   --mql-pcb: #0A1311;
+  /* Where the GM writes on paper */
+  --mql-field: #FCF8EF;
 }
 
 /* ---------- Quest Log window ---------- */
@@ -255,7 +257,7 @@
 .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) :is(i, .mb-count) { color: inherit; opacity: .75; }
 .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb):hover { color: var(--mb-paper); }
 .mql-ui .mql-index .mb-subtab.is-active:not(#mb):not(#mb) { background: var(--mb-main); color: var(--mb-white); }
-.mql-ui .mql-index .mb-subtab.is-active:is([data-mql-tab="overview"], [data-mql-tab="log"]):not(#mb):not(#mb) { background: var(--mb-paper); color: var(--mb-ink); }
+.mql-ui .mql-index .mb-subtab.is-active:not([data-mql-tab="gm"], [data-mql-tab="clues"]):not(#mb):not(#mb) { background: var(--mb-paper); color: var(--mb-ink); }
 .mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="gm"]:not(#mb):not(#mb) { background: var(--mql-envelope); color: var(--mb-ink); }
 .mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="clues"]:not(#mb):not(#mb) { background: var(--mql-pcb); color: #8FE3CD; }
 
@@ -480,20 +482,20 @@
   color: var(--mb-text);
 }
 /* After: the chain button and its picker below the row */
-.mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
 .mql-ui .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
-.mql-ui .mql-after-toggle.is-linked:not(#mb):not(#mb) { color: var(--mb-accent); }
-.mql-ui .mql-after-count { position: absolute; right: -2px; bottom: -2px; font: 700 10px/1 var(--mb-font-head); color: var(--mb-accent); }
+.mql-ui .mql-after-toggle.is-linked:not(#mb):not(#mb) { color: var(--mql-link, var(--mb-ink)); }
+.mql-ui .mql-after-count { position: absolute; right: 0; bottom: 1px; font: 700 11px/1 var(--mb-font-body); color: var(--mql-link, var(--mb-ink)); }
 .mql-ui .mql-after-picker {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--mb-space-6);
-  padding: var(--mb-space-6) var(--mb-space-8);
-  border-left: 2px solid var(--mb-accent);
+  padding: var(--mb-space-4) 0 var(--mb-space-8) var(--mb-space-12);
+  border-left: 3px solid var(--mb-amber);
 }
 .mql-ui .mql-after-picker[hidden] { display: none; }
+.mql-ui .mql-after-label { font: 700 13px/1.3 var(--mb-font-body); }
 .mql-ui .mql-after-picker .mb-btn:not(#mb):not(#mb) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
 /* Waiting for anything in any quest: which quest, and what has to happen there */
 .mql-ui .mql-wait-add {
@@ -502,8 +504,7 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--mb-space-6);
 }
-.mql-ui .mql-wait-add select { min-width: 0; text-overflow: ellipsis; }
-.mql-ui .mql-wait-met { color: var(--mb-teal-light); }
+.mql-ui .mql-wait-met { color: var(--mb-ink-label); }
 /* Whole sentences: easier to read as they were written */
 .mql-ui .mql-after-picker .mql-wait:not(#mb):not(#mb) { text-transform: none; letter-spacing: 0.2px; font-weight: 600; }
 
@@ -628,231 +629,209 @@
 .mql-ui .mql-set-off li { margin: 0; font: 400 13px/1.6 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
 .mql-ui .mql-set-off li::marker { color: var(--mb-accent); }
 
-/* ---------- Edit window (journal page sheet in edit mode; the kit's mb-page-sheet does the frame) ---------- */
+/* ---------- Edit window: the quest's folder with fields to write in ---------- */
 
-.mql-ui .mql-edit-basics,
-.mql-ui .mql-edit-section { display: flex; flex-direction: column; gap: var(--mb-space-10); margin: 0; }
-.mql-ui.mb-gm .mql-edit-section > .mb-section-head { margin: 0 0 var(--mb-space-4); }
-.mql-ui .mql-edit .mql-add { align-self: flex-start; }
-.mql-ui .mql-edit .mb-lead { padding: 0 2px; }
+/* Its width decides what fits, as in the quest itself */
+.application.mql-ui.mb-page-sheet .window-content { container: mql-quest / inline-size; background: var(--mql-board); }
+.mql-ui.mb-page-sheet .journal-header { flex-wrap: nowrap; align-items: center; gap: var(--mb-space-16); padding: var(--mb-space-14) var(--mb-space-20) 0 var(--mb-space-14); border-bottom: none; background: var(--mql-board); }
+.mql-ui.mb-page-sheet .journal-header input.title { flex: 1 1 auto; min-width: 0; font-size: 26px; letter-spacing: 1px; color: var(--mb-paper); }
+.mql-ui.mb-page-sheet .journal-header input.title:is(:hover, :focus) { border-color: var(--mql-board-line); background: var(--mql-board-dark); }
+/* Foundry's own settings for a page (heading level, show title): seldom needed here */
+.mql-ui.mb-page-sheet .journal-header .page-metadata { flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: var(--mb-space-10); font: 600 12px/1.2 var(--mb-font-body); letter-spacing: 0; text-transform: none; color: var(--mql-board-text); }
+.mql-ui.mb-page-sheet .journal-header .page-metadata > * { flex: none; flex-wrap: nowrap; align-items: center; gap: var(--mb-space-6); width: auto; max-width: none; }
+.mql-ui.mb-page-sheet .journal-header .page-metadata label { width: auto; margin: 0; }
+.mql-ui.mb-page-sheet:has(.mql-mark.is-urgent[aria-pressed="true"]) .journal-header { background: repeating-linear-gradient(135deg, var(--mb-amber) 0 10px, var(--mb-bg) 10px 20px) 0 0 / 100% 7px no-repeat, var(--mql-board); }
+.mql-ui.mb-page-sheet .journal-header .page-metadata select { width: auto; border-color: var(--mql-board-line); background: var(--mql-board-dark); color: var(--mql-board-text); font-size: 12px; }
 
-/* Tabs of the edit window: the quest view's tabs, as a part of their own between the page header and the content */
-.mql-ui.mb-page-sheet .mql-edit-tabs { flex: none; margin: 0; padding: var(--mb-space-6) 18px 0; background: var(--mb-main); }
-.mql-ui .mql-edit-panel { display: flex; flex-direction: column; gap: var(--mb-space-22); }
-.mql-ui .mql-edit-panel[hidden] { display: none; }
-/* Nothing in the scrolling content shrinks (else the description editor drops to Foundry's 150px;
-   the kit does this for the main block's children): the open tab fills the window, and the
-   description editor takes the free height. */
-.mql-ui .mql-edit-panel > * { flex-shrink: 0; }
-.mql-ui .mql-edit-panel:not([hidden]),
-.mql-ui .mql-description-group { flex-grow: 1; }
+/* The cover: who asks, where, stickers, for whom */
+.mql-ui .mql-edit-top { flex: none; background: var(--mql-board); color: var(--mql-board-text); }
+.mql-ui .mql-edit-top .mql-cover { padding: var(--mb-space-10) var(--mb-space-20) var(--mb-space-14); }
+.mql-ui .mql-giver-photo { flex: none; position: relative; }
+.mql-ui button.mql-photo:not(#mb):not(#mb) { width: auto; height: auto; min-height: 0; margin: 6px 0 0; padding: 4px; border: none; border-radius: 0; background: var(--mb-paper); box-shadow: 0 2px 6px rgb(0 0 0 / 40%); line-height: 0; cursor: pointer; }
+.mql-ui button.mql-photo:not(#mb):not(#mb):is(:hover, :focus-visible, .mql-drag-over) { background: var(--mb-accent); }
+.mql-ui span.mql-portrait { display: grid; place-items: center; background: var(--mb-paper-2); color: var(--mb-ink-faint); font-size: 24px; }
+.mql-ui .mql-clear-giver:not(#mb):not(#mb) { position: absolute; right: -9px; bottom: -7px; width: 24px; height: 24px; border-radius: 50%; background: var(--mql-board-dark); color: var(--mql-board-text); font-size: 12px; }
+.mql-ui .mql-clear-giver:not(#mb):not(#mb):hover { background: var(--mb-ink); color: var(--mb-paper); }
+.mql-ui .mql-cover-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mb-space-8); }
+.mql-ui .mql-cover-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: center; gap: var(--mb-space-8) var(--mb-space-16); }
+.mql-ui .mql-cover-field { display: flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
+.mql-ui .mql-cover-field > i { flex: none; width: 14px; text-align: center; font-size: 13px; opacity: .8; }
+.mql-ui.mb-gm .mql-cover-field input[type="text"] { flex: 1; min-width: 0; padding: 0 var(--mb-space-8); border-color: transparent transparent var(--mql-board-line); border-radius: 2px; background: var(--mql-board-dark); color: var(--mb-paper); font-size: 15px; }
+.mql-ui.mb-gm .mql-cover-field input[type="text"]:focus { border-color: var(--mb-accent); }
+.mql-ui.mb-gm .mql-cover-field input::placeholder { color: #A8997E; opacity: 1; }
+.mql-ui .mql-audience { align-items: center; }
+.mql-ui .mql-audience-label { margin-right: var(--mb-space-4); font: 600 14px/1.3 var(--mb-font-body); }
+.mql-ui .mql-audience-label .mb-help { margin-left: 2px; border-color: #8A7A60; color: var(--mql-board-text); }
+.mql-ui .mql-audience .mql-mark:not(#mb):not(#mb) { letter-spacing: .4px; text-transform: none; font-family: var(--mb-font-body); }
+.mql-ui .mql-audience .mql-mark img { width: 18px; height: 18px; margin-left: -4px; border: none; border-radius: 1px; object-fit: cover; object-position: top; }
+.mql-ui .mql-audience .mql-mark[aria-pressed="false"] img { opacity: .6; }
+.mql-ui .mql-cover-warning { margin: 0; font: 600 13px/1.4 var(--mb-font-body); color: var(--mb-amber); }
 
-/* Quest giver: drop zone beside the fields */
-.mql-ui .mql-giver-row { display: flex; align-items: flex-start; gap: var(--mb-space-14); }
-.mql-ui .mql-giver-drop {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 88px;
-  height: 88px;
-  overflow: hidden;
-  border: 2px dashed var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
-  color: var(--mb-faint);
-  font-size: 26px;
-}
-.mql-ui .mql-giver-drop img { width: 100%; height: 100%; object-fit: cover; border: none; }
-.mql-ui .mql-giver-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mb-space-8); }
-.mql-ui .mql-giver-fields .mql-clear-giver { align-self: flex-start; }
+/* The leaves: only the text on them scrolls */
+.mql-ui .mql-edit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; overflow-y: auto; background: var(--mql-board); }
+.mql-ui .mql-edit section { margin: 0; }
+.mql-ui .mql-edit .mql-add:not(#mb):not(#mb) { width: auto; margin-top: var(--mb-space-12); }
+.mql-ui .mql-edit .mql-quest-panel { box-shadow: none; }
+.mql-ui .mql-edit .mql-sheet-head .mb-help { margin-left: 0; }
+.mql-ui .mql-edit .mql-sheet-empty { color: inherit; opacity: .8; }
+.mql-ui .mql-edit .mql-sealed { margin-bottom: var(--mb-space-14); }
+.mql-ui .is-clues .mql-sealed > i { color: var(--mb-amber); }
 
-/* Description editor: fixed height (the kit draws the field), the text scrolls inside */
-.mql-ui.mb-gm prose-mirror.mql-editor { flex: 1 0 420px; height: auto; }
-
-/* Row lists: objectives, clues, follow-ups */
-.mql-ui .mql-objective-rows,
-.mql-ui .mql-clue-rows,
-.mql-ui .mql-next-rows,
-.mql-ui .mql-follow-up-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mb-space-6);
-}
-.mql-ui .mql-objective-head,
-.mql-ui .mql-objective-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 2.4rem 4.6rem 3.4rem 4.6rem 126px;
-  align-items: center;
-  gap: var(--mb-space-8);
-}
-.mql-ui .mql-follow-up-head,
-.mql-ui .mql-follow-up-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.6rem 3.4rem 30px;
-  align-items: center;
-  gap: var(--mb-space-8);
-}
-.mql-ui .mql-next-head,
-.mql-ui .mql-next-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 11rem 30px;
-  align-items: center;
-  gap: var(--mb-space-8);
-}
-.mql-ui .mql-next-head { padding: 0 2px; font-size: 11px; }
-.mql-ui .mql-series-name { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--mb-space-10); margin: var(--mb-space-8) 0 0; }
-.mql-ui .mql-series-name > .mb-caps { display: inline-flex; align-items: center; gap: var(--mb-space-6); }
-.mql-ui .mql-objective-head,
-.mql-ui .mql-follow-up-head { padding: 0 2px; font-size: 11px; }
-.mql-ui .mql-objective-head > span:not(:first-child),
-.mql-ui .mql-follow-up-head > span:not(:first-child) { text-align: center; }
-.mql-ui .mql-objective-row input[type="checkbox"],
-.mql-ui .mql-follow-up-row input[type="checkbox"] { justify-self: center; margin: 0; }
-.mql-ui .mql-row-buttons { display: flex; gap: 2px; }
-/* Sub-objectives: indented under the one above; that one's tick follows theirs */
-.mql-ui .mql-objective-row.is-sub > input[data-field="text"] { margin-left: 24px; width: calc(100% - 24px); }
-.mql-ui .mql-row-buttons > .mql-sub-spacer { flex: none; width: 30px; }
-.mql-ui .mql-objective-row .mql-sub-toggle[aria-pressed="true"]:not(#mb):not(#mb) { color: var(--mb-accent); }
-.mql-ui .mql-objective-row > .mql-auto-done { justify-self: center; font-size: 15px; color: var(--mb-muted); cursor: help; }
-.mql-ui .mql-follow-up-row.mql-due input[data-field="session"] { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
-
-/* Prepared texts: a field with its buttons beside it */
-.mql-ui .mql-text-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mb-space-10); }
-.mql-ui .mql-text-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--mb-space-6) var(--mb-space-8); }
-.mql-ui .mql-text-row textarea { width: 100%; min-height: 94px; resize: vertical; }
-.mql-ui .mql-text-row.mql-unrevealed textarea { border-style: dashed; }
-.mql-ui .mql-text-buttons { display: grid; grid-template-columns: 30px 30px; gap: 2px; }
-.mql-ui .mql-text-buttons .mql-after-count { right: 2px; bottom: 1px; }
-
-/* Clues: one plate per conclusion */
-.mql-ui .mql-conclusion-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mb-space-8);
-  padding: var(--mb-space-10) var(--mb-space-12);
-  border: 1px solid var(--mb-line);
-  border-left: 4px solid var(--mb-amber);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
-}
-.mql-ui .mql-conclusion-head { display: flex; align-items: center; gap: var(--mb-space-8); }
-.mql-ui .mql-conclusion-head > i { color: var(--mb-accent); }
-.mql-ui .mql-conclusion-head input[type="text"] { flex: 1; min-width: 0; font-weight: 700; }
-.mql-ui .mql-clue-row {
-  display: grid;
-  grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr) 30px auto auto;
-  align-items: center;
-  gap: var(--mb-space-8);
-  padding: 2px;
-  border: 1px solid transparent;
-  border-radius: var(--mb-radius);
-}
-.mql-ui .mql-clue-link {
-  display: flex;
-  align-items: center;
-  gap: var(--mb-space-6);
-  min-width: 0;
-  height: var(--mb-field-height);
+/* Writing on paper */
+.mql-ui.mb-gm .mql-edit textarea:not(#mb):not(#mb) {
+  field-sizing: content;
   box-sizing: border-box;
-  padding: 0 2px 0 var(--mb-space-8);
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-main);
-  font: 600 12px var(--mb-font-body);
-  color: var(--mb-text-2);
+  width: 100%;
+  min-height: 62px;
+  padding: var(--mb-space-6) var(--mb-space-8);
+  resize: none;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-bottom-color: var(--mb-ink-line);
+  border-radius: 2px;
+  background: var(--mql-field);
+  color: var(--mb-ink);
+  font: 500 15px/1.45 var(--mb-font-body);
 }
-.mql-ui .mql-clue-link > i { color: var(--mb-accent); }
-.mql-ui .mql-clue-link-empty { border-style: dashed; color: var(--mb-faint); }
-.mql-ui .mql-clue-link-empty > i { color: var(--mb-faint); }
-.mql-ui .mql-clue-link.mql-missing,
-.mql-ui .mql-clue-link.mql-missing > i { color: var(--mb-danger); }
-.mql-ui .mql-clue-link-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mql-ui .mql-clue-link .mb-icon-btn:not(#mb):not(#mb) { width: 24px; height: 24px; font-size: 12px; }
-.mql-ui .mql-found-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--mb-space-4);
-  margin: 0;
-  font: 600 12px var(--mb-font-body);
-  color: var(--mb-text-2);
-  white-space: nowrap;
-}
-.mql-ui .mql-found-toggle input { margin: 0; }
-/* A conclusion as a clue: nothing to type; picked in the menu beside "Add clue" */
-.mql-ui .mql-clue-source { min-width: 0; font: 500 14px/1.35 var(--mb-font-body); color: var(--mb-text-2); overflow-wrap: anywhere; }
-.mql-ui .mql-clue-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-.mql-ui .mql-clue-add select { width: auto; min-width: 0; max-width: 100%; flex: 0 1 18rem; text-overflow: ellipsis; }
+.mql-ui.mb-gm .mql-edit textarea.is-line:not(#mb):not(#mb) { min-height: 34px; font-weight: 600; }
+.mql-ui.mb-gm .mql-edit :is(input[type="text"], input[type="number"], select) { min-width: 0; border-color: transparent transparent var(--mb-ink-line); border-radius: 2px; background: var(--mql-field); color: var(--mb-ink); font-size: 15px; text-overflow: ellipsis; }
+.mql-ui.mb-gm .mql-edit select { font-size: 14px; }
+.mql-ui.mb-gm .mql-edit :is(option, optgroup) { background: var(--mql-field); color: var(--mb-ink); }
+.mql-ui.mb-gm .mql-edit textarea:not(#mb):not(#mb):focus,
+.mql-ui.mb-gm .mql-edit :is(input[type="text"], input[type="number"], select):focus { border-color: var(--mb-ink); }
+.mql-ui.mb-gm .mql-edit :is(input, textarea:not(#mb):not(#mb))::placeholder { color: var(--mb-ink-faint); opacity: 1; }
+.mql-ui .mql-edit .mb-btn.is-ghost:not(#mb):not(#mb) { border-color: var(--mb-ink-line); color: var(--mb-ink); }
+.mql-ui .mql-edit .mb-btn.is-ghost:not(#mb):not(#mb):hover { background: color-mix(in srgb, var(--mb-ink) 9%, transparent); }
+
+/* Boxes, eyes and tags that are ticked: the box lies over its picture, so all of it can be clicked */
+.mql-ui :is(.mql-tick, .mql-eye, .mql-optional) { position: relative; display: grid; place-items: center; margin: 0; cursor: pointer; }
+.mql-ui :is(.mql-tick, .mql-eye) { width: 30px; height: 34px; }
+.mql-ui .mql-optional { min-height: 34px; }
+.mql-ui.mb-gm :is(.mql-tick, .mql-eye, .mql-optional) input[type="checkbox"] { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mql-ui :is(.mql-tick, .mql-eye, .mql-optional):has(:focus-visible) { outline: 2px solid var(--mb-ink-label); outline-offset: -2px; }
+.mql-ui .mql-tick input:not(:checked) + .mql-box > i { visibility: hidden; }
+.mql-ui .mql-tick input:checked + .mql-box { color: var(--mb-ink-label); }
+.mql-ui .mql-tick:hover input:not(:checked) + .mql-box { background: color-mix(in srgb, var(--mb-amber) 45%, transparent); }
+.mql-ui .mql-eye { color: var(--mb-ink-soft); font-size: 15px; }
+.mql-ui .mql-eye:hover { color: var(--mb-ink); }
+.mql-ui .mql-eye input:checked ~ .fa-eye-slash,
+.mql-ui .mql-eye input:not(:checked) ~ .fa-eye { display: none; }
+.mql-ui .mql-optional .mql-tag { border-style: dashed; opacity: .85; }
+.mql-ui .mql-optional:hover .mql-tag { opacity: 1; }
+.mql-ui .mql-optional input:checked + .mql-tag { border: 1px solid var(--mb-ink); background: var(--mb-ink); color: var(--mb-paper); opacity: 1; }
+
+/* Description: the editor's tools are the sheet's metal clip */
+.mql-ui .mql-description-group { flex: 1 0 auto; display: flex; flex-direction: column; }
+.mql-ui.mb-gm .mql-edit prose-mirror.mql-editor { --menu-background: transparent; flex: 1 0 300px; height: auto; gap: 0; margin: 0; border: none; border-radius: 2px; background: var(--mql-field); color: var(--mb-ink); caret-color: var(--mb-ink); font: 400 16px/1.5 var(--mb-font-body); overflow: hidden; }
+.mql-ui .mql-edit prose-mirror.mql-editor .menu-container { background: #2B2B2B; color: var(--mb-text-2); }
+.mql-ui .mql-edit prose-mirror.mql-editor .editor-content { padding: var(--mb-space-10) var(--mb-space-14) var(--mb-space-14); color: var(--mb-ink); }
+
+/* Rows: a line each, as in the quest */
+.mql-ui :is(.mql-objective-rows, .mql-clue-rows, .mql-next-rows, .mql-follow-up-rows, .mql-text-rows) { list-style: none; margin: 0; padding: 0; }
+.mql-ui :is(.mql-objective-row, .mql-clue-row, .mql-next-row, .mql-follow-up-row, .mql-text-row) { display: grid; align-items: start; gap: 0 var(--mb-space-6); margin: 0; padding: var(--mb-space-4) 0; }
+.mql-ui .mql-objective-row { grid-template-columns: 30px minmax(0, 1fr) auto 30px 30px auto; }
+.mql-ui .mql-objective-row.is-sub { padding-left: 34px; }
+.mql-ui .mql-follow-up-row { grid-template-columns: 30px minmax(0, 1fr) auto 30px; }
+.mql-ui .mql-text-row { grid-template-columns: minmax(0, 1fr) 30px 30px auto; padding: var(--mb-space-6) 0; }
+.mql-ui .mql-text-row .mql-after-picker { grid-column: 1 / -1; }
+.mql-ui .mql-next-row { grid-template-columns: auto minmax(8rem, 11rem) 16px minmax(0, 1fr) 30px; align-items: center; }
+.mql-ui .mql-next-label { font: 600 14px/1.3 var(--mb-font-body); }
+.mql-ui .mql-next-row > i { text-align: center; font-size: 13px; }
+.mql-ui .mql-row-buttons { display: flex; }
+.mql-ui .mql-row-buttons > .mql-sub-spacer { flex: none; width: 30px; }
+.mql-ui .mql-edit li .mb-icon-btn:not(#mb):not(#mb) { height: 34px; }
+.mql-ui .mql-edit .mql-row-buttons .mb-icon-btn:not(#mb):not(#mb) { width: 28px; color: var(--mb-ink-faint); }
+.mql-ui .mql-edit .mql-row-buttons .mb-icon-btn:not(#mb):not(#mb):hover { color: var(--mb-ink); }
+/* Only the GM sees it: pencilled in */
+.mql-ui .mql-objective-row.mql-unrevealed .mql-box:not(#mb):not(#mb) { border-style: dashed; border-color: var(--mb-ink-line); }
+.mql-ui.mb-gm .mql-edit .mql-unrevealed textarea:not(#mb):not(#mb) { border-bottom-style: dashed; color: var(--mb-ink-soft); }
+.mql-ui .mql-follow-up-when { display: flex; align-items: center; gap: var(--mb-space-6); min-height: 34px; margin: 0; font: 600 13px/1.2 var(--mb-font-body); }
+.mql-ui.mb-gm .mql-follow-up-when input[type="number"] { width: 3.4rem; }
+.mql-ui.mb-gm .is-due .mql-follow-up-when input[type="number"] { background: var(--mb-ink); color: var(--mb-paper); }
+
+/* Clues: a block per conclusion, on the board's ground */
+.mql-ui .mql-edit .is-clues { --mb-ink: #DDF3EC; --mb-ink-soft: #A5CDC0; --mb-ink-faint: #7FA99C; --mb-ink-line: #3E6E60; --mb-ink-label: #8FE3CD; --mql-field: #10221E; --mql-link: var(--mb-amber); padding: var(--mb-space-20) var(--mb-space-22) var(--mb-space-22); color: var(--mb-ink); }
+.mql-ui .is-clues .mb-help { border-color: var(--mb-ink-line); color: var(--mb-ink-soft); }
+.mql-ui .is-clues .mb-icon-btn:not(#mb):not(#mb) { color: var(--mb-ink-faint); }
+.mql-ui .is-clues .mb-icon-btn:not(#mb):not(#mb):hover { background: var(--mql-field); color: var(--mb-ink); }
+.mql-ui .is-clues .mb-icon-btn:is(.is-linked, [aria-pressed="true"]):not(#mb):not(#mb) { color: var(--mb-amber); }
+.mql-ui .mql-conclusion-edit { padding: var(--mb-space-10) var(--mb-space-10) var(--mb-space-12) var(--mb-space-12); border: 1px solid #24443B; border-left: 4px solid var(--mb-amber); }
+.mql-ui .mql-conclusion-edit + .mql-conclusion-edit { margin-top: var(--mb-space-14); }
+.mql-ui .mql-conclusion-head { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: start; gap: 0 var(--mb-space-6); margin-bottom: var(--mb-space-4); }
+.mql-ui .mql-conclusion-head > i { justify-self: center; line-height: 34px; color: var(--mb-amber); }
+.mql-ui.mb-gm .mql-edit .mql-conclusion-head textarea:not(#mb):not(#mb) { border-bottom-color: var(--mb-amber); color: #F6D9A8; font-size: 16px; font-weight: 700; }
+.mql-ui .mql-conclusion-head .mql-found-count { align-self: start; margin: 7px var(--mb-space-4) 0; border-color: var(--mb-ink-line); font-size: 12px; letter-spacing: 0; color: var(--mb-ink-soft); }
+.mql-ui .mql-conclusion-head .mql-found-count.mql-few { border-color: var(--mb-amber); color: var(--mb-amber); }
+.mql-ui .mql-clue-row { grid-template-columns: 30px minmax(0, 1fr) 30px 30px; border: 1px solid transparent; }
+.mql-ui .mql-clue-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mb-space-4); min-width: 0; }
+.mql-ui .mql-clue-source { padding: var(--mb-space-6) var(--mb-space-8) 0; font: 600 15px/1.45 var(--mb-font-body); overflow-wrap: anywhere; }
+.mql-ui .mql-clue-source em { font-style: normal; opacity: .8; }
+.mql-ui .mql-clue-link { display: inline-flex; align-items: center; gap: var(--mb-space-6); max-width: 100%; min-height: 24px; padding-left: var(--mb-space-8); font: 600 13px/1.3 var(--mb-font-body); color: var(--mb-ink-label); }
+.mql-ui .mql-clue-link > i { font-size: 12px; }
+.mql-ui .mql-clue-link.mql-missing { color: #FF9A8B; }
+.mql-ui .mql-clue-link-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui .mql-edit .mql-clue-link .mb-icon-btn:not(#mb):not(#mb) { width: 24px; height: 24px; font-size: 12px; }
+/* A conclusion as a clue: picked in the menu beside "Add clue" */
+.mql-ui .mql-clue-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); margin: var(--mb-space-8) 0 0 36px; }
+.mql-ui.mb-gm .mql-edit .mql-clue-add select { width: auto; max-width: 100%; flex: 0 1 18rem; }
+.mql-ui .mql-clues-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-10) var(--mb-space-16); margin-top: var(--mb-space-14); }
+.mql-ui .mql-drop-hint { display: flex; align-items: center; gap: var(--mb-space-8); margin: 0; font: 500 13px/1.4 var(--mb-font-body); color: var(--mb-ink-soft); }
 
 /* Drop targets while something is dragged over them */
-.mql-ui .mql-giver-drop.mql-drag-over,
-.mql-ui .mql-conclusion-edit.mql-drag-over,
-.mql-ui .mql-clue-row.mql-drag-over,
-.mql-ui .mql-reward-items.mql-drag-over {
-  border-color: var(--mb-accent);
-  background: color-mix(in srgb, var(--mb-amber) 12%, var(--mb-card));
-}
+.mql-ui :is(.mql-conclusion-edit, .mql-clue-row, .mql-reward-items).mql-drag-over { border-color: var(--mb-amber); background: color-mix(in srgb, var(--mb-amber) 18%, transparent); }
 
 /* Rewards: item drop zone, currency, "handed out" */
-.mql-ui .mql-handed-out { gap: var(--mb-space-8); border-left: 4px solid var(--mb-teal-light); }
-.mql-ui .mql-handed-out-title {
-  margin: 0;
-  font: 700 13px var(--mb-font-head);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: var(--mb-teal-light);
+.mql-ui .mql-handed-out { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-10) var(--mb-space-18); margin-bottom: var(--mb-space-14); }
+.mql-ui .mql-handed-out .mb-stamp { flex: none; font-size: 15px; color: var(--mb-ink-label); }
+.mql-ui .mql-handed-out .mql-received { flex: 1; }
+.mql-ui .mql-reward-items { padding: var(--mb-space-6) var(--mb-space-10); border: 2px dashed var(--mb-ink-line); border-radius: 2px; }
+.mql-ui .mql-reward-items .mql-drop-hint { min-height: 34px; }
+.mql-ui .mql-reward-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 4rem 30px 30px; align-items: center; gap: var(--mb-space-10); min-height: 48px; border-bottom: 1px solid var(--mb-paper-line); }
+.mql-ui .mql-reward-row img { width: 36px; height: 36px; border: none; border-radius: 0; object-fit: cover; background: var(--mb-ink); }
+.mql-ui .mql-reward-name { font: 600 15px/1.35 var(--mb-font-body); color: var(--mb-ink); overflow-wrap: anywhere; }
+/* Hidden until the hand-out */
+.mql-ui .mql-reward-row.mql-unrevealed .mql-reward-name { color: var(--mb-ink-soft); }
+.mql-ui .mql-reward-row.mql-unrevealed img { opacity: .65; }
+.mql-ui .mql-currency { display: flex; flex-wrap: wrap; gap: var(--mb-space-10) var(--mb-space-22); }
+.mql-ui .mql-currency-slot { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; font: 600 14px/1.3 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui.mb-gm .mql-currency-slot input[type="number"] { width: 4.5rem; }
+
+/* The envelope: what the GM keeps, label and field side by side */
+.mql-ui .mql-edit .is-gm { --mql-field: #EADDC0; }
+.mql-ui .mql-edit .is-gm .mb-icon-btn:not(#mb):not(#mb) { color: var(--mb-ink-soft); }
+.mql-ui .mql-edit .is-gm .mb-icon-btn:not(#mb):not(#mb):hover { background: var(--mql-field); color: var(--mb-ink); }
+.mql-ui .mql-edit .is-gm .mb-help { border-color: var(--mb-ink-line); color: var(--mb-ink-soft); }
+.mql-ui .mql-sheet-head .mql-tag { letter-spacing: 0; }
+.mql-ui .mql-sheet-head .mql-tag.is-open { border-color: #8E3015; color: #8E3015; }
+.mql-ui .mql-edit .mql-paste:not(#mb):not(#mb) { width: auto; margin: var(--mb-space-4) 0 var(--mb-space-10); }
+.mql-ui .mql-brief-field { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); align-items: start; gap: 0 var(--mb-space-12); margin: 0; padding: var(--mb-space-4) 0; font: 700 14px/1.3 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-brief-field > :is(label, span) { margin: 0; padding-top: 8px; font: inherit; color: var(--mb-ink-soft); }
+.mql-ui.mb-gm .mql-edit .mql-brief-field textarea:not(#mb):not(#mb) { min-height: 34px; }
+.mql-ui .mql-next-rows + .mql-add:not(#mb):not(#mb) { margin-bottom: var(--mb-space-10); }
+
+/* The stickers need a line of their own */
+@container mql-quest (max-width: 760px) {
+  .mql-ui .mql-cover-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mql-ui .mql-cover-facts > .mql-marks { grid-column: 1 / -1; }
 }
-.mql-ui .mql-handed-out .mb-btn { align-self: flex-start; }
-.mql-ui .mql-reward-items {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mb-space-6);
-  min-height: 56px;
-  padding: var(--mb-space-8);
-  border: 2px dashed var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-rail);
+/* A narrow window: tools go below their text, labels above their fields */
+@container mql-quest (max-width: 600px) {
+  .mql-ui.mb-page-sheet .journal-header { flex-wrap: wrap; }
+  .mql-ui .mql-cover-facts { grid-template-columns: minmax(0, 1fr); }
+  .mql-ui .mql-objective-row { grid-template-columns: 30px minmax(0, 1fr) 30px 30px; }
+  .mql-ui .mql-objective-row > :is(.mql-tick, .mql-write, .mql-after-toggle, .mql-eye) { grid-row: 1; }
+  .mql-ui .mql-objective-row > .mql-optional { grid-column: 2; grid-row: 2; justify-self: start; }
+  .mql-ui .mql-objective-row > .mql-row-buttons { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
+  .mql-ui .mql-text-row { grid-template-columns: minmax(0, 1fr) 30px 30px auto; }
+  .mql-ui .mql-text-row > .mql-write { grid-column: 1 / -1; }
+  .mql-ui .mql-text-row > .mql-after-toggle { grid-column: 2; }
+  .mql-ui .mql-follow-up-row > .mql-follow-up-when { grid-column: 2; grid-row: 2; }
+  .mql-ui .mql-brief-field { grid-template-columns: minmax(0, 1fr); }
+  .mql-ui .mql-brief-field > :is(label, span) { padding-bottom: var(--mb-space-4); }
+  .mql-ui .mql-next-row { grid-template-columns: auto minmax(0, 1fr) 30px; row-gap: var(--mb-space-4); }
+  .mql-ui .mql-next-row > select[data-field="quest"] { grid-column: 2; }
+  .mql-ui .mql-next-row > .mb-icon-btn { grid-column: 3; grid-row: 1; }
 }
-.mql-ui .mql-reward-row {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 4.5rem auto auto;
-  align-items: center;
-  gap: var(--mb-space-10);
-  padding: var(--mb-space-4) var(--mb-space-6);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
-}
-.mql-ui .mql-reward-row img { width: 32px; height: 32px; border: none; border-radius: var(--mb-radius-sm); object-fit: cover; }
-.mql-ui .mql-reward-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: 600 14px var(--mb-font-body);
-  color: var(--mb-text);
-}
-/* Hidden until the hand-out: dashed and muted, like an unrevealed objective */
-.mql-ui .mql-reward-row.mql-unrevealed { background: transparent; outline: 1px dashed var(--mb-line-2); outline-offset: -1px; }
-.mql-ui .mql-reward-row.mql-unrevealed .mql-reward-name { color: var(--mb-muted); }
-.mql-ui .mql-reward-drop-hint {
-  display: flex;
-  align-items: center;
-  gap: var(--mb-space-8);
-  margin: auto;
-  font: 400 12px/1.5 var(--mb-font-mono);
-  color: var(--mb-faint);
-}
-.mql-ui .mql-currency { display: flex; flex-wrap: wrap; gap: var(--mb-space-12); }
-.mql-ui .mql-currency-slot {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mb-space-6);
-  margin: 0;
-  font: 600 13px var(--mb-font-body);
-  color: var(--mb-text-2);
-}
-.mql-ui .mql-currency-slot input { width: 4.5rem; }
 
 /* ---------- Follow-ups area: slips that have come up again ---------- */
 

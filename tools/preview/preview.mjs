@@ -49,7 +49,7 @@ Handlebars.registerHelper("formField", (field, options) => {
 });
 
 const templates = {};
-for (const name of ["quest-log", "quest-view", "quest-edit", "edit-tabs", "follow-ups", "chronicle", "log-entry", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
+for (const name of ["quest-log", "quest-view", "quest-edit", "edit-tabs", "edit-foot", "follow-ups", "chronicle", "log-entry", "secret", "hand-out", "paste", "session", "group-board-head", "group-board", "group-board-drawer", "tracker"]) {
   templates[name] = Handlebars.compile(await fetch(`${ROOT}/templates/${name}.hbs`).then(r => r.text()));
 }
 Handlebars.registerPartial("modules/motherboard-quest-log/templates/quest-view.hbs", templates["quest-view"]);
@@ -133,7 +133,7 @@ const WINDOWS = {
   }),
   edit: () => app({
     tag: "form", classes: ["sheet", "journal-sheet", "journal-entry-page", "mql-sheet", "mql-ui", "mb-gm", "mb-page-sheet"],
-    title: "Quest: Die stumme Bake", icon: "fa-solid fa-list-check", width: 720, height: 820,
+    title: "Quest: Die stumme Bake", icon: "fa-solid fa-list-check", width: 840, height: 860,
     content: `<header class="journal-header" data-application-part="header">
         <input type="text" name="name" class="title" value="Die stumme Bake" placeholder="Page Title" aria-label="Page Title">
         <div class="page-metadata flexrow">
@@ -148,9 +148,7 @@ const WINDOWS = {
       </header>`
       + part(templates["edit-tabs"](sample.questEdit()), "tabs")
       + part(templates["quest-edit"](sample.questEdit()), "content", ["standard-form", "scrollable"])
-      + `<footer class="form-footer journal-footer flexrow" data-application-part="footer">
-        <button type="submit"><i class="fa-solid fa-floppy-disk" inert></i><label>Save Changes</label></button>
-      </footer>`
+      + part(templates["edit-foot"](sample.questEdit()), "footer")
   }),
   // The follow-ups are an area of the Quest Log now (GM only).
   followUps: () => app({

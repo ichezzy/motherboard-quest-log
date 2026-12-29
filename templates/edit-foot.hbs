@@ -1,0 +1,10 @@
+{{!-- The edit window's bar: the status keys as in the quest itself, and the way out. Everything is saved as it changes. --}}
+<footer class="mql-control">
+  <div class="mql-keys" role="group" aria-label="{{localize "MQL.View.Status"}}">
+    {{#each statuses}}
+    <button type="button" class="mql-key" data-mql-action="set-status" data-status="{{value}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"
+            data-tooltip="{{hint}}">{{label}}</button>
+    {{/each}}
+  </div>
+  <button type="button" class="mb-btn mql-next" data-mql-action="save-close" data-tooltip="{{localize "MQL.Edit.SaveCloseHint"}}"><i class="fa-solid fa-check" inert></i> {{localize "MQL.Edit.SaveClose"}}</button>
+</footer>

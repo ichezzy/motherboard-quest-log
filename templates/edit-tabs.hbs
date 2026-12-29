@@ -1,12 +1,51 @@
-{{!-- The edit window's tabs: a part of its own between the page header and the content
-     (the tab bar stays in view while the content scrolls). --}}
-<nav class="mb-subtabs mql-edit-tabs" role="tablist" aria-label="{{localize "MQL.Edit.Tabs.Label"}}">
-  {{#each tabs}}
-  <button type="button" role="tab" class="mb-subtab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
-          aria-selected="{{#if active}}true{{else}}false{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
-    <i class="{{icon}}" inert></i> {{label}}
-    {{#if count}}<span class="mb-count">{{count}}</span>{{/if}}
-    {{#if badge}}<span class="mb-badge is-accent" data-tooltip="{{badgeHint}}">{{badge}}</span>{{/if}}
-  </button>
-  {{/each}}
-</nav>
+{{!-- The edit window's cover and index tabs: the quest's folder, with fields to write in. A part of its own between
+     the page header (the quest's name) and the content, so it stays in view while the content scrolls. --}}
+<div class="mql-edit-top">
+  <div class="mql-cover">
+    <div class="mql-giver-photo">
+      <button type="button" class="mql-photo mql-giver-drop" data-mql-drop="giver" data-mql-action="pick-portrait"
+              data-tooltip="{{localize "MQL.Edit.GiverDrop"}}" aria-label="{{localize "MQL.Edit.GiverDrop"}}">
+        {{#if giver.img}}<img class="mql-portrait" src="{{giver.img}}" alt="">{{else}}<span class="mql-portrait"><i class="fa-solid fa-user-plus" inert></i></span>{{/if}}
+      </button>
+      {{#if hasGiver}}
+      <button type="button" class="mb-icon-btn mql-clear-giver" data-mql-action="clear-giver"
+              data-tooltip="{{localize "MQL.Edit.GiverClear"}}" aria-label="{{localize "MQL.Edit.GiverClear"}}"><i class="fa-solid fa-xmark" inert></i></button>
+      {{/if}}
+    </div>
+    <div class="mql-cover-fields">
+      <div class="mql-cover-facts">
+        <label class="mql-cover-field"><i class="fa-solid fa-user" data-tooltip="{{systemFields.giver.fields.name.hint}}"></i>
+          <input type="text" name="system.giver.name" value="{{giver.name}}" placeholder="{{localize "MQL.Edit.Giver"}}" aria-label="{{localize "MQL.Edit.Giver"}}"></label>
+        <label class="mql-cover-field"><i class="fa-solid fa-location-dot" data-tooltip="{{systemFields.location.hint}}"></i>
+          <input type="text" name="system.location" value="{{source.system.location}}" placeholder="{{systemFields.location.label}}" aria-label="{{systemFields.location.label}}"></label>
+        <div class="mql-marks">
+        <button type="button" class="mql-mark is-urgent" data-mql-action="toggle-urgent" aria-pressed="{{#if source.system.urgent}}true{{else}}false{{/if}}"
+                data-tooltip="{{systemFields.urgent.hint}}"><i class="fa-solid fa-fire" inert></i> {{localize "MQL.View.Urgent"}}</button>
+        <button type="button" class="mql-mark" data-mql-action="toggle-optional" aria-pressed="{{#if source.system.optional}}true{{else}}false{{/if}}"
+                data-tooltip="{{systemFields.optional.hint}}"><i class="fa-solid fa-signs-post" inert></i> {{localize "MQL.Log.Optional"}}</button>
+        </div>
+      </div>
+      {{!-- Who sees it: saved by its own handlers, no name attributes. --}}
+      <div class="mql-marks mql-audience" role="group" aria-label="{{localize "MQL.Edit.Audience"}}">
+        <span class="mql-audience-label">{{localize "MQL.Edit.Audience"}} <span class="mb-help" data-tooltip="{{localize "MQL.Edit.AudienceHint"}}" aria-label="{{localize "MQL.Edit.AudienceHint"}}">?</span></span>
+        <button type="button" class="mql-mark" data-mql-action="audience-group" aria-pressed="{{#if audience.group}}true{{else}}false{{/if}}">
+          <i class="fa-solid fa-users" inert></i> {{localize "MQL.Edit.Group"}}</button>
+        {{#each audience.characters}}
+        <button type="button" class="mql-mark" data-mql-action="audience-character" data-uuid="{{uuid}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{tooltip}}">
+          {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid fa-user-slash" inert></i>{{/if}} {{name}}</button>
+        {{/each}}
+      </div>
+      {{#each audience.warnings}}<p class="mql-cover-warning"><i class="fa-solid fa-triangle-exclamation" inert></i> {{this}}</p>{{/each}}
+    </div>
+  </div>
+  <nav class="mb-subtabs mql-index" role="tablist" aria-label="{{localize "MQL.Edit.Tabs.Label"}}">
+    {{#each tabs}}
+    <button type="button" role="tab" class="mb-subtab {{#if active}}is-active{{/if}}" data-mql-tab="{{id}}"
+            aria-selected="{{#if active}}true{{else}}false{{/if}}" {{#if hint}}data-tooltip="{{hint}}"{{/if}}>
+      <i class="{{icon}}" inert></i> {{label}}
+      {{#if count}}<span class="mb-count">{{count}}</span>{{/if}}
+      {{#if badge}}<span class="mb-badge is-accent" data-tooltip="{{badgeHint}}">{{badge}}</span>{{/if}}
+    </button>
+    {{/each}}
+  </nav>
+</div>

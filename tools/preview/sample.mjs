@@ -283,7 +283,6 @@ const waitChoices = [
 export function questEdit(tab = "basics") {
   return {
     systemFields: {
-      status: field("system.status", "select", { options: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label })) }),
       urgent: field("system.urgent", "checkbox"),
       optional: field("system.optional", "checkbox"),
       location: field("system.location"),
@@ -389,7 +388,7 @@ export function questEdit(tab = "basics") {
       { id: "f1", text: "Die Karawane kommt durch – Dank oder Vorwurf", session: 5, done: false, due: true },
       { id: "f2", text: "Grims Bruder will Rache", session: 7, done: false, due: false }
     ],
-    sessionChip: "Session 5",
+    statuses: statusKeys("active"),
     tabs: [
       { id: "basics", icon: "fa-solid fa-scroll", label: lang.MQL.Edit.Tabs.Basics, active: tab === "basics" },
       { id: "objectives", icon: "fa-solid fa-list-ol", label: lang.MQL.Edit.Objectives, active: tab === "objectives", count: 4 },

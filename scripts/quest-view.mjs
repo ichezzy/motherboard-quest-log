@@ -82,6 +82,11 @@ async function waitsLabel(page, objectives, index, conclusions) {
   return waits.length ? F("MQL.Wait.By.objective", { list: waits.map(wait => wait.label).join(", ") }) : "";
 }
 
+/** The status keys at the bottom of a quest and of its edit window. */
+export function statusKeys(status) {
+  return STATUSES.map(value => ({ value, label: L(`MQL.Status.${value}`), hint: L(`MQL.View.SetStatus.${value}`), on: value === status }));
+}
+
 /**
  * Render context for one quest, for the current user.
  * @param {JournalEntryPage} page
@@ -240,7 +245,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     statusLabel: L(`MQL.Status.${status}`),
     statusIcon: STATUS_ICONS[status],
     stamp: STATUS_STAMPS[status],
-    statuses: isGM ? STATUSES.map(value => ({ value, label: L(`MQL.Status.${value}`), hint: L(`MQL.View.SetStatus.${value}`), on: value === status })) : [],
+    statuses: isGM ? statusKeys(status) : [],
     next: next && { ...next, icon: NEXT_ICONS[next.action], label: F(`MQL.Next.${next.text}`, { n: next.n ?? 0 }) },
     giver: { name: system.giver.name, img: system.giver.img, canOpen: canOpenGiver(system.giver.uuid) },
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",

@@ -110,14 +110,14 @@
     },
     "Edit": {
       "WindowTitle": "Quest: {name}",
+      "SaveClose": "Save & close",
+      "SaveCloseHint": "Everything is saved as you go",
       "Giver": "Quest giver",
-      "GiverDrop": "Drop an actor here",
-      "GiverHint": "Drag an actor from the sidebar onto the portrait: name and image are filled in.",
+      "GiverDrop": "Drop an actor here: name and picture are filled in. Click to pick a picture",
       "GiverClear": "Remove quest giver",
       "DropActorOnly": "Only actors can be dropped here.",
       "Objectives": "Objectives",
       "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for - an objective above it, a clue or a conclusion, or something in another quest: it is revealed by itself as soon as all of that has happened. Indented objectives are sub-objectives: players see them under the one above, and that one is done by itself once all of its required sub-objectives are.",
-      "AfterHint": "After: what an objective waits for - an objective above it, a clue or a conclusion, or something in another quest. Revealed by itself as soon as all of it has happened; hidden and unticked again, with everything that waits for it, when one of these is taken back (an objective unticked, a quest reopened).",
       "After": "After",
       "AfterQuest": {
         "completed": "{name} (completed)",
@@ -152,7 +152,6 @@
       "CluesHint": "Three Clue Rule: for every conclusion the group should draw, at least three clues in different places. Players only see found clues. Once the group has figured a conclusion out, open its eye: players see it with the clues that led there. A conclusion can be a clue for another one, also in another quest. With the chain you pick what has to happen - here or in another quest - for a clue to be found by itself. Drag a journal page, Data Carrier, item or actor onto a clue to link it, or onto a conclusion for a new clue. Linked journal pages and Data Carriers count as found as soon as a player may see them.",
       "Conclusion": "Conclusion",
       "ConclusionPlaceholder": "What should the group figure out?",
-      "ConclusionsLocked": "The conclusions are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change them. Clues still work.",
       "Encrypted": "Encrypted",
       "NotEncrypted": "Not encrypted",
       "FewClues": "Fewer than three clues - the Quest Guide wants at least three per conclusion.",
@@ -161,9 +160,8 @@
       "NoConclusions": "No conclusions yet.",
       "Clue": "Clue",
       "CluePlaceholder": "Where and how can the group find it?",
-      "ClueDrop": "Drop a journal page, Data Carrier, item or actor here to link it",
+      "ClueDrop": "Drop a journal page, Data Carrier, item or actor on a clue to link it",
       "ClueDropOnly": "Only journal pages, journals, items and actors can be linked.",
-      "NoLink": "No link",
       "ClearLink": "Remove link",
       "Found": "Found",
       "AddClue": "Add clue",
@@ -178,7 +176,7 @@
       "Quantity": "Quantity",
       "DeleteReward": "Remove item",
       "Currency": "Currency",
-      "HandedOut": "Handed out:",
+      "HandedOut": "Handed out",
       "ResetHandOut": "Allow handing out again",
       "NextQuests": "Next quests",
       "NextQuestsHint": "What comes after this quest. When it ends the way a row says, that quest is revealed by itself, announced and logged. Reopen this one and it is hidden again, as long as nothing has happened in it yet. Several rows: different ways on. Quests tied together like this are a series: players see the parts they know, one after the other.",
@@ -198,7 +196,6 @@
       "SeriesNameHint": "What this series of quests is called. Empty: like its first quest. The same for all of its quests.",
       "FollowUps": "Follow-ups",
       "FollowUpsHint": "Consequences that come back sessions later. When the session comes, you get a reminder. Encrypted in secret mode.",
-      "FollowUpsLocked": "The follow-ups are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change their text.",
       "FollowUp": "What comes back",
       "FollowUpPlaceholder": "What happens - and to whom?",
       "Session": "Session",
@@ -209,7 +206,7 @@
       "NoFollowUps": "No follow-ups yet.",
       "Tabs": {
         "Label": "Quest parts",
-        "Basics": "Basics"
+        "Basics": "Description"
       },
       "RewardShow": "Hidden from the players until the hand-out. Click to show it to them now.",
       "RewardHide": "The players see this item already. Click to hide it until the hand-out."
@@ -284,7 +281,6 @@
       "Show": "Only you see this text. Click to show it to the players.",
       "Hide": "The players see this text. Click to hide it again.",
       "Empty": "No text yet",
-      "Locked": "Texts that are not shown yet are encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode to read and change them.",
       "Stuck": "{quest}: a prepared text could not be changed, because the secret word is missing in this browser. Enter it under Settings → Motherboard: Quest Log → Secret mode, then use the text's eye."
     },
     "Clue": {
@@ -377,7 +373,6 @@
       "NotOptional": "No longer optional",
       "OpenGiver": "Open actor",
       "GiverNoAccess": "You don't have access to this actor.",
-      "Clues": "Clues",
       "Conclusion": "Conclusion",
       "ConclusionHidden": "Conclusion encrypted",
       "ConclusionShow": "Figured out: show this conclusion to the players",
