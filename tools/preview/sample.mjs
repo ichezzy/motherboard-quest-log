@@ -118,7 +118,7 @@ export function questView(isGM) {
       { id: "log", label: "Log", icon: "fa-solid fa-clock-rotate-left", count: 7, hint: lang.MQL.View.Tabs.LogHint },
       ...(isGM ? [{ id: "gm", label: "GM", icon: "fa-solid fa-user-secret", hint: "GM only", badge: 1, badgeHint: "1 follow-ups due" }] : [])
     ],
-    log,
+    log, followUpsFirst: isGM,
     tab: { overview: true }, hasOverview: true, hasClues: true, gmPanel: isGM,
     brief: isGM ? [
       { key: "hook", label: "Hook", html: "Rook bittet um Hilfe, weil die Wache abwinkt." },
@@ -410,8 +410,7 @@ export function followUps() {
       { id: "f1", html: "Die Karawane kommt durch – Dank oder Vorwurf", tag: "Session 4 · 1 late", overdue: true },
       { id: "f3", html: "Rook bringt die Ersatzspule", tag: "Session 5" }
     ] }],
-    upcoming: [{ uuid: "q0", name: "Die stumme Bake", items: [{ id: "f2", html: "Grims Bruder will Rache", tag: "Session 7" }] }],
-    upcomingCount: 1
+    upcoming: [{ uuid: "q0", name: "Die stumme Bake", id: "f2", html: "Grims Bruder will Rache", tag: "Session 7" }]
   };
 }
 

@@ -1,43 +1,54 @@
-{{#*inline "quest"}}
-<section class="mql-fu-quest">
-  <button type="button" class="mql-fu-quest-name" data-action="openQuest" data-uuid="{{uuid}}">
-    <i class="fa-solid fa-scroll" inert></i> {{name}}
-  </button>
-  <ul class="mb-stack">
-    {{#each items}}
-    <li class="mql-plate mql-fu-item {{#if ../due}}{{#if overdue}}mql-overdue{{else}}mql-due{{/if}}{{/if}}">
-      <span class="mql-follow-up-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}</span>
-      <span class="mb-chip {{#if overdue}}is-danger{{/if}}">{{tag}}</span>
-      <span class="mql-fu-buttons">
-        <button type="button" class="mb-btn is-ghost is-small" data-action="done" data-uuid="{{../uuid}}" data-id="{{id}}">
-          <i class="fa-solid fa-check" inert></i> {{localize "MQL.FollowUp.Done"}}</button>
-        {{#if ../due}}
-        <button type="button" class="mb-btn is-ghost is-small" data-action="later" data-uuid="{{../uuid}}" data-id="{{id}}">
-          <i class="fa-solid fa-forward" inert></i> {{localize "MQL.FollowUp.Later"}}</button>
-        {{/if}}
-      </span>
-    </li>
-    {{/each}}
-  </ul>
-</section>
-{{/inline}}
-{{!-- The Quest Log's Follow-ups area (GM only) --}}
+{{!-- The Quest Log's Follow-ups area (GM only): slips that have come up again, and below what is on its way --}}
 <div class="mb-main mql-fu">
-  {{#if locked}}<p class="mb-warning"><i class="fa-solid fa-key" inert></i> {{locked}}</p>{{/if}}
+  {{#if locked}}<p class="mb-warning"><i class="fa-solid fa-key" inert></i> <span>{{locked}}</span>
+    <button type="button" class="mb-btn is-ghost is-small" data-action="secret">{{localize "MQL.Secret.Enter"}}</button></p>{{/if}}
 
-  <div class="mb-section-head"><span class="mb-pill">{{localize "MQL.FollowUp.DueNow"}}</span></div>
-  {{#each due}}
-  {{> quest due=true}}
+  {{#if due.length}}
+  <section class="mql-fu-due">
+    <h3 class="mql-fu-head">{{localize "MQL.FollowUp.DueNow"}}</h3>
+    {{#each due}}
+    <div class="mql-fu-folder">
+      <button type="button" class="mql-fu-quest" data-action="openQuest" data-uuid="{{uuid}}" data-tab="gm"
+              data-tooltip="{{localize "MQL.FollowUp.OpenQuest"}}">{{name}}</button>
+      <ul class="mql-fu-slips">
+        {{#each items}}
+        <li class="mql-fu-slip {{#if overdue}}is-overdue{{/if}}">
+          <span class="mql-fu-tab">{{tag}}</span>
+          <span class="mql-fu-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}</span>
+          <span class="mql-fu-buttons">
+            <button type="button" class="mb-btn is-ghost" data-action="later" data-uuid="{{../uuid}}" data-id="{{id}}">
+              <i class="fa-solid fa-forward" inert></i> {{localize "MQL.FollowUp.Later"}}</button>
+            <button type="button" class="mb-btn mql-fu-done" data-action="done" data-uuid="{{../uuid}}" data-id="{{id}}">
+              <i class="fa-solid fa-check" inert></i> {{localize "MQL.FollowUp.Done"}}</button>
+          </span>
+        </li>
+        {{/each}}
+      </ul>
+    </div>
+    {{/each}}
+  </section>
   {{else}}
-  <p class="mb-lead">{{localize "MQL.FollowUp.NothingDue"}}</p>
-  {{/each}}
+  <div class="mql-none">
+    <i class="fa-regular fa-circle-check" inert></i>
+    <p>{{localize "MQL.FollowUp.NothingDue"}}</p>
+  </div>
+  {{/if}}
 
   {{#if upcoming.length}}
-  <details class="mb-rules mql-fu-upcoming">
-    <summary>{{localize "MQL.FollowUp.Upcoming"}} ({{upcomingCount}})</summary>
-    {{#each upcoming}}
-    {{> quest}}
-    {{/each}}
-  </details>
+  <section class="mql-fu-upcoming">
+    <h3 class="mql-fu-head">{{localize "MQL.FollowUp.Upcoming"}}</h3>
+    <ul>
+      {{#each upcoming}}
+      <li>
+        <span class="mql-fu-when">{{tag}}</span>
+        <span class="mql-fu-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}
+          <button type="button" class="mql-fu-from" data-action="openQuest" data-uuid="{{uuid}}" data-tab="gm"
+                  data-tooltip="{{localize "MQL.FollowUp.OpenQuest"}}">{{name}}</button></span>
+        <button type="button" class="mb-btn is-ghost is-small" data-action="done" data-uuid="{{uuid}}" data-id="{{id}}">
+          <i class="fa-solid fa-check" inert></i> {{localize "MQL.FollowUp.Done"}}</button>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
   {{/if}}
 </div>

@@ -332,6 +332,8 @@
       "EnterWord": "Quest Log: enter your secret word under Settings → Motherboard: Quest Log → Secret mode to read the GM briefs in this browser.",
       "NotSetUp": "Quest Log: the GM briefs are not encrypted yet. Turn on Settings → Motherboard: Quest Log → Secret mode.",
       "Locked": "Encrypted - enter the secret word under Settings → Motherboard: Quest Log → Secret mode.",
+      "LockedHere": "Encrypted. This browser doesn't know the secret word yet.",
+      "Enter": "Enter secret word",
       "GMOnly": "Only the GM can read this.",
       "SetUp": "Secret mode is on. {n} GM briefs are encrypted.",
       "SetUpShared": "Quest Log: secret mode is on, with the Data Carrier's secret word. {n} GM briefs were encrypted.",
@@ -452,6 +454,7 @@
       "NoText": "No text",
       "Done": "Done",
       "Later": "Next session",
+      "OpenQuest": "Open the quest at its GM tab",
       "DueNotice": "{n} follow-up(s) due this session."
     },
     "HandOut": {

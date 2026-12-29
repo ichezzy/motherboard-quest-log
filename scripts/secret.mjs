@@ -49,6 +49,17 @@ export function registerSecretSettings(SecretConfig) {
   });
 }
 
+/** GM: open the secret mode window, e.g. to enter the word where something can't be read. */
+export function openSecretConfig() {
+  const { type } = game.settings.menus.get(`${MODULE_ID}.secret`);
+  return new type().render({ force: true });
+}
+
+/** Why something can't be read, for a place that has a button to the window right beside it. */
+export function lockedText(err) {
+  return err.message === L("MQL.Secret.Locked") ? L("MQL.Secret.LockedHere") : err.message;
+}
+
 /** Is secret mode set up in this world? Then the brief is encrypted on save. */
 export function secretModeOn() {
   return Boolean(setting("secretSalt") && setting("secretProbe"));

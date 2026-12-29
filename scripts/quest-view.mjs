@@ -8,7 +8,7 @@ import {
   hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, obsidianUrl, questTabs, countingAfter, doneBySubs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
-import { openSecrets } from "./secret.mjs";
+import { openSecrets, openSecretConfig, lockedText } from "./secret.mjs";
 import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { sourceOf, toggleConclusion } from "./conclusions.mjs";
@@ -105,7 +105,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
         brief.push({ key, label: L(`MQL.Quest.FIELDS.brief.${key}.label`), html: await enrich(plainToHtml(text), page) });
       }
     } catch (err) {
-      briefLocked = err.message;
+      briefLocked = lockedText(err);
     }
   }
   // "Open in Obsidian": only when the quest names a note. Without a vault name the button says so.
@@ -256,6 +256,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     clues,
     rewards,
     followUps,
+    followUpsFirst: due > 0,
     log,
     progress: { ...count, label: count.total ? F("MQL.View.ProgressDone", count) : "" },
     tabs,
@@ -353,6 +354,7 @@ export function activateQuestView(root, page) {
 
   on("hand-out", () => handOutRewards(page));
   // Texts stay as stored (plain, or empty in secret mode) - only the tick changes.
+  on("open-secret", () => openSecretConfig());
   on("toggle-follow-up", button => toggle(page, "followUps", button.dataset.id, "done"));
   on("toggle-found", button => toggle(page, "clues", button.dataset.id, "found"));
 

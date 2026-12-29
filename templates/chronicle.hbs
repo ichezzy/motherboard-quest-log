@@ -1,4 +1,4 @@
-{{!-- The Quest Log's Chronicle area: what the players saw happen, by session (the newest first) and quest --}}
+{{!-- The Quest Log's Chronicle area: what the players saw happen, by session (the newest first) and quest - one long printout --}}
 <div class="mb-main mql-chronicle">
   {{#if sessions.length}}
   <div class="mql-chronicle-bar">
@@ -14,29 +14,29 @@
     </button>
   </div>
 
-  {{#each sessions}}
-  <section class="mql-chronicle-session">
-    <div class="mb-section-head">
-      <span class="mb-pill">{{title}}</span>
-      <button type="button" class="mb-icon-btn" data-mql-action="copy-chronicle" data-session="{{session}}"
-              data-tooltip="{{localize "MQL.Chronicle.CopySession"}}" aria-label="{{localize "MQL.Chronicle.CopySession"}}">
-        <i class="fa-solid fa-copy" inert></i>
-      </button>
-    </div>
-    {{#each quests}}
-    <div class="mql-chronicle-quest">
-      <button type="button" class="mql-fu-quest-name" data-action="openQuest" data-uuid="{{uuid}}" data-tab="log"
-              data-tooltip="{{localize "MQL.Chronicle.OpenQuest"}}">
-        <i class="fa-solid fa-scroll" inert></i> {{name}}
-      </button>
-      <ul class="mb-stack">
+  <div class="mql-printout">
+    {{#each sessions}}
+    <section class="mql-print-session">
+      <h3 class="mql-print-head">{{title}}
+        <button type="button" class="mb-icon-btn" data-mql-action="copy-chronicle" data-session="{{session}}"
+                data-tooltip="{{localize "MQL.Chronicle.CopySession"}}" aria-label="{{localize "MQL.Chronicle.CopySession"}}">
+          <i class="fa-solid fa-copy" inert></i>
+        </button>
+      </h3>
+      {{#each quests}}
+      <button type="button" class="mql-print-quest" data-action="openQuest" data-uuid="{{uuid}}" data-tab="log"
+              data-tooltip="{{localize "MQL.Chronicle.OpenQuest"}}">{{name}}</button>
+      <ul class="mql-print-lines">
         {{#each entries}}{{> "modules/motherboard-quest-log/templates/log-entry.hbs"}}{{/each}}
       </ul>
-    </div>
+      {{/each}}
+    </section>
     {{/each}}
-  </section>
-  {{/each}}
+  </div>
   {{else}}
-  <p class="mb-lead">{{localize "MQL.Chronicle.Empty"}}</p>
+  <div class="mql-none">
+    <i class="fa-solid fa-print" inert></i>
+    <p>{{localize "MQL.Chronicle.Empty"}}</p>
+  </div>
   {{/if}}
 </div>

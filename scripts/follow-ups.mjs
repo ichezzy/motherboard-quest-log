@@ -5,7 +5,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { dueFollowUps, upcomingFollowUps, isDue, toggleById, patchById, plainToHtml } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
-import { openSecrets } from "./secret.mjs";
+import { openSecrets, lockedText } from "./secret.mjs";
 import { currentSession } from "./session.mjs";
 import { inTurn } from "./queue.mjs";
 
@@ -47,7 +47,7 @@ export async function followUpsContext(session = currentSession()) {
     try {
       texts = new Map((await openSecrets(page)).followUps.map(f => [f.id, f.text]));
     } catch (err) {
-      locked = err.message;
+      locked = lockedText(err);
       placeholder = L("MQL.Edit.Encrypted");
     }
     const entry = f => {
@@ -62,15 +62,12 @@ export async function followUpsContext(session = currentSession()) {
     };
     const quest = { uuid: page.uuid, name: page.name };
     if (now.length) due.push({ ...quest, items: now.map(entry) });
-    if (later.length) upcoming.push({ ...quest, items: later.map(entry) });
+    upcoming.push(...later.map(f => ({ ...entry(f), ...quest })));
   }
 
-  return {
-    due,
-    upcoming,
-    upcomingCount: upcoming.reduce((sum, q) => sum + q.items.length, 0),
-    locked
-  };
+  // What is on its way: the next session first, those without one last
+  upcoming.sort((a, b) => (a.session || Infinity) - (b.session || Infinity) || 0);
+  return { due, upcoming, locked };
 }
 
 /** Tick a follow-up done (or not), or move it to the next session. Only flags and numbers change. */

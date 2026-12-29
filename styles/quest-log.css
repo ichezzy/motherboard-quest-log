@@ -30,6 +30,9 @@
   --mql-board-dark: #332D24;
   --mql-board-line: #6B5D47;
   --mql-board-text: #D8CBB2;
+  /* The GM's envelope, and the clue board's ground (board.css) */
+  --mql-envelope: #D9C8A5;
+  --mql-pcb: #0A1311;
 }
 
 /* ---------- Quest Log window ---------- */
@@ -252,12 +255,16 @@
 .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) :is(i, .mb-count) { color: inherit; opacity: .75; }
 .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb):hover { color: var(--mb-paper); }
 .mql-ui .mql-index .mb-subtab.is-active:not(#mb):not(#mb) { background: var(--mb-main); color: var(--mb-white); }
-.mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="overview"]:not(#mb):not(#mb) { background: var(--mb-paper); color: var(--mb-ink); }
+.mql-ui .mql-index .mb-subtab.is-active:is([data-mql-tab="overview"], [data-mql-tab="log"]):not(#mb):not(#mb) { background: var(--mb-paper); color: var(--mb-ink); }
+.mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="gm"]:not(#mb):not(#mb) { background: var(--mql-envelope); color: var(--mb-ink); }
+.mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="clues"]:not(#mb):not(#mb) { background: var(--mql-pcb); color: #8FE3CD; }
 
-/* The leaves. Clues, Log and GM lie on dark ground, the overview is a sheet of paper. */
+/* The leaves: a sheet of paper, the clue board, a printout, the GM's envelope */
 .mql-ui .mql-quest-panel { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--mb-space-18); margin: 0 var(--mb-space-14) var(--mb-space-14); padding: var(--mb-space-18); background: var(--mb-main); color: var(--mb-text); }
 .mql-ui .mql-quest-panel[hidden] { display: none; }
-.mql-quest.mql-ui .mb-section-head { margin-bottom: var(--mb-space-12); }
+.mql-ui .mql-quest-panel.is-clues { padding: var(--mb-space-10); background: var(--mql-pcb); }
+.mql-ui .mql-quest-panel.is-log { padding: 0; background: var(--mb-paper); }
+.mql-ui .mql-quest-panel.is-gm { position: relative; gap: var(--mb-space-22); padding: var(--mb-space-20) var(--mb-space-22) var(--mb-space-22); background: var(--mql-envelope); color: var(--mb-ink); }
 
 /* The job sheet */
 .mql-ui .mql-sheet { gap: var(--mb-space-22); padding: var(--mb-space-20) var(--mb-space-22) var(--mb-space-22); background: var(--mb-paper); color: var(--mb-ink); box-shadow: 0 2px 5px rgb(0 0 0 / 30%); }
@@ -276,8 +283,8 @@
 }
 .mql-ui .mql-sheet-head small { margin-left: auto; font: 600 13px/1.2 var(--mb-font-body); letter-spacing: 0; text-transform: none; color: var(--mb-ink-soft); }
 .mql-ui .mql-sheet-head .mb-help { margin-left: auto; border-color: var(--mb-ink-line); color: var(--mb-ink-soft); }
-.mql-ui .mql-sheet .mb-icon-btn:not(#mb):not(#mb) { color: var(--mb-ink-soft); }
-.mql-ui .mql-sheet .mb-icon-btn:not(#mb):not(#mb):hover { background: var(--mb-paper-2); color: var(--mb-ink); }
+.mql-ui :is(.mql-sheet, .mql-printout) .mb-icon-btn:not(#mb):not(#mb) { color: var(--mb-ink-soft); }
+.mql-ui :is(.mql-sheet, .mql-printout) .mb-icon-btn:not(#mb):not(#mb):hover { background: var(--mb-paper-2); color: var(--mb-ink); }
 .mql-ui .mql-sheet .mql-waits { flex: none; font-size: 13px; color: var(--mb-ink-faint); }
 .mql-ui .mql-sheet-empty { margin: 0; font: 400 15px/1.5 var(--mb-font-body); color: var(--mb-ink-soft); }
 .mql-ui .mql-tag { flex: none; padding: 2px var(--mb-space-6); border: 1px solid var(--mb-ink-line); border-radius: 2px; font: 600 11px/1.2 var(--mb-font-body); letter-spacing: .4px; text-transform: none; color: var(--mb-ink-soft); }
@@ -407,6 +414,10 @@
   .mql-ui .mql-key:not(#mb):not(#mb) { min-height: 32px; padding: 0 var(--mb-space-6); font-size: 12px; }
   .mql-ui .mql-quest-panel { margin: 0 var(--mb-space-8) var(--mb-space-8); padding: var(--mb-space-14); }
   .mql-ui .mql-received { grid-template-columns: minmax(0, 1fr); }
+  .mql-ui .mql-quest-panel.is-log { padding: 0; }
+  .mql-ui .mql-brief dl { grid-template-columns: minmax(0, 1fr); }
+  .mql-ui .mql-brief dt { padding-bottom: 0; border-bottom: none; }
+  .mql-ui .mql-brief dd { padding-top: 0; }
 }
 
 /* Quest series: its parts one after the other; quests of the same part one above the other */
@@ -454,7 +465,7 @@
 }
 .mql-ui .mql-chronicle-pick select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
 
-/* Plates with a status edge: log entries and follow-ups */
+/* A plate with a status edge (the Group Board's drawer) */
 .mql-ui .mql-plate {
   display: flex;
   align-items: center;
@@ -468,15 +479,6 @@
   background: var(--mb-card);
   color: var(--mb-text);
 }
-.mql-ui .mql-plate > i.mql-check { flex: none; width: 30px; text-align: center; font-size: 15px; }
-.mql-ui .mql-plate .mql-check:not(#mb):not(#mb) { color: var(--mb-muted); }
-.mql-ui .mql-plate.mql-done { border-left-color: var(--mb-teal-light); }
-.mql-ui .mql-plate.mql-done .mql-check:not(#mb):not(#mb) { color: var(--mb-teal-light); }
-.mql-ui .mql-plate.mql-done .mql-follow-up-text { color: var(--mb-muted); text-decoration: line-through; }
-.mql-ui .mql-plate.mql-unrevealed { background: transparent; border-style: dashed; border-left-style: solid; color: var(--mb-muted); }
-.mql-ui .mql-plate.mql-due { border-left-color: var(--mb-accent); }
-.mql-ui .mql-follow-up-text { flex: 1; min-width: 0; }
-.mql-ui .mql-plate .mb-chip { flex: none; }
 /* After: the chain button and its picker below the row */
 .mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
 .mql-ui .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
@@ -505,51 +507,100 @@
 /* Whole sentences: easier to read as they were written */
 .mql-ui .mql-after-picker .mql-wait:not(#mb):not(#mb) { text-transform: none; letter-spacing: 0.2px; font-weight: 600; }
 
-/* Log: what happened, by session - plates without a tick; the edge and the icon say how it went */
-.mql-ui .mql-log-entry { gap: var(--mb-space-12); padding-left: var(--mb-space-12); }
-.mql-ui .mql-log-icon { flex: none; width: 18px; text-align: center; font-size: 14px; color: var(--mb-faint); }
-.mql-ui .mql-log-line { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mql-ui .mql-log-kind { font: 700 12px var(--mb-font-head); letter-spacing: 1.2px; text-transform: uppercase; color: var(--mb-text-2); }
-.mql-ui .mql-log-text { font: 400 14px/1.4 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
-.mql-ui .mql-log-entry[data-tone="ok"] { border-left-color: var(--mb-teal-light); }
-.mql-ui .mql-log-entry[data-tone="bad"] { border-left-color: var(--mb-danger); }
-.mql-ui .mql-log-entry[data-tone="hot"] { border-left-color: var(--mb-accent); }
-.mql-ui .mql-log-entry[data-tone="ok"] .mql-log-icon { color: var(--mb-teal-light); }
-.mql-ui .mql-log-entry[data-tone="bad"] .mql-log-icon { color: var(--mb-danger); }
-.mql-ui .mql-log-entry[data-tone="hot"] .mql-log-icon { color: var(--mb-accent); }
+/* The GM's envelope: brief and follow-ups */
+.mql-ui .mql-gm-stamp { position: absolute; top: var(--mb-space-12); right: var(--mb-space-16); padding: 1px var(--mb-space-8); border-width: 2px; font-size: 14px; letter-spacing: 2px; color: #8E3015; transform: rotate(3deg); }
+.mql-ui .is-gm .mql-sheet-head:not(#mb):not(#mb) { padding-right: 9rem; }
+.mql-ui .is-gm section ~ section .mql-sheet-head:not(#mb):not(#mb) { padding-right: 0; }
+.mql-ui .mql-brief dl { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); margin: 0; }
+.mql-ui .mql-brief :is(dt, dd) { margin: 0; padding: var(--mb-space-8) 0; border-bottom: 1px solid color-mix(in srgb, var(--mb-ink-line) 55%, transparent); }
+.mql-ui .mql-brief dt { padding-right: var(--mb-space-18); font: 700 14px/1.55 var(--mb-font-body); text-shadow: none; color: var(--mb-ink-soft); }
+.mql-ui .mql-brief dd { font: 500 15px/1.5 var(--mb-font-body); color: var(--mb-ink); overflow-wrap: anywhere; }
+.mql-ui .is-gm .mql-todo .mql-objective { border-bottom-color: color-mix(in srgb, var(--mb-ink-line) 55%, transparent); }
+.mql-ui .is-gm .mql-objective.is-due .mql-tag { border-color: transparent; background: var(--mb-ink); color: var(--mb-paper); }
+.mql-ui .mql-sealed { display: flex; align-items: flex-start; gap: var(--mb-space-12); margin: 0; padding-right: 8rem; font: 500 15px/1.5 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-sealed i { margin-top: 3px; font-size: 18px; color: #8E3015; }
+.mql-ui .mql-sealed strong { display: block; }
+.mql-ui .mql-sealed .mb-btn:not(#mb):not(#mb) { display: flex; width: auto; margin-top: var(--mb-space-10); }
+.mql-ui :is(.mql-objective-text, .mql-fu-text) em { font-style: normal; opacity: .75; }
 
-/* GM brief: a classified folder */
-.mql-ui .mql-brief {
-  padding: var(--mb-space-10) var(--mb-space-14);
-  border: 1.5px dashed color-mix(in srgb, var(--mb-amber) 55%, transparent);
-  border-radius: var(--mb-radius-ticket);
+/* The printout: continuous paper with sprocket holes, a tear line between sessions (Log tab, Chronicle) */
+.mql-ui .mql-printout {
+  --mql-feed: 26px;
+  position: relative;
+  padding: 0 calc(var(--mql-feed) + var(--mb-space-14)) var(--mb-space-14);
   background:
-    repeating-linear-gradient(135deg, rgba(227, 163, 63, 0.05) 0 10px, transparent 10px 20px),
-    var(--mb-card);
-  color: var(--mb-text);
+    linear-gradient(90deg, transparent calc(var(--mql-feed) - 1px), var(--mb-paper-line) calc(var(--mql-feed) - 1px) var(--mql-feed), transparent var(--mql-feed) calc(100% - var(--mql-feed)), var(--mb-paper-line) calc(100% - var(--mql-feed)) calc(100% - var(--mql-feed) + 1px), transparent calc(100% - var(--mql-feed) + 1px)),
+    radial-gradient(circle at 50% 50%, var(--mql-hole, var(--mb-paper-line)) 0 4px, transparent 4.5px) 0 0 / var(--mql-feed) 24px repeat-y,
+    radial-gradient(circle at 50% 50%, var(--mql-hole, var(--mb-paper-line)) 0 4px, transparent 4.5px) 100% 0 / var(--mql-feed) 24px repeat-y,
+    var(--mb-paper);
+  color: var(--mb-ink);
 }
-.mql-ui .mql-brief-title {
-  font: 700 13px var(--mb-font-head);
-  letter-spacing: 2px;
+.mql-ui .is-log .mql-printout { --mql-hole: var(--mql-board); }
+.mql-ui .mql-print-session { padding-top: var(--mb-space-14); }
+.mql-ui .mql-print-session + .mql-print-session { margin: var(--mb-space-18) calc(-1 * (var(--mql-feed) + var(--mb-space-14))) 0; padding: var(--mb-space-16) calc(var(--mql-feed) + var(--mb-space-14)) 0; border-top: 2px dashed var(--mb-ink-line); }
+.mql-ui .mql-print-head:not(#mb):not(#mb) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  margin: 0 0 var(--mb-space-6);
+  padding: 0;
+  border: none;
+  font: 700 20px/1.2 var(--mb-font-mono);
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--mb-accent-soft);
+  color: var(--mb-ink);
 }
-.mql-ui .mql-brief-title { margin-bottom: var(--mb-space-10); }
-.mql-ui .mql-brief dl {
+.mql-ui .mql-print-quest:not(#mb):not(#mb) {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: var(--mb-space-12) 0 var(--mb-space-4);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font: 700 16px/1.3 var(--mb-font-body);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--mb-ink-line);
+  text-underline-offset: 3px;
+  color: var(--mb-ink);
+}
+.mql-ui .mql-print-quest:not(#mb):not(#mb):hover { text-decoration-color: var(--mb-ink); }
+.mql-ui .mql-print-quest:not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-ink-label); outline-offset: 2px; }
+.mql-ui .mql-print-lines { list-style: none; margin: 0; padding: 0; }
+.mql-ui .mql-print-line {
   display: grid;
-  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
-  gap: var(--mb-space-8) var(--mb-space-14);
+  grid-template-columns: 18px 10.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--mb-space-10);
+  min-height: 34px;
   margin: 0;
+  padding: 2px var(--mb-space-8);
+  color: var(--mb-ink);
 }
-.mql-ui .mql-brief dt {
-  padding-top: 2px;
-  font: 700 11px var(--mb-font-body);
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
-  color: var(--mb-muted);
+.mql-ui .mql-print-line:nth-child(odd) { background: #DFE5D6; }
+.mql-ui .mql-print-icon { text-align: center; font-size: 13px; color: var(--mb-ink-soft); }
+.mql-ui .mql-print-kind { font: 700 14px/1.3 var(--mb-font-mono); color: var(--mb-ink-soft); }
+.mql-ui .mql-print-text { font: 500 15px/1.4 var(--mb-font-body); overflow-wrap: anywhere; }
+.mql-ui .mql-print-line[data-tone="ok"] :is(.mql-print-icon, .mql-print-kind) { color: var(--mb-ink-label); }
+.mql-ui .mql-print-line[data-tone="bad"] :is(.mql-print-icon, .mql-print-kind) { color: #8E3015; }
+.mql-ui .mql-print-line[data-tone="hot"] :is(.mql-print-icon, .mql-print-kind) { color: #7A4B08; }
+.mql-ui .mql-print-line .mb-icon-btn:not(#mb):not(#mb) { font-size: 13px; color: var(--mb-ink-faint); }
+
+/* A narrow printout: what happened on the first line, what it was about below */
+.mql-ui :is(.mql-quest-panel.is-log, .mql-chronicle) { container: mql-print / inline-size; }
+@container mql-print (max-width: 560px) {
+  .mql-ui .mql-printout { --mql-feed: 18px; padding-inline: calc(var(--mql-feed) + var(--mb-space-6)); }
+  .mql-ui .mql-print-session + .mql-print-session { margin-inline: calc(-1 * (var(--mql-feed) + var(--mb-space-6))); padding-inline: calc(var(--mql-feed) + var(--mb-space-6)); }
+  .mql-ui .mql-print-line { grid-template-columns: 18px minmax(0, 1fr) 30px; padding-block: var(--mb-space-6); }
+  .mql-ui .mql-print-text { grid-column: 2; grid-row: 2; }
+  .mql-ui .mql-print-line .mb-icon-btn:not(#mb):not(#mb) { grid-column: 3; grid-row: 1; }
 }
-.mql-ui .mql-brief dd { margin: 0; }
-.mql-ui .mql-brief-locked { margin: 0; font: 400 13px/1.5 var(--mb-font-mono); color: var(--mb-muted); }
 
 /* ======================================================================
    GM windows and dialogs (root .mql-ui.mb-gm): edit window, follow-ups, secret mode,
@@ -803,49 +854,67 @@
 }
 .mql-ui .mql-currency-slot input { width: 4.5rem; }
 
-/* ---------- Follow-ups window ---------- */
+/* ---------- Follow-ups area: slips that have come up again ---------- */
 
-.mql-ui .mql-fu-quest { display: flex; flex-direction: column; gap: var(--mb-space-8); }
-.mql-ui .mql-fu-quest + .mql-fu-quest { margin-top: var(--mb-space-10); }
-.mql-ui .mql-fu-quest-name {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mb-space-8);
+.mql-ui .mql-fu { gap: var(--mb-space-22); }
+.mql-ui .mql-fu > .mb-warning { display: flex; align-items: center; gap: var(--mb-space-12); margin: 0; }
+.mql-ui .mql-fu > .mb-warning span { flex: 1; }
+.mql-ui .mql-fu-head:not(#mb):not(#mb) { margin: 0 0 var(--mb-space-12); padding: 0; border: none; font: 800 18px/1.2 var(--mb-font-head); letter-spacing: 1.2px; text-transform: uppercase; color: var(--mb-white); }
+/* A strip of the quest's folder with its slips */
+.mql-ui .mql-fu-folder { padding: var(--mb-space-12) var(--mb-space-14) var(--mb-space-14); border-radius: var(--mb-radius-ticket); background: var(--mql-board); }
+.mql-ui .mql-fu-folder + .mql-fu-folder { margin-top: var(--mb-space-12); }
+.mql-ui :is(.mql-fu-quest, .mql-fu-from):not(#mb):not(#mb) {
   width: auto;
+  max-width: 100%;
   height: auto;
   min-height: 0;
+  margin: 0;
   padding: 0;
   border: none;
+  border-radius: 0;
   background: none;
   box-shadow: none;
-  font: 700 15px/1.3 var(--mb-font-head);
-  letter-spacing: 1.2px;
-  text-align: left; /* a long name runs over two lines */
-  text-transform: uppercase;
-  color: var(--mb-white);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.mql-ui .mql-fu-quest-name i { flex: none; color: var(--mb-faint); }
-.mql-ui .mql-fu-quest-name:hover { color: var(--mb-accent-soft); }
-.mql-ui .mql-plate.mql-fu-item { flex-wrap: wrap; gap: var(--mb-space-8) var(--mb-space-10); padding: var(--mb-space-8) var(--mb-space-12); }
-.mql-ui .mql-fu-item .mql-follow-up-text { flex: 1 1 100%; }
-.mql-ui .mql-fu-item .mql-follow-up-text p { margin: 0; }
-.mql-ui .mql-plate.mql-overdue { border-left-color: var(--mb-danger); }
-.mql-ui .mql-fu-buttons { display: flex; gap: var(--mb-space-6); margin-left: auto; }
-.mql-ui .mql-fu-upcoming { margin-top: var(--mb-space-10); }
+.mql-ui .mql-fu-quest:not(#mb):not(#mb) { display: block; font: 700 16px/1.25 var(--mb-font-head); letter-spacing: .6px; text-transform: uppercase; text-decoration-color: #8A7A60; color: var(--mb-paper); }
+.mql-ui .mql-fu-quest:not(#mb):not(#mb):hover { text-decoration-color: var(--mb-paper); }
+.mql-ui :is(.mql-fu-quest, .mql-fu-from):not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
+.mql-ui .mql-fu-slips { list-style: none; margin: 0; padding: 0; }
+.mql-ui .mql-fu-slip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--mb-space-10) var(--mb-space-16); margin: var(--mb-space-12) 0 0; padding: 0 var(--mb-space-14) var(--mb-space-14); background: var(--mb-paper); color: var(--mb-ink); box-shadow: 0 2px 5px rgb(0 0 0 / 30%); }
+.mql-ui .mql-fu-tab { grid-column: 1 / -1; justify-self: start; padding: 4px var(--mb-space-10); background: var(--mb-amber); font: 700 13px/1.2 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-fu-slip.is-overdue .mql-fu-tab { background: #8E3015; color: var(--mb-white); }
+.mql-ui .mql-fu-text { align-self: center; min-width: 0; font: 600 17px/1.4 var(--mb-font-body); overflow-wrap: anywhere; }
+.mql-ui .mql-fu-text p { margin: 0; }
+.mql-ui .mql-fu-buttons { display: flex; gap: var(--mb-space-8); }
+.mql-ui .mql-fu-slip .mb-btn.is-ghost:not(#mb):not(#mb) { border-color: var(--mb-ink-line); color: var(--mb-ink); }
+.mql-ui .mql-fu-slip .mb-btn.is-ghost:not(#mb):not(#mb):hover { background: var(--mb-paper-2); }
+.mql-ui .mql-fu-done:not(#mb):not(#mb) { background: var(--mb-ink); color: var(--mb-paper); }
+.mql-ui .mql-fu-done:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-ink-label); color: var(--mb-white); }
+/* On its way: one line each, the next session first */
+.mql-ui .mql-fu-upcoming .mql-fu-head:not(#mb):not(#mb) { margin-bottom: var(--mb-space-4); font-size: 15px; color: var(--mb-text-2); }
+.mql-ui .mql-fu-upcoming ul { list-style: none; margin: 0; padding: 0; }
+.mql-ui .mql-fu-upcoming li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: var(--mb-space-14); min-height: 52px; margin: 0; padding: var(--mb-space-8) 0; border-bottom: 1px solid var(--mb-line); }
+.mql-ui .mql-fu-when { font: 600 14px/1.3 var(--mb-font-body); color: var(--mb-muted); }
+.mql-ui .mql-fu-upcoming .mql-fu-text { font-size: 15px; font-weight: 500; color: var(--mb-text); }
+.mql-ui .mql-fu-from:not(#mb):not(#mb) { display: block; margin-top: 2px; font: 500 13px/1.3 var(--mb-font-body); text-decoration-color: var(--mb-line-3); color: var(--mb-muted); }
+.mql-ui .mql-fu-from:not(#mb):not(#mb):hover { color: var(--mb-white); }
+.mql-ui .mql-fu .mql-none:not(:last-child) { flex: none; padding: var(--mb-space-22) 0; }
+@container mql-log (max-width: 700px) {
+  .mql-ui .mql-fu-slip { grid-template-columns: minmax(0, 1fr); }
+  .mql-ui .mql-fu-buttons { justify-content: flex-end; flex-wrap: wrap; }
+}
 
-/* ---------- Chronicle area ---------- */
+/* ---------- Chronicle area: the printout, with its bar on top ---------- */
 
+.mql-ui .mql-chronicle { gap: 0; padding: 0 var(--mb-space-22) var(--mb-space-22); }
 /* The menu would grow as wide as the longest quest name: it stays put, and makes room for the button */
-.mql-ui .mql-chronicle-bar { display: flex; align-items: center; gap: var(--mb-space-12); }
+.mql-ui .mql-chronicle-bar { position: sticky; top: 0; z-index: 2; flex: none; display: flex; align-items: center; gap: var(--mb-space-12); padding: var(--mb-space-12) 0; background: var(--mb-main); }
 .mql-ui .mql-chronicle-pick { flex: 0 1 26rem; min-width: 0; }
 .mql-ui .mql-chronicle-pick select { flex: 1; min-width: 0; text-overflow: ellipsis; }
 .mql-ui .mql-chronicle-copy { flex: none; margin-left: auto; }
-/* A session's copy button sits at the end of its title line */
-.mql-ui .mql-chronicle-session > .mb-section-head > .mb-icon-btn:not(#mb):not(#mb) { order: 3; width: 26px; height: 26px; font-size: 13px; }
-.mql-ui .mql-chronicle-session { display: flex; flex-direction: column; gap: var(--mb-space-14); }
-.mql-ui .mql-chronicle-session > .mb-section-head { margin: 0; }
-.mql-ui .mql-chronicle-quest { display: flex; flex-direction: column; gap: var(--mb-space-8); }
+.mql-ui .mql-chronicle .mql-printout { --mql-hole: var(--mb-main); flex: none; }
 
 /* ---------- Secret mode window ---------- */
 

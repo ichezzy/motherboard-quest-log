@@ -18,6 +18,7 @@ import { openGroupBoard } from "./group-board.mjs";
 import { trackerShown, toggleTracker } from "./tracker.mjs";
 import { visibleSeries } from "./series.mjs";
 import { progressBoxes } from "./next-step.mjs";
+import { openSecretConfig } from "./secret.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -43,6 +44,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
       later: (event, target) => markFollowUp(target.dataset.uuid, target.dataset.id, "later"),
       openQuest: QuestLog.#onOpenQuest,
       groupBoard: () => openGroupBoard(),
+      secret: () => openSecretConfig(),
       tracker: () => toggleTracker()
     }
   };

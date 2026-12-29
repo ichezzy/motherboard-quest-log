@@ -12,12 +12,23 @@
 {{/if}}
 {{/if}}
 {{/inline}}
-{{#*inline "sectionHead"}}
-<div class="mb-section-head">
-  <span class="mb-pill">{{title}}</span>
-  {{#if gmOnly}}<span class="mb-chip">{{localize "MQL.View.GMOnly"}}</span>{{/if}}
-  {{#if help}}<span class="mb-help" data-tooltip="{{help}}" aria-label="{{help}}">?</span>{{/if}}
-</div>
+{{!-- The follow-ups in the GM's envelope: the same boxes as the to-do list --}}
+{{#*inline "followUps"}}
+{{#if followUps.length}}
+<section class="mql-follow-ups">
+  <h4 class="mql-sheet-head">{{localize "MQL.View.FollowUps"}}</h4>
+  <ul class="mql-todo">
+    {{#each followUps}}
+    <li class="mql-objective {{#if done}}mql-done{{/if}} {{#if due}}is-due{{/if}}">
+      <button type="button" class="mql-box" data-mql-action="toggle-follow-up" data-id="{{id}}" aria-pressed="{{#if done}}true{{else}}false{{/if}}"
+              data-tooltip="{{localize "MQL.View.ToggleDone"}}" aria-label="{{localize "MQL.View.ToggleDone"}}">{{#if done}}<i class="fa-solid fa-check" inert></i>{{/if}}</button>
+      <span class="mql-objective-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}</span>
+      <span class="mql-tag">{{tag}}</span>
+    </li>
+    {{/each}}
+  </ul>
+</section>
+{{/if}}
 {{/inline}}
 {{!-- One objective on the to-do list --}}
 {{#*inline "objective"}}
@@ -272,51 +283,38 @@
   {{/if}}
 
   {{#if log.length}}
-  {{!-- What the players saw happen, by session (the newest first) --}}
+  {{!-- What the players saw happen, by session (the newest first): a printout --}}
   <div class="mql-quest-panel is-log" data-mql-panel="log" role="tabpanel" {{#unless tab.log}}hidden{{/unless}}>
-  {{#each log}}
-  <section class="mql-log-session">
-    {{> sectionHead title=title}}
-    <ul class="mb-stack">
-      {{#each entries}}{{> "modules/motherboard-quest-log/templates/log-entry.hbs"}}{{/each}}
-    </ul>
-  </section>
-  {{/each}}
+    <div class="mql-printout">
+      {{#each log}}
+      <section class="mql-print-session">
+        <h4 class="mql-print-head">{{title}}</h4>
+        <ul class="mql-print-lines">
+          {{#each entries}}{{> "modules/motherboard-quest-log/templates/log-entry.hbs"}}{{/each}}
+        </ul>
+      </section>
+      {{/each}}
+    </div>
   </div>
   {{/if}}
 
   {{#if gmPanel}}
-  {{!-- GM only: the brief and the follow-ups --}}
+  {{!-- GM only, a sealed envelope: the brief and the follow-ups - those first while one of them is due --}}
   <div class="mql-quest-panel is-gm" data-mql-panel="gm" role="tabpanel" {{#unless tab.gm}}hidden{{/unless}}>
+  <span class="mb-stamp mql-gm-stamp">{{localize "MQL.View.GMOnly"}}</span>
+  {{#if followUpsFirst}}{{> followUps}}{{/if}}
   {{#if briefLocked}}
-  <p class="mql-brief mql-brief-locked"><i class="fa-solid fa-key" inert></i> {{localize "MQL.View.Brief"}}: {{briefLocked}}</p>
+  <p class="mql-sealed"><i class="fa-solid fa-key" inert></i> <span><strong>{{localize "MQL.View.Brief"}}</strong> {{briefLocked}}
+    <button type="button" class="mb-btn" data-mql-action="open-secret">{{localize "MQL.Secret.Enter"}}</button></span></p>
   {{else if brief.length}}
   <section class="mql-brief">
-    <div class="mql-brief-title"><i class="fa-solid fa-user-secret" inert></i> {{localize "MQL.View.Brief"}}</div>
+    <h4 class="mql-sheet-head">{{localize "MQL.View.Brief"}}</h4>
     <dl>
       {{#each brief}}<dt>{{label}}</dt><dd>{{{html}}}</dd>{{/each}}
     </dl>
   </section>
   {{/if}}
-
-  {{#if followUps.length}}
-  <section class="mql-follow-ups">
-    {{> sectionHead title=(localize "MQL.View.FollowUps")}}
-    <ul class="mb-stack">
-      {{#each followUps}}
-      <li class="mql-plate mql-follow-up {{#if done}}mql-done{{/if}} {{#if due}}mql-due{{/if}}">
-        <button type="button" class="mb-icon-btn mql-check" data-mql-action="toggle-follow-up" data-id="{{id}}"
-                data-tooltip="{{localize "MQL.View.ToggleDone"}}" aria-label="{{localize "MQL.View.ToggleDone"}}">
-          <i class="{{#if done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}" inert></i>
-        </button>
-        <span class="mql-follow-up-text">{{#if html}}{{{html}}}{{else}}<em>{{placeholder}}</em>{{/if}}</span>
-        <span class="mb-chip {{#if due}}is-warn{{/if}}">{{tag}}</span>
-      </li>
-      {{/each}}
-    </ul>
-  </section>
-  {{/if}}
-
+  {{#unless followUpsFirst}}{{> followUps}}{{/unless}}
   </div>
   {{/if}}
 

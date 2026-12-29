@@ -129,10 +129,11 @@
   position: absolute;
   top: 0.15rem;
   right: 0.15rem;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.9rem;
+  height: 1.9rem;
   min-height: 0;
   padding: 0;
+  font-size: 17px;
   display: grid;
   place-items: center;
   border: none;
@@ -142,18 +143,18 @@
   opacity: 0.8;
 }
 .mql-board .mql-card-check:hover { opacity: 1; }
-.mql-board .mql-card-clue:has(.mql-card-check) { padding-right: 1.7rem; }
+.mql-board .mql-card-clue:has(.mql-card-check) { padding-right: 2.1rem; }
 /* GM: a clue that waits for something - right below the tick box */
-.mql-board .mql-card-waits { position: absolute; top: 1.75rem; right: 0.15rem; width: 1.5rem; text-align: center; font-size: 11px; cursor: help; }
-.mql-board .mql-card-clue:has(.mql-card-waits) { min-height: 3.2rem; }
+.mql-board .mql-card-waits { position: absolute; top: 2.1rem; right: 0.15rem; width: 1.9rem; text-align: center; font-size: 11px; cursor: help; }
+.mql-board .mql-card-clue:has(.mql-card-waits) { min-height: 3.6rem; }
 .mql-board span.mql-card-check { cursor: help; opacity: 0.55; }
 
 .mql-board .mql-card-clue.mql-unfound {
-  opacity: 0.45;
+  opacity: 0.72;
   filter: grayscale(1);
   border-style: dashed;
 }
-.mql-board .mql-card-clue.mql-unfound:hover { opacity: 0.8; }
+.mql-board .mql-card-clue.mql-unfound:hover { opacity: 1; }
 
 /* A clue this browser hasn't seen yet lights up twice. */
 .mql-board :is(.mql-card-clue, .mql-card-conclusion).mql-new { animation: mql-new-clue 1.6s ease-out 2; }
