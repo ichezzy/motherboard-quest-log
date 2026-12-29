@@ -1,12 +1,13 @@
 /** What objectives and clues wait for: the rules (waiting-logic.mjs), and end to end from quest to quest (stand-in.mjs). */
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { blankClue, blankConclusion, blankNext } from "../scripts/logic.mjs";
-import { waitRef, parseWait, waitsOn, addWait, removeWait, isMet, wakeClues, settle } from "../scripts/waiting-logic.mjs";
+import { blankClue, blankConclusion, blankNext, seenObjectives } from "../scripts/logic.mjs";
+import { waitRef, parseWait, waitsOn, addWait, removeWait, isMet, settle } from "../scripts/waiting-logic.mjs";
 import { clearQuests, quest, settled } from "./stand-in.mjs";
 
 const { waitLabels, waitChoices } = await import("../scripts/waiting.mjs");
 const { toggleConclusion } = await import("../scripts/conclusions.mjs");
+const { toggle } = await import("../scripts/quest-view.mjs");
 
 const objective = (id, extra = {}) => ({ id, text: id, revealed: true, done: false, optional: false, sub: false, after: [], ...extra });
 const clue = (id, after = [], extra = {}) => ({ ...blankClue(id, "c"), text: id, after, ...extra });
@@ -19,6 +20,9 @@ const set = async (page, list, id, patch) => {
   await page.update({ [`system.${list}`]: structuredClone(page.system[list]).map(e => (e.id === id ? { ...e, ...patch } : e)) });
   await settled();
 };
+
+/** The clues after an update, with everything that follows from it; null if nothing does. */
+const wakeClues = own => settle(own)?.clues ?? null;
 
 beforeEach(clearQuests);
 
@@ -191,7 +195,7 @@ test("an objective ticked off hands out the clue in the same save: logged, and g
   assert.deepEqual([found(a), a.system.clues[0].auto], [[], false], "given by itself, unticked by hand");
   await set(a, "clues", "k1", { found: true });
   await set(a, "objectives", "o1", { done: false });
-  assert.deepEqual(found(a), ["k1"]);
+  assert.deepEqual([found(a), kinds(a)], [[], []], "ticked again once its time had come: goes with the chain");
 });
 
 test("from quest to quest: objective → clue → clue elsewhere → clue in a third quest, and all of it back", async () => {
@@ -268,4 +272,165 @@ test("in words and as a menu: gone things are left out, a conclusion as a clue i
   assert.deepEqual(await values(""), [["objective:o1:"], ["clue:k1:"], ["conclusion:c:"], ["quest:completed:", "quest:failed:", "quest:any:"]]);
   assert.deepEqual(await values("B"), [["quest:completed:B", "quest:failed:B", "quest:any:B"], ["objective:o9:B"], ["conclusion:c:B"]]);
   assert.deepEqual(await waitChoices(a, "Gone"), []);
+});
+
+/* ---------- Taking back, all the way ---------- */
+
+test("deleted is taken back: what it set off goes, here and in other quests - or stays, if it is only tidied away", async () => {
+  const build = () => [
+    quest("A", state({ objectives: [objective("o1"), hiddenObjective("o2", ["clue:k1:"])], clues: [clue("k1")] })),
+    quest("B", state({ objectives: [hiddenObjective("o1", ["clue:k1:A"])], clues: [clue("k1", ["objective:o1:"])] }))
+  ];
+  const run = async options => {
+    clearQuests();
+    const [a, b] = build();
+    await set(a, "clues", "k1", { found: true });
+    await set(b, "objectives", "o1", { done: true });
+    assert.deepEqual([flags(a.system.objectives), flags(b.system.objectives), found(b)], [[[true, false], [true, false]], [[true, true]], ["k1"]]);
+    await a.update({ system: { clues: [] } }, options);
+    await settled();
+    return [a, b];
+  };
+  const [a, b] = await run({});
+  assert.deepEqual([flags(a.system.objectives), flags(b.system.objectives), found(b)], [[[true, false], [false, false]], [[false, false]], []]);
+  assert.deepEqual([kinds(a), kinds(b)], [[], []]);
+  const [c, d] = await run({ mqlKeep: true });
+  assert.deepEqual([flags(c.system.objectives), flags(d.system.objectives), found(d)], [[[true, false], [true, false]], [[true, true]], ["k1"]]);
+  assert.deepEqual([kinds(c), kinds(d)], [["objective-revealed", "clue"], ["objective-revealed", "objective-done", "clue"]]);
+});
+
+test("a conclusion deleted: the clue it is elsewhere goes, too", async () => {
+  const a = quest("A", state());
+  const b = quest("B", state({ clues: [clue("x", [], { source: "c", quest: "A" })], objectives: [hiddenObjective("o1", ["conclusion:c:A"])] }));
+  await toggleConclusion(a, "c");
+  await settled();
+  assert.deepEqual([found(b), flags(b.system.objectives)], [["x"], [[true, false]]]);
+  await a.update({ system: { conclusions: [] } });
+  await settled();
+  assert.deepEqual([found(b), b.system.clues[0].text, flags(b.system.objectives), kinds(b)], [[], "", [[false, false]], []]);
+});
+
+test("a chain that runs through several quests and comes together again goes back completely", async () => {
+  const a = quest("A", state({ objectives: [objective("o1")] }));
+  const b = quest("B", state({ clues: [clue("k1", ["objective:o1:A"])] }));
+  const c = quest("C", state({ objectives: [hiddenObjective("o1", ["objective:o1:A", "clue:k1:B"])] }));
+  await set(a, "objectives", "o1", { done: true });
+  assert.deepEqual(flags(c.system.objectives), [[true, false]]);
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual([found(b), flags(c.system.objectives), kinds(c)], [[], [[false, false]], []]);
+});
+
+test("linked afterwards, or opened once its time had come: it belongs to the chain", async () => {
+  const a = quest("A", state({ objectives: [objective("o1", { done: true })], clues: [clue("k1", [], { found: true }), clue("k2", ["objective:o1:"]), clue("k3", ["objective:o1:"], { found: true })] }));
+  await set(a, "clues", "k1", { after: ["objective:o1:"] });
+  await set(a, "clues", "k2", { found: true });
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual(found(a), ["k3"], "found before, and not touched since: the GM's");
+});
+
+test("ticked by hand before its time: stays", async () => {
+  const a = quest("A", state({ objectives: [objective("o1")], clues: [clue("k1", ["objective:o1:"])] }));
+  await set(a, "clues", "k1", { found: true });
+  await set(a, "objectives", "o1", { done: true });
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual(found(a), ["k1"]);
+});
+
+test("the edit window's form doesn't know the mark: it stays", async () => {
+  const a = quest("A", state({ objectives: [objective("o1"), hiddenObjective("o2", ["o1"])], clues: [clue("k1", ["objective:o1:"])] }));
+  await set(a, "objectives", "o1", { done: true });
+  await a.update({ system: { objectives: a.system.objectives.map(({ auto, ...rest }) => ({ ...rest, text: rest.text + "!", auto: false })), clues: a.system.clues.map(c => ({ ...c, text: "new", auto: false })) } });
+  assert.deepEqual([a.system.objectives[1].auto, a.system.clues[0].auto], [true, true]);
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual([flags(a.system.objectives), found(a)], [[[true, false], [false, false]], []]);
+});
+
+test("sub-objectives prepared under a main one that waits: come with it - also the second time", async () => {
+  const a = quest("A", state({ objectives: [objective("o1"), hiddenObjective("m", ["o1"]), objective("s", { sub: true }), hiddenObjective("t", ["o1"], { sub: true })] }));
+  const seen = () => seenObjectives(a.system.objectives).map(x => [x.revealed, x.done]);
+  assert.deepEqual(seen().slice(1), [[false, false], [false, false], [false, false]]);
+  for (let round = 0; round < 2; round++) {
+    await set(a, "objectives", "o1", { done: true });
+    assert.deepEqual(seen().slice(1), [[true, false], [true, false], [true, false]]);
+    await set(a, "objectives", "s", { done: true });
+    await set(a, "objectives", "o1", { done: false });
+    assert.deepEqual(seen().slice(1), [[false, false], [false, false], [false, false]]);
+    assert.equal(a.system.objectives[2].done, false, "back to the start");
+  }
+  assert.deepEqual(kinds(a), []);
+});
+
+test("a sub-objective that comes by itself brings a plain hidden main one along, and takes it away again", async () => {
+  const a = quest("A", state({ objectives: [objective("o1"), objective("m", { revealed: false }), hiddenObjective("s", ["o1"], { sub: true })] }));
+  await set(a, "objectives", "o1", { done: true });
+  assert.deepEqual(flags(a.system.objectives), [[true, true], [true, false], [true, false]]);
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual(flags(a.system.objectives), [[true, false], [false, false], [false, false]]);
+});
+
+test("a quest that came next goes back even if the chain had gone on into it", async () => {
+  const a = quest("A", state({ next: [{ ...blankNext("n"), quest: "C" }] }));
+  const b = quest("B", state({ clues: [clue("k1", ["quest:completed:A"])] }));
+  const c = quest("C", state({ status: "hidden", objectives: [objective("o1")], clues: [clue("k1", ["clue:k1:B"])] }));
+  await a.update({ "system.status": "completed" });
+  await settled();
+  assert.deepEqual([c.system.status, found(b), found(c)], ["active", ["k1"], ["k1"]]);
+  await a.update({ "system.status": "active" });
+  await settled();
+  assert.deepEqual([c.system.status, found(b), found(c), kinds(c)], ["hidden", [], [], []]);
+  // Something the group did in it: it stays, and the GM is told.
+  await a.update({ "system.status": "completed" });
+  await settled();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  await set(c, "objectives", "o1", { done: true });
+  const told = [];
+  ui.notifications.info = text => told.push(text);
+  await a.update({ "system.status": "active" });
+  await settled();
+  assert.equal(c.system.status, "active");
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.deepEqual(told, ["MQL.Wait.NextStays", "MQL.Wait.TakenBack"], "one notice for everything");
+});
+
+test("quick clicks: each waits for its turn, and nothing gets lost", async () => {
+  const a = quest("A", state({ objectives: [objective("o1"), objective("o2"), hiddenObjective("o3", ["clue:k1:B"])], clues: [clue("k1"), clue("k2", ["objective:o1:"])] }));
+  const b = quest("B", state({ clues: [clue("k1", ["objective:o1:A"])] }));
+  toggle(a, "objectives", "o1", "done");
+  toggle(a, "clues", "k1", "found");
+  toggle(a, "objectives", "o2", "done");
+  await settled();
+  assert.deepEqual([flags(a.system.objectives), found(a), found(b)], [[[true, true], [true, true], [true, false]], ["k1", "k2"], ["k1"]]);
+  assert.deepEqual(kinds(a).sort(), ["clue", "clue", "objective-done", "objective-done", "objective-revealed"]);
+  for (const [list, id, key] of [["objectives", "o2", "done"], ["clues", "k1", "found"], ["objectives", "o1", "done"]]) toggle(a, list, id, key);
+  await settled();
+  assert.deepEqual([flags(a.system.objectives), found(a), found(b), kinds(a), kinds(b)], [[[true, false], [true, false], [false, false]], [], [], [], []]);
+});
+
+test("a main objective that came along goes with what brought it - unless the GM has done something with it since", async () => {
+  // m is hidden, p prepared under it, h hidden; s comes by itself and brings m along (p shows up with it)
+  const start = async () => {
+    clearQuests();
+    const a = quest("A", state({ objectives: [objective("o1"), objective("m", { revealed: false }), objective("p", { sub: true }), objective("h", { sub: true, revealed: false }), hiddenObjective("s", ["o1"], { sub: true })] }));
+    await set(a, "objectives", "o1", { done: true });
+    assert.deepEqual(shown(a), ["o1", "m", "p", "s"]);
+    return a;
+  };
+  const shown = a => seenObjectives(a.system.objectives).filter(o => o.revealed).map(o => o.id);
+  const a = await start();
+  await set(a, "objectives", "o1", { done: false });
+  assert.deepEqual([shown(a), kinds(a)], [["o1"], []]);
+  const opened = await start();
+  await set(opened, "objectives", "h", { revealed: true });
+  await set(opened, "objectives", "o1", { done: false });
+  assert.deepEqual(shown(opened), ["o1", "m", "p", "h"], "another one opened by hand");
+  const hidden = await start();
+  await set(hidden, "objectives", "s", { revealed: false });
+  assert.deepEqual(shown(hidden), ["o1", "m", "p"], "s hidden by hand");
+  await set(hidden, "objectives", "o1", { done: false });
+  assert.deepEqual(shown(hidden), ["o1", "m", "p"]);
+  const deleted = await start();
+  await deleted.update({ "system.objectives": deleted.system.objectives.filter(o => o.id !== "s") });
+  assert.deepEqual(shown(deleted), ["o1", "m", "p"], "s deleted");
+  await set(deleted, "objectives", "p", { done: true });
+  assert.deepEqual(shown(deleted), ["o1", "m", "p"], "and still there after the next change");
 });

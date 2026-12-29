@@ -3,23 +3,26 @@
  *
  * An objective, a clue or a prepared text can wait for an objective, a clue, a conclusion or the end of
  * a quest - in its own quest or in any other (its After field, waiting-logic.mjs). When all of it has
- * happened, it opens, announced and logged as if the GM had done it; when something is taken back, it
- * closes and its log entry goes. Clues and texts the GM opened by hand stay; an objective always goes
- * back to the start, unticked, with everything that waits for it. Conclusions never open by themselves:
- * working those out is the group's part.
+ * happened, it opens, announced and logged as if the GM had done it; when something is taken back or
+ * deleted, it closes and its log entry goes - an objective back to the start, unticked - with everything
+ * that waits for it in turn. What the GM opened before its time stays (waiting-logic.mjs). Conclusions
+ * never open by themselves: working those out is the group's part.
  *
  * Objectives and clues of the same quest open in the update itself, before the chronicle writes its
  * entries - as do main objectives whose sub-objectives are done. Other quests get an update of their
  * own, on the client that made the change (the GM's) - and so do prepared texts, also those of the same
- * quest: in secret mode they have to be decrypted first, which an update can't wait for.
+ * quest: in secret mode they have to be decrypted first, which an update can't wait for. What closed in
+ * other quests, the GM is told once everything is done.
+ *
+ * Update option mqlKeep: what this update deletes is only tidied away - what it set off stays.
  */
 import { MODULE_ID, PAGE_TYPE } from "./constants.mjs";
 import { NEXT_WHEN, plainLabel } from "./logic.mjs";
-import { WAIT_PARTS, waitRef, parseWait, isMet, waitsOn, settle, wakeTexts } from "./waiting-logic.mjs";
+import { WAIT_PARTS, waitRef, parseWait, isMet, waitsOn, settle, wakeTexts, adopt, openedBy, closedIn } from "./waiting-logic.mjs";
 import { allQuests } from "./visibility.mjs";
 import { conclusionsOf } from "./conclusions.mjs";
 import { openSecrets, saveSecrets } from "./secret.mjs";
-import { inOrder } from "./queue.mjs";
+import { inOrder, whenIdle } from "./queue.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -53,13 +56,16 @@ const standing = uuid => {
 };
 
 export function registerWaiting() {
-  Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
-    if (page.type !== PAGE_TYPE || !WAIT_PARTS.some(key => key in (changes.system ?? {}))) return;
+  Hooks.on("preUpdateJournalEntryPage", (page, changes, options) => {
+    if (page.type !== PAGE_TYPE || ![...WAIT_PARTS, "texts"].some(key => key in (changes.system ?? {}))) return;
     if (!known.has(page.uuid)) known.set(page.uuid, stateOf(page));
     const was = partsOf(page._source.system);
     const changed = WAIT_PARTS.filter(key => (key === "status" ? changes.system.status : Array.isArray(changes.system[key])));
     const is = { ...was, ...Object.fromEntries(changed.map(key => [key, changes.system[key]])) };
-    Object.assign(changes.system, settle({ was, is }, standing));
+    if (Array.isArray(changes.system.texts)) {
+      changes.system.texts = adopt("texts", page._source.system.texts, changes.system.texts, { was, is }, standing) ?? changes.system.texts;
+    }
+    if (changed.length) Object.assign(changes.system, settle({ was, is }, standing, { keep: options?.mqlKeep }));
   });
 
   Hooks.on("updateJournalEntryPage", (page, changes, options, userId) => {
@@ -68,9 +74,10 @@ export function registerWaiting() {
     const is = stateOf(page);
     known.set(page.uuid, is);
     if (userId !== game.user.id || !WAIT_PARTS.some(key => key in (changes.system ?? {}))) return;
+    const keep = Boolean(options?.mqlKeep);
     inOrder("Waiting", async () => {
-      await openPrepared(page, { was, is });
-      await wakeOthers(page.uuid, { was, is });
+      await openPrepared(page, { was, is }, standing, keep);
+      await wakeOthers(page.uuid, { was, is }, keep);
     });
   });
 
@@ -78,32 +85,85 @@ export function registerWaiting() {
 }
 
 /** Objectives, clues and texts in other quests that wait for something in this one. */
-async function wakeOthers(uuid, change) {
+async function wakeOthers(uuid, change, keep) {
   const other = quest => (quest === uuid ? change : standing(quest));
   for (const quest of allQuests()) {
     if (quest.uuid === uuid) continue;
-    const { objectives = [], clues = [], texts = [] } = quest._source.system;
+    const before = { ...quest._source.system };
+    const { objectives = [], clues = [], texts = [] } = before;
     if ([...objectives, ...clues].some(entry => waitsOn(entry, uuid))) {
-      const woken = settle(standing(quest.uuid), other);
+      const woken = settle(standing(quest.uuid), other, { keep });
       if (woken) await quest.update({ system: woken });
     }
-    if (texts.some(text => waitsOn(text, uuid))) await openPrepared(quest, standing(quest.uuid), other);
+    if (texts.some(text => waitsOn(text, uuid))) await openPrepared(quest, standing(quest.uuid), other, keep);
+    tellClosed(quest, before);
   }
 }
 
+/* What went back in other quests: one notice for the GM, once everything is done - and a moment later, as
+   the GM may be taking back more than one thing, and hidden quests come last (next-quests.mjs). */
+
+const takenBack = new Map();
+const MOMENT = 250;
+
+/** What closed in another quest since `before` (its system data). */
+export function tellClosed(quest, before) {
+  const closed = before.status === "hidden" ? 0 : closedIn(before, quest._source.system);
+  if (closed) tellTakenBack(quest.name, closed);
+}
+
+/** @param {number} n   how many entries closed; 0 = the quest itself is hidden again */
+export function tellTakenBack(name, n) {
+  if (!takenBack.size) {
+    whenIdle().then(() => new Promise(resolve => setTimeout(resolve, MOMENT))).then(whenIdle).then(() => {
+      const list = [...takenBack].map(([quest, count]) => F(count ? "MQL.Wait.TakenBackIn" : "MQL.Wait.TakenBackQuest", { quest, n: count }));
+      takenBack.clear();
+      ui.notifications.info(F("MQL.Wait.TakenBack", { list: list.join(", ") }));
+    });
+  }
+  takenBack.set(name, n && takenBack.get(name) !== 0 ? (takenBack.get(name) ?? 0) + n : 0);
+}
+
 /** Prepared texts of a quest: revealed or taken back. In secret mode that needs the secret word. */
-async function openPrepared(page, own, other = standing) {
-  if (!wakeTexts(page._source.system.texts, own, other)) return;
+async function openPrepared(page, own, other, keep) {
+  if (!wakeTexts(page._source.system.texts, own, other, { keep })) return;
   try {
     const { texts } = await openSecrets(page);
     // Nothing written yet: it stays closed, or it would be out as soon as the GM writes it.
-    const woken = wakeTexts(texts, own, other)?.map((text, i) => (text.text.trim() ? text : texts[i]));
+    const woken = wakeTexts(texts, own, other, { keep })?.map((text, i) => (text.text.trim() ? text : texts[i]));
     if (woken?.some((text, i) => text !== texts[i] && text.revealed !== texts[i].revealed)) await saveSecrets(page, { texts: woken });
   } catch (err) {
     console.warn(`${MODULE_ID} | Waiting`, err);
     ui.notifications.warn(F("MQL.Text.Stuck", { quest: page.name }));
   }
 }
+
+/* ---------- Deleting ---------- */
+
+/**
+ * What stands open because of some entries of a quest, or because of the quest itself: goes with them if
+ * they are taken back. For the GM.
+ * @param {JournalEntryPage} page
+ * @param {string[]|null} refs   the entries (waitRef, without the quest); null = the whole quest
+ * @returns {Array<{kind: string, label: string, quest: string}>}   quest: the name of the one it is in, if another
+ */
+export function setOffBy(page, refs = null) {
+  const known = refs && new Set(refs);
+  const list = [];
+  for (const quest of allQuests()) {
+    if (quest.uuid === page.uuid && !refs) continue;
+    const from = quest.uuid === page.uuid ? "" : page.uuid;
+    const hits = openedBy(quest._source.system, wait => wait.quest === from && (!known || known.has(waitRef(wait.kind, wait.id)))
+      && isMet(wait, partsOf(page._source.system)));
+    for (const { part, entry, index } of hits) {
+      const kind = KIND_OF[part];
+      list.push({ kind, label: nameOf(entry, kind, index), quest: from && quest.name });
+    }
+  }
+  return list;
+}
+
+const KIND_OF = { objectives: "objective", clues: "clue", texts: "text" };
 
 /* ---------- Showing and picking it ---------- */
 

@@ -242,8 +242,37 @@
       "Unnamed": {
         "objective": "Objective {n}",
         "clue": "Clue {n}",
-        "conclusion": "Conclusion {n}"
-      }
+        "conclusion": "Conclusion {n}",
+        "text": "Text {n}"
+      },
+      "TakenBack": "Taken back as well: {list}",
+      "TakenBackIn": "{quest} ({n})",
+      "TakenBackQuest": "{quest} (hidden again)",
+      "NextStays": "“{quest}” stays open: something has happened in it already."
+    },
+    "Delete": {
+      "Title": {
+        "objective": "Delete objective",
+        "clue": "Delete clue",
+        "conclusion": "Delete conclusion"
+      },
+      "Lead": {
+        "objective": "Delete this objective?",
+        "clue": "Delete this clue?",
+        "conclusion": "Delete this conclusion and its clues?"
+      },
+      "SetOff": "It has set something off:",
+      "Kind": {
+        "objective": "Objective",
+        "clue": "Clue",
+        "text": "Text",
+        "quest": "Quest"
+      },
+      "Entry": "{kind}: {label}",
+      "EntryIn": "{kind}: {label} (in {quest})",
+      "More": "and {n} more",
+      "Back": "Delete and take back",
+      "Keep": "Delete only"
     },
     "Text": {
       "Title": "Text for later",
@@ -549,7 +578,8 @@
         "document": "Document",
         "quest": "Quest",
         "link": "Link"
-      }
+      },
+      "TakenBack": "{kind} · taken back"
     }
   }
 }

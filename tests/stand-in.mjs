@@ -1,6 +1,7 @@
 /**
  * A tiny stand-in for Foundry's documents and hooks, with the module's real hooks for
- * conclusions, waiting (with the order of objectives), the chronicle and next quests registered. For tests that follow a change from quest to quest.
+ * conclusions, waiting (with the order of objectives), the chronicle, next quests and clue links registered.
+ * For tests that follow a change from quest to quest.
  */
 import { PAGE_TYPE } from "../scripts/constants.mjs";
 
@@ -21,11 +22,11 @@ const diff = (source, changes) => Object.fromEntries(Object.entries(changes)
 globalThis.Hooks = {
   on: (name, fn) => hooks.set(name, [...(hooks.get(name) ?? []), fn]),
   call: (name, ...args) => { for (const fn of hooks.get(name) ?? []) fn(...args); },
-  callAll() {}
+  once() {}, callAll() {}
 };
 let ids = 0;
-globalThis.foundry = { utils: {
-  deepClone: clone, randomID: () => `id${++ids}`,
+globalThis.foundry = { abstract: { Document: class {} }, utils: {
+  debounce: fn => fn, deepClone: clone, randomID: () => `id${++ids}`,
   mergeObject: (a, b, { inplace = true } = {}) => merge(inplace ? a : clone(a), b)
 } };
 export const pages = [];
@@ -37,6 +38,10 @@ globalThis.game = {
 };
 globalThis.ui = { notifications: { error: msg => { throw new Error(msg); }, warn() {}, info() {} } };
 globalThis.fromUuidSync = uuid => pages.find(p => p.uuid === uuid) ?? null;
+
+/** How long an update takes: the way to the server and back. */
+let trip = () => new Promise(resolve => setTimeout(resolve, 2));
+export const noDelay = () => { trip = () => new Promise(resolve => setImmediate(resolve)); };
 
 /** A quest page with its hooks: `update` works like Foundry's. */
 export function quest(id, system = {}) {
@@ -50,7 +55,7 @@ export function quest(id, system = {}) {
       const changes = { system: diff(this._source.system, clone(system)) };
       if (!Object.keys(changes.system).length) return;
       Hooks.call("preUpdateJournalEntryPage", this, changes, options, "gm");
-      await new Promise(resolve => setTimeout(resolve, 2)); // the way to the server and back
+      await trip();
       merge(this._source.system, changes.system);
       Hooks.call("updateJournalEntryPage", this, changes, options, "gm");
     }
@@ -63,15 +68,20 @@ const { registerConclusions } = await import("../scripts/conclusions.mjs");
 const { registerWaiting } = await import("../scripts/waiting.mjs");
 const { registerChronicle } = await import("../scripts/chronicle.mjs");
 const { registerNextQuests } = await import("../scripts/next-quests.mjs");
-const { inOrder } = await import("../scripts/queue.mjs");
+const { registerClues } = await import("../scripts/clues.mjs");
+const { whenIdle } = await import("../scripts/queue.mjs");
 registerConclusions();
 registerWaiting();
 registerChronicle();
 registerNextQuests();
+registerClues();
 
-/** Everything a change set off in other quests is done - also what that set off in turn. */
+/** Everything a change set off in other quests is done - also what that set off in turn, and what waits for the end of it all. */
 export async function settled() {
-  for (let round = 0; round < 10; round++) await inOrder("test", async () => {});
+  for (let round = 0; round < 6; round++) {
+    await whenIdle();
+    await Promise.resolve();
+  }
 }
 
 /** A fresh world: every quest deleted. */

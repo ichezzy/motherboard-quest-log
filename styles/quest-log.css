@@ -358,6 +358,11 @@
 /* Not in the kit on purpose (it would move Ferrond's loot legend): no margin on paragraphs in the main block */
 .mql-ui.mb-gm .mb-gm-main > p { margin: 0; }
 
+/* Before deleting: what it has set off */
+.mql-ui .mql-set-off { margin: 0; padding: 0 0 0 var(--mb-space-18); list-style: square; }
+.mql-ui .mql-set-off li { margin: 0; font: 400 13px/1.6 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
+.mql-ui .mql-set-off li::marker { color: var(--mb-accent); }
+
 /* ---------- Edit window (journal page sheet in edit mode; the kit's mb-page-sheet does the frame) ---------- */
 
 .mql-ui .mql-edit-basics,

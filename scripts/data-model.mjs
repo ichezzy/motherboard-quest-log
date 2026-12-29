@@ -76,7 +76,9 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         sub: new BooleanField({ initial: false }),
         // Waits for these things to happen, here (objectives: only ones above it) or in other quests:
         // revealed by itself then, hidden and unticked when one is taken back (waiting.mjs)
-        after: new ArrayField(new StringField({ required: true, blank: false }))
+        after: new ArrayField(new StringField({ required: true, blank: false })),
+        // Open because of those things, so it goes back with them
+        auto: new BooleanField({ initial: false })
       })),
 
       // What the group decided in the end. Plain text; players see it once it is filled in.
@@ -107,8 +109,10 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         quest: textField(),
         // Waits for these things to happen, here or in other quests: found by itself then (waiting.mjs) …
         after: new ArrayField(new StringField({ required: true, blank: false })),
-        // … and marked, so it is taken back by itself, too. Not for clues the GM ticked.
-        auto: new BooleanField({ initial: false })
+        // … and marked, so it is taken back by itself, too. Not for clues the GM ticked before their time.
+        auto: new BooleanField({ initial: false }),
+        // Taken back, though players can still see what it links to: the link doesn't find it again (clues.mjs).
+        held: new BooleanField({ initial: false })
       })),
 
       // What the group gets. GM only until it is handed out (rewards.mjs); then players see `received`.

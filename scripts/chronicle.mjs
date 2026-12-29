@@ -4,13 +4,14 @@
  *
  * Entries are written with the change itself: the client that updates a quest (the GM's)
  * compares the quest before and after, and adds the entries to the same update - one save.
- * Nothing is logged while a quest is hidden. Taking something back (an objective unticked,
- * a quest reopened …) removes its entry again in the same way.
+ * Nothing is logged while a quest is hidden. Taking something back (an objective unticked, a clue
+ * deleted, a quest reopened …) removes its entry again in the same way.
  */
 import { MODULE_ID, PAGE_TYPE, LOG_LOOK } from "./constants.mjs";
 import { logEvents, logEntries, logUndos, removeUndone, logBySession, chronicle, chronicleMarkdown } from "./logic.mjs";
 import { snapshotOf, allQuests, canSee } from "./visibility.mjs";
 import { currentSession } from "./session.mjs";
+import { inTurn } from "./queue.mjs";
 
 /** The Chronicle area of the Quest Log, and one log entry (also used by the quest view's Log tab). */
 export const CHRONICLE_TEMPLATE = `modules/${MODULE_ID}/templates/chronicle.hbs`;
@@ -33,7 +34,7 @@ export function registerChronicle() {
     if (page.type !== PAGE_TYPE || !changes.system) return;
     const source = page._source.system;
     const after = foundry.utils.mergeObject(source, changes.system, { inplace: false });
-    const undos = logUndos(snapshotOf(source), snapshotOf(after), { urgentMoved: Boolean(options?.mqlUrgentMoved) });
+    const undos = logUndos(snapshotOf(source), snapshotOf(after), { urgentMoved: Boolean(options?.mqlUrgentMoved), kept: Boolean(options?.mqlKeep) });
     const entries = entriesFor(source, after);
     // Revealed by another quest (next-quests.mjs): the entry remembers which - so reopening that one can take it back.
     const revealed = options?.mqlFollows && entries.find(entry => entry.kind === "revealed");
@@ -119,5 +120,5 @@ export async function copyChronicle(only = "all", session) {
 /** GM: delete one entry. */
 export function deleteLogEntry(page, id) {
   if (!game.user.isGM) return;
-  return page.update({ "system.log": page._source.system.log.filter(entry => entry.id !== id) });
+  return inTurn(() => page.update({ "system.log": page._source.system.log.filter(entry => entry.id !== id) }));
 }

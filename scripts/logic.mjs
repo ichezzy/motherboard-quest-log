@@ -232,7 +232,7 @@ export function trackerChanges(before, after, quests = []) {
 /* -------------------------------------------- */
 
 export function blankObjective(id) {
-  return { id, text: "", revealed: false, done: false, optional: false, sub: false, after: [] };
+  return { id, text: "", revealed: false, done: false, optional: false, sub: false, after: [], auto: false };
 }
 
 /*
@@ -276,7 +276,7 @@ export function toggleSub(list = [], id) {
 }
 
 /** Main objectives with required sub-objectives: done as those are. Changes the list; true if it did. */
-function doneFromSubs(list) {
+export function doneFromSubs(list) {
   let changed = false;
   list.forEach((objective, i) => {
     if (!doneBySubs(list, i)) return;
@@ -290,36 +290,6 @@ function doneFromSubs(list) {
 }
 
 /**
- * Everything that follows from an update for the objectives (settle in waiting-logic.mjs): the first one is no
- * sub-objective; a sub-objective revealed under a hidden main objective brings that one along;
- * main objectives with required sub-objectives are done as those are; and the chain
- * (chainObjectives) - each can set off the others, so they go round until nothing changes.
- * @param {{was: Function, is: Function}} [elsewhere]  what else they wait for (chainObjectives)
- * @returns {object[]|null}   the objectives, or null if nothing changes
- */
-export function orderObjectives(before = [], after = [], elsewhere = NOTHING_ELSE) {
-  const old = new Map(before.map(o => [o.id, o]));
-  let list = after.map(o => ({ ...o }));
-  let changed = false;
-  if (list[0]?.sub) {
-    list[0].sub = false;
-    changed = true;
-  }
-  list.forEach((objective, i) => {
-    const main = list[mainIndex(list, i)];
-    if (main && !main.revealed && objective.revealed && !old.get(objective.id)?.revealed) main.revealed = changed = true;
-  });
-  for (let pass = 0; pass <= list.length; pass++) {
-    const derived = doneFromSubs(list);
-    const chained = chainObjectives(before, list, elsewhere);
-    if (chained) list = chained;
-    if (!derived && !chained) break;
-    changed = true;
-  }
-  return changed ? list : null;
-}
-
-/**
  * The objective of the same quest an After entry means: its id alone ("o1"), or as the picker writes it
  * ("objective:o1:"). Null for anything else: a clue, a conclusion, something in another quest (waiting-logic.mjs).
  */
@@ -329,56 +299,17 @@ function objectiveHere(ref) {
 
 /**
  * The After entries of an objective that count: objectives of the same quest only if they stand
- * above it - so a chain can't go round in a circle; moved below, a link counts no more.
+ * above it - so a chain can't go round in a circle; moved below, a link rests until it is moved back.
  */
 export function countingAfter(objectives = [], index = 0) {
-  const above = new Set(objectives.slice(0, index).map(o => o.id));
-  return (objectives[index]?.after ?? []).filter(ref => objectiveHere(ref) === null || above.has(objectiveHere(ref)));
+  const resting = new Set(objectives.slice(index).map(o => o.id));
+  return (objectives[index]?.after ?? []).filter(ref => !resting.has(objectiveHere(ref)));
 }
 
-/** The objectives of the same quest one waits for. */
-export function waitsFor(objectives = [], index = 0) {
-  const byId = new Map(objectives.map(o => [o.id, o]));
-  return countingAfter(objectives, index).map(ref => byId.get(objectiveHere(ref))).filter(Boolean);
-}
-
-/**
- * How the chain learns about everything else an objective can wait for (settle in waiting-logic.mjs):
- * whether an After entry was met before the update, and is now; undefined if what it means is gone.
- */
-const NOTHING_ELSE = { was: () => undefined, is: () => undefined };
-
-/**
- * Objectives in order: an objective that waits is revealed as soon as everything it waits for has
- * happened - objectives above it done (and revealed), and whatever else its After field names - and
- * hidden and unticked again when one of these is taken back, so the whole chain below goes back to
- * the start too. What no longer exists counts for nothing.
- * Only changes in this update count, so the GM can still reveal or hide one by hand.
- * @param {object[]} before   objectives before the update
- * @param {object[]} after    objectives after the update, in order
- * @param {{was: (ref: string) => boolean|undefined, is: (ref: string) => boolean|undefined}} [elsewhere]
- * @returns {object[]|null}   the objectives with the chain applied, or null if nothing changes
- */
-export function chainObjectives(before = [], after = [], elsewhere = NOTHING_ELSE) {
-  const old = new Map(before.map(o => [o.id, o]));
-  const shown = o => Boolean(o?.revealed && o?.done);
-  const list = after.map(o => ({ ...o }));
-  let changed = false;
-  list.forEach((objective, i) => {
-    const needs = waitsFor(list, i);
-    const others = countingAfter(list, i).filter(ref => objectiveHere(ref) === null && elsewhere.is(ref) !== undefined);
-    if (!needs.length && !others.length) return;
-    const was = needs.every(o => shown(old.get(o.id))) && others.every(ref => elsewhere.was(ref));
-    const is = needs.every(shown) && others.every(ref => elsewhere.is(ref));
-    if (!was && is && !objective.revealed) objective.revealed = changed = true;
-    else if (was && !is && (objective.revealed || objective.done)) {
-      objective.revealed = objective.done = false;
-      // A main objective goes with its sub-objectives.
-      for (const sub of subsOf(list, i)) sub.revealed = sub.done = false;
-      changed = true;
-    }
-  });
-  return changed ? list : null;
+/** The others: links to objectives that stand below it right now (or to itself). */
+export function restingAfter(objectives = [], index = 0) {
+  const counting = new Set(countingAfter(objectives, index));
+  return (objectives[index]?.after ?? []).filter(ref => !counting.has(ref));
 }
 
 /** Objectives from before the After field: a chain tick becomes "after the objective above". */
@@ -410,6 +341,24 @@ export function moveById(list, id, delta) {
   const [item] = copy.splice(from, 1);
   copy.splice(to, 0, item);
   return copy;
+}
+
+/**
+ * What the GM changed in a list, on top of what was saved in the meantime (something opened by itself,
+ * say): entry by entry and field by field, the GM's changes win.
+ * @param {object[]} base    the list as it was stored when the GM changed it
+ * @param {object[]} mine    the GM's version of it; may leave fields out - those stay as they are
+ * @param {object[]} saved   the list as it is stored now
+ */
+export function rebase(base = [], mine = [], saved = []) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const [was, now] = [base, saved].map(list => new Map(list.map(entry => [entry.id, entry])));
+  const list = mine.filter(entry => now.has(entry.id) || !was.has(entry.id)).map(entry => {
+    const old = was.get(entry.id) ?? {};
+    const changed = Object.entries(entry).filter(([key, value]) => !same(value, old[key]));
+    return { ...(now.get(entry.id) ?? entry), ...Object.fromEntries(changed) };
+  });
+  return [...list, ...saved.filter(entry => !was.has(entry.id))];
 }
 
 /** Flip a boolean flag (e.g. "revealed", "done", "found") of one entry. */
@@ -459,7 +408,7 @@ export function blankConclusion(id) {
 }
 
 export function blankClue(id, conclusion) {
-  return { id, conclusion, text: "", uuid: "", name: "", found: false, source: "", quest: "", after: [], auto: false };
+  return { id, conclusion, text: "", uuid: "", name: "", found: false, source: "", quest: "", after: [], auto: false, held: false };
 }
 
 /** Is this clue a conclusion of the same quest? */
@@ -545,6 +494,38 @@ export function playerBoard(conclusions = [], clues = []) {
   }));
   const solved = new Set(sets.map(set => set.id));
   return { sets, loose: foundClues(conclusions, clues).filter(c => !solved.has(c.conclusion)) };
+}
+
+/**
+ * Clues whose link players can see now are found by it. Not one that was taken back while they could
+ * (`held`) - until the link has been closed and opened again.
+ * @param {object[]} clues
+ * @param {(uuid: string) => boolean} isOpen   may a player see what it links to?
+ * @returns {object[]|null}   the clues, or null if nothing changes
+ */
+export function findByLink(clues = [], isOpen) {
+  let changed = false;
+  const list = clues.map(clue => {
+    const open = Boolean(clue.uuid) && isOpen(clue.uuid);
+    if (clue.held && !open) return (changed = true) && { ...clue, held: false };
+    if (clue.found || clue.held || !open) return clue;
+    changed = true;
+    return { ...clue, found: true };
+  });
+  return changed ? list : null;
+}
+
+/** Marks clues taken back in an update while players can see what they link to (see findByLink), and unmarks found ones. */
+export function holdBack(before = [], clues = [], isOpen) {
+  const found = new Set(before.filter(clue => clue.found).map(clue => clue.id));
+  let changed = false;
+  const list = clues.map(clue => {
+    const held = !clue.found && Boolean(clue.uuid) && (Boolean(clue.held) || (found.has(clue.id) && isOpen(clue.uuid)));
+    if (held === Boolean(clue.held)) return clue;
+    changed = true;
+    return { ...clue, held };
+  });
+  return changed ? list : null;
 }
 
 /** What a clue is called in a notification or list: its text, else the linked document's name. */
@@ -712,11 +693,17 @@ export function nextChanges(next = [], was, now) {
  * @param {string} from   the uuid of the quest that revealed it
  */
 export function untouchedSince(quest, from) {
-  if (quest.status !== "active") return false;
+  if (quest.status !== "active" || !cameFrom(quest, from)) return false;
   const log = quest.log ?? [];
-  const reveal = log.filter(entry => entry.kind === "revealed").at(-1);
-  if (!reveal || reveal.ref !== from) return false;
+  const reveal = lastReveal(quest);
   return log.every(entry => (entry.time ?? 0) <= (reveal.time ?? 0));
+}
+
+const lastReveal = quest => (quest.log ?? []).filter(entry => entry.kind === "revealed").at(-1);
+
+/** Was it this quest that revealed it (the last time)? */
+export function cameFrom(quest, from) {
+  return lastReveal(quest)?.ref === from;
 }
 
 export function blankFollowUp(id, session = null) {
@@ -841,10 +828,12 @@ export function logEntries(events, { session = 0, time = 0, id }) {
 /**
  * What an update takes back, so its log entry goes again: an objective ticked off or revealed by mistake,
  * a clue unticked, a conclusion or a text hidden, a quest reopened or hidden again, urgent switched off, a hand-out reset.
- * Not when another quest takes over "urgent" (urgentMoved), nor when closing the quest clears it.
+ * Deleting something takes it back as well - unless it is only tidied away (kept): then its entry stays, as
+ * something that did happen. Not when another quest takes over "urgent" (urgentMoved), nor when closing the
+ * quest clears it.
  * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}
  */
-export function logUndos(before, after, { urgentMoved = false } = {}) {
+export function logUndos(before, after, { urgentMoved = false, kept = false } = {}) {
   const undos = [];
   if (before.status !== "hidden" && after.status === "hidden") undos.push({ kind: "revealed" });
   if (isClosed(before.status) && after.status !== before.status) undos.push({ kind: "closed", status: before.status });
@@ -852,26 +841,21 @@ export function logUndos(before, after, { urgentMoved = false } = {}) {
   const now = new Map((after.objectives ?? []).map(o => [o.id, o]));
   for (const o of before.objectives ?? []) {
     const next = now.get(o.id);
-    if (!next) continue;
+    if (!next && kept) continue;
     const ref = { ref: o.id, text: o.text };
-    if (o.revealed && !next.revealed) {
+    if (o.revealed && !next?.revealed) {
       undos.push({ kind: "objective-revealed", ...ref });
       if (o.done) undos.push({ kind: "objective-done", ...ref });
     } else if (o.done && !next.done) undos.push({ kind: "objective-done", ...ref });
   }
-  const stillFound = new Set(foundClues(after.conclusions, after.clues).map(c => c.id));
-  const stillThere = new Set((after.clues ?? []).map(c => c.id));
-  for (const clue of foundClues(before.conclusions, before.clues)) {
-    if (stillThere.has(clue.id) && !stillFound.has(clue.id)) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
-  }
-  // Hidden again - not deleted: then the entry stays, as something that did happen.
-  const hidden = (list, open) => {
-    const still = new Set(open(after[list]).map(e => e.id));
-    const kept = new Set((after[list] ?? []).map(e => e.id));
-    return open(before[list]).filter(e => kept.has(e.id) && !still.has(e.id));
+  const gone = (list, open) => {
+    const still = new Set(open(after).map(e => e.id));
+    const there = new Set((after[list] ?? []).map(e => e.id));
+    return open(before).filter(e => !still.has(e.id) && (!kept || there.has(e.id)));
   };
-  for (const conclusion of hidden("conclusions", figuredOut)) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
-  for (const text of hidden("texts", openTexts)) undos.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
+  for (const clue of gone("clues", quest => foundClues(quest.conclusions, quest.clues))) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
+  for (const conclusion of gone("conclusions", quest => figuredOut(quest.conclusions))) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
+  for (const text of gone("texts", quest => openTexts(quest.texts))) undos.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
   if (before.handedOut && !after.handedOut) undos.push({ kind: "rewards" });
   return undos;
 }

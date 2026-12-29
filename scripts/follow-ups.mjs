@@ -7,6 +7,7 @@ import { dueFollowUps, upcomingFollowUps, isDue, toggleById, patchById, plainToH
 import { allQuests } from "./visibility.mjs";
 import { openSecrets } from "./secret.mjs";
 import { currentSession } from "./session.mjs";
+import { inTurn } from "./queue.mjs";
 
 /** The Follow-ups area, a partial of the Quest Log. */
 export const FOLLOW_UPS_TEMPLATE = `modules/${MODULE_ID}/templates/follow-ups.hbs`;
@@ -76,9 +77,11 @@ export async function followUpsContext(session = currentSession()) {
 export async function markFollowUp(uuid, id, kind) {
   const page = uuid ? await fromUuid(uuid) : null;
   if (!page || !game.user.isGM) return;
-  const list = foundry.utils.deepClone(page._source.system.followUps);
-  const next = kind === "later" ? patchById(list, id, { session: currentSession() + 1 }) : toggleById(list, id, "done");
-  await page.update({ "system.followUps": next });
+  await inTurn(() => {
+    const list = foundry.utils.deepClone(page._source.system.followUps);
+    const next = kind === "later" ? patchById(list, id, { session: currentSession() + 1 }) : toggleById(list, id, "done");
+    return page.update({ "system.followUps": next });
+  });
 }
 
 /** Open the Quest Log at the follow-ups (GM only). */

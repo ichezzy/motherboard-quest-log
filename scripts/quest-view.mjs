@@ -4,8 +4,8 @@
  */
 import { MODULE_ID, STATUSES, STATUS_ICONS, STATUS_STAMPS, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  visibleObjectives, progress, plainToHtml, toggleObjective, toggleById, isClosed, isUrgent, clueGroups, foundClues, playerBoard,
-  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, escapeHtml, obsidianUrl, questTabs, countingAfter, doneBySubs
+  visibleObjectives, progress, plainToHtml, patchById, isClosed, isUrgent, clueGroups, foundClues, playerBoard,
+  hasRewards, itemLabel, rewardItemsFor, currencyLabel, isDue, obsidianUrl, questTabs, countingAfter, doneBySubs
 } from "./logic.mjs";
 import { obsidianVault, openInObsidian } from "./obsidian.mjs";
 import { openSecrets } from "./secret.mjs";
@@ -13,6 +13,8 @@ import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { sourceOf, toggleConclusion } from "./conclusions.mjs";
 import { textsContext, toggleText } from "./texts.mjs";
+import { deleteQuest } from "./deleting.mjs";
+import { inTurn } from "./queue.mjs";
 import { waitLabels } from "./waiting.mjs";
 import { tiltFor, showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
@@ -258,26 +260,18 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
 /* -------------------------------------------- */
 
 export function setStatus(page, status) {
-  if (!game.user.isGM || page.system.status === status) return;
-  return page.update({ "system.status": status });
-}
-
-/** GM: delete a quest after asking - its edit window closes by itself. */
-async function deleteQuest(page) {
   if (!game.user.isGM) return;
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: L("MQL.View.DeleteTitle"), icon: "fa-solid fa-trash" },
-    classes: ["mql-ui", "mb-gm"],
-    content: `<div class="mb-gm-main"><p class="mb-desc">${F("MQL.View.DeleteConfirm", { name: escapeHtml(page.name) })}</p></div>`,
-    rejectClose: false
+  return inTurn(async () => {
+    if (page.system.status !== status) await page.update({ "system.status": status });
   });
-  if (ok) await page.delete();
 }
 
-function toggle(page, id, key) {
+/** Flip a tick or an eye in one of a quest's lists - to the other side of what the GM saw when clicking. */
+export function toggle(page, list, id, key) {
   if (!game.user.isGM) return;
-  const list = foundry.utils.deepClone(page._source.system.objectives);
-  return page.update({ "system.objectives": toggleObjective(list, id, key) });
+  const stored = () => foundry.utils.deepClone(page._source.system[list]);
+  const on = !stored().find(entry => entry.id === id)?.[key];
+  return inTurn(() => page.update({ [`system.${list}`]: patchById(stored(), id, { [key]: on }) }));
 }
 
 /** Switch a quest's tab in place (no re-render), and remember it for the next render. */
@@ -345,12 +339,8 @@ export function activateQuestView(root, page) {
 
   on("hand-out", () => handOutRewards(page));
   // Texts stay as stored (plain, or empty in secret mode) - only the tick changes.
-  on("toggle-follow-up", button => page.update({
-    "system.followUps": toggleById(foundry.utils.deepClone(page._source.system.followUps), button.dataset.id, "done")
-  }));
-  on("toggle-found", button => page.update({
-    "system.clues": toggleById(foundry.utils.deepClone(page._source.system.clues), button.dataset.id, "found")
-  }));
+  on("toggle-follow-up", button => toggle(page, "followUps", button.dataset.id, "done"));
+  on("toggle-found", button => toggle(page, "clues", button.dataset.id, "found"));
 
   on("toggle-conclusion", button => toggleConclusion(page, button.dataset.id));
   on("toggle-text", button => toggleText(page, button.dataset.id));
@@ -363,10 +353,10 @@ export function activateQuestView(root, page) {
     else ui.notifications.warn("MQL.Obsidian.NoVault", { localize: true });
   });
   on("delete", () => deleteQuest(page));
-  on("toggle-urgent", () => page.update({ "system.urgent": !page.system.urgent }));
-  on("toggle-optional", () => page.update({ "system.optional": !page.system.optional }));
-  on("toggle-done", button => toggle(page, button.dataset.id, "done"));
-  on("toggle-reveal", button => toggle(page, button.dataset.id, "revealed"));
+  on("toggle-urgent", () => inTurn(() => page.update({ "system.urgent": !page.system.urgent })));
+  on("toggle-optional", () => inTurn(() => page.update({ "system.optional": !page.system.optional })));
+  on("toggle-done", button => toggle(page, "objectives", button.dataset.id, "done"));
+  on("toggle-reveal", button => toggle(page, "objectives", button.dataset.id, "revealed"));
   on("delete-log", button => deleteLogEntry(page, button.dataset.id));
 
   root.querySelector("select[data-mql-status]")?.addEventListener("change", event => {

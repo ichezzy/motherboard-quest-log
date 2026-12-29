@@ -1,6 +1,6 @@
 import { MODULE_ID, BRIEF_FIELDS } from "./constants.mjs";
 import {
-  addObjective, removeObjective, moveObjective, removeById, patchById, toggleSub, doneBySubs, countingAfter,
+  addObjective, removeObjective, moveObjective, removeById, patchById, toggleSub, doneBySubs, countingAfter, restingAfter, rebase,
   blankConclusion, blankClue, removeConclusion, clueGroups, addRewardItem, blankFollowUp, isDue, blankNext, NEXT_WHEN,
   blankText, moveById
 } from "./logic.mjs";
@@ -15,6 +15,8 @@ import { seriesField, renameSeries } from "./series.mjs";
 import { sourceOf, conclusionChoices } from "./conclusions.mjs";
 import { addWait, removeWait, waitRef, parseWait } from "./waiting-logic.mjs";
 import { waitLabels, waitChoices } from "./waiting.mjs";
+import { beforeDeleting } from "./deleting.mjs";
+import { inTurn } from "./queue.mjs";
 
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
@@ -39,6 +41,9 @@ function sameTexts(a, b) {
   return a.length === b.length && a.every((entry, i) => entry.id === b[i].id && (entry.text ?? "") === (b[i].text ?? "")
     && Boolean(entry.revealed) === Boolean(b[i].revealed));
 }
+
+/** A stored list to compare the form with (rebase): the texts always count as they stand in the form. */
+const withoutTexts = (list = []) => foundry.utils.deepClone(list).map(({ text, ...entry }) => entry);
 
 /**
  * One sheet, two modes - like Foundry's own pages:
@@ -261,7 +266,13 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         if (changed) Object.assign(system, await secretValues({ ...parts, brief, obsidian }));
       }
     }
-    return super._processSubmitData(event, form, submitData, options);
+    // The form's objectives, on top of what has opened by itself since it was drawn.
+    const base = foundry.utils.deepClone(page._source.system.objectives);
+    return inTurn(() => {
+      const objectives = system?.objectives && Object.values(system.objectives);
+      if (objectives) system.objectives = rebase(base, objectives, page._source.system.objectives);
+      return super._processSubmitData(event, form, submitData, options);
+    });
   }
 
   /**
@@ -308,7 +319,11 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#focus = `.mql-objective-row[data-id='${id}'] input[data-field='text']`;
       this.#saveObjectives(addObjective(this.#readObjectives(), id));
     });
-    on("delete-objective", button => this.#saveObjectives(removeObjective(this.#readObjectives(), rowId(button))));
+    on("delete-objective", async button => {
+      const id = rowId(button);
+      const how = await beforeDeleting(page, "objective", [waitRef("objective", id)]);
+      if (how) this.#saveObjectives(removeObjective(this.#readObjectives(), id), how);
+    });
     on("move-up", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), -1)));
     on("move-down", button => this.#saveObjectives(moveObjective(this.#readObjectives(), rowId(button), 1)));
     // After: open the picker in place; a pick saves right away.
@@ -340,17 +355,24 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#focus = `.mql-conclusion-edit[data-id='${id}'] .mql-conclusion-head input`;
       this.#saveClues({ conclusions: [...this.#readConclusions(), blankConclusion(id)] });
     });
-    on("delete-conclusion", button => this.#saveClues(removeConclusion(
-      { conclusions: this.#readConclusions(), clues: this.#readClues() }, conclusionId(button)
-    )));
+    on("delete-conclusion", async button => {
+      const id = conclusionId(button);
+      const clues = this.#readClues().filter(clue => clue.conclusion === id).map(clue => waitRef("clue", clue.id));
+      const how = await beforeDeleting(page, "conclusion", [waitRef("conclusion", id), ...clues]);
+      if (how) this.#saveClues(removeConclusion({ conclusions: this.#readConclusions(), clues: this.#readClues() }, id), how);
+    });
     on("add-clue", button => {
       const id = foundry.utils.randomID();
       this.#focus = `.mql-clue-row[data-id='${id}'] input[data-field='text']`;
       this.#saveClues({ clues: [...this.#readClues(), blankClue(id, conclusionId(button))] });
     });
-    on("delete-clue", button => this.#saveClues({ clues: removeById(this.#readClues(), rowId(button)) }));
+    on("delete-clue", async button => {
+      const id = rowId(button);
+      const how = await beforeDeleting(page, "clue", [waitRef("clue", id)]);
+      if (how) this.#saveClues({ clues: removeById(this.#readClues(), id) }, how);
+    });
     this.#activateWaits(el.querySelector("[data-mql-list='clues']"), () => this.#readClues(), clues => this.#saveClues({ clues }));
-    on("clear-link", button => this.#saveClues({ clues: patchById(this.#readClues(), rowId(button), { uuid: "", name: "" }) }));
+    on("clear-link", button => this.#saveClues({ clues: patchById(this.#readClues(), rowId(button), { uuid: "", name: "", held: false }) }));
 
     // The eye: the group has figured this conclusion out, or not.
     on("reveal-conclusion", button => {
@@ -403,7 +425,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     on("delete-text", button => this.#saveSecretList("texts", removeById(this.#readTexts(), rowId(button))));
     on("text-up", button => this.#saveSecretList("texts", moveById(this.#readTexts(), rowId(button), -1)));
     on("text-down", button => this.#saveSecretList("texts", moveById(this.#readTexts(), rowId(button), 1)));
-    // The eye: from then on it is the GM's, nothing closes it by itself.
+    // The eye: opened before its time, nothing closes it by itself (waiting-logic.mjs).
     on("reveal-text", button => {
       const texts = this.#readTexts();
       const text = texts.find(t => t.id === rowId(button));
@@ -512,7 +534,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         name: row.dataset.name ?? "",
         found: Boolean(row.querySelector("input[data-field='found']")?.checked),
         after: [...(kept?.after ?? [])],
-        auto: Boolean(kept?.auto)
+        auto: Boolean(kept?.auto),
+        held: Boolean(kept?.held && kept.uuid === row.dataset.uuid) // only for this link (clues.mjs)
       };
     });
   }
@@ -520,18 +543,24 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /**
    * Save conclusions and clues (missing ones are read from the form). Conclusion texts are
    * secret: they only change when they can be saved the right way, and only if they changed.
+   * @param {object} [options]   for the update (mqlKeep: waiting.mjs)
    */
-  async #saveClues({ conclusions, clues } = {}) {
+  async #saveClues({ conclusions, clues } = {}, options = {}) {
     const page = this.document;
     conclusions ??= this.#readConclusions();
     clues ??= this.#readClues();
+    const base = foundry.utils.deepClone(page._source.system.clues);
+    const known = withoutTexts(page._source.system.conclusions);
     try {
-      const system = { clues };
-      if (this.#secretsOpen) {
-        const parts = await openSecrets(page);
-        if (!sameTexts(parts.conclusions, conclusions)) Object.assign(system, await secretValues({ ...parts, conclusions }));
-      }
-      await page.update({ system });
+      await inTurn(async () => {
+        const system = { clues: rebase(base, clues, page._source.system.clues) };
+        if (this.#secretsOpen) {
+          const parts = await openSecrets(page);
+          const merged = rebase(known, conclusions, parts.conclusions);
+          if (!sameTexts(parts.conclusions, merged)) Object.assign(system, await secretValues({ ...parts, conclusions: merged }));
+        }
+        await page.update({ system }, options);
+      });
     } catch (err) {
       ui.notifications.error(err.message);
     }
@@ -594,7 +623,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   }
 
   #saveNext(list) {
-    return this.document.update({ "system.next": list });
+    return inTurn(() => this.document.update({ "system.next": list }));
   }
 
   #readFollowUps() {
@@ -631,14 +660,19 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
    */
   async #saveSecretList(name, list) {
     const page = this.document;
-    const stored = new Map((page._source.system[name] ?? []).map(entry => [entry.id, entry.text]));
+    const base = withoutTexts(page._source.system[name]);
     try {
-      let system = { [name]: list.map(entry => ({ ...entry, text: stored.get(entry.id) ?? "" })) };
-      if (this.#secretsOpen) {
-        const parts = await openSecrets(page);
-        if (!sameTexts(parts[name], list)) system = await secretValues({ ...parts, [name]: list });
-      }
-      await page.update({ system });
+      await inTurn(async () => {
+        const saved = page._source.system[name] ?? [];
+        const stored = new Map(saved.map(entry => [entry.id, entry.text]));
+        const merged = rebase(base, list, saved);
+        let system = { [name]: merged.map(entry => ({ ...entry, text: stored.get(entry.id) ?? "" })) };
+        if (this.#secretsOpen) {
+          const parts = await openSecrets(page);
+          if (!sameTexts(parts[name], merged)) system = await secretValues({ ...parts, [name]: merged });
+        }
+        await page.update({ system });
+      });
     } catch (err) {
       ui.notifications.error(err.message);
     }
@@ -711,8 +745,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   }
 
   /**
-   * Objective rows for the edit window, each with what it waits for. Links to objectives that no longer
-   * stand above it, or to things that are gone, are left out (and go on save).
+   * Objective rows for the edit window, each with what it waits for. Links to objectives that stand below
+   * it right now rest: not shown, but kept until it is moved back. Links to things that are gone go on save.
    * @param {object[]} objectives
    * @param {object[]} choices      what there is to wait for in this quest (waitChoices)
    * @param {object[]} conclusions  this quest's, opened already
@@ -726,9 +760,11 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
         const { kind, id } = parseWait(value);
         return kind === "objective" ? above.has(id) : kind !== "quest";
       }) }));
+      const row = await this.#waitRow({ ...objective, after: countingAfter(objectives, index) }, "objective", own, conclusions);
       return {
         ...objective,
-        ...(await this.#waitRow({ ...objective, after: countingAfter(objectives, index) }, "objective", own, conclusions)),
+        ...row,
+        afterRefs: [...row.waits.map(wait => wait.ref), ...restingAfter(objectives, index)],
         auto: doneBySubs(objectives, index),
         canIndent: index > 0,
         subLabel: L(objective.sub ? "MQL.Edit.Outdent" : "MQL.Edit.Indent")
@@ -793,8 +829,11 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     }
   }
 
-  #saveObjectives(objectives) {
-    return this.document.update({ "system.objectives": objectives });
+  /** @param {object} [options]   for the update (mqlKeep: waiting.mjs) */
+  #saveObjectives(objectives, options = {}) {
+    const page = this.document;
+    const base = foundry.utils.deepClone(page._source.system.objectives);
+    return inTurn(() => page.update({ "system.objectives": rebase(base, objectives, page._source.system.objectives) }, options));
   }
 
   /** An actor dropped on the portrait becomes the quest giver. */

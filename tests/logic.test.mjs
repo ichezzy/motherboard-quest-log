@@ -8,9 +8,13 @@ import {
   blankFollowUp, isDue, dueFollowUps, upcomingFollowUps,
   questEvents, escapeHtml, plainToHtml, plainLabel, questTabs, rewardItemsFor,
   logEvents, logEntries, logBySession, chronicle, logUndos, removeUndone,
-  chronicleMarkdown, chainObjectives, countingAfter, waitsFor, migrateChained,
-  mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub, orderObjectives,
+  chronicleMarkdown, countingAfter, restingAfter, migrateChained, rebase, findByLink, holdBack,
+  mainIndex, subsOf, doneBySubs, seenObjectives, toggleSub,
   blankNext, nextFires, nextChanges, untouchedSince } from "../scripts/logic.mjs";
+import { settle } from "../scripts/waiting-logic.mjs";
+
+/** The objectives of a quest after an update, with everything that follows from it; null if nothing does. */
+const follow = (was, is, options) => settle({ was: { objectives: was }, is: { objectives: is } }, undefined, options)?.objectives ?? null;
 
 const o = (id, extra = {}) => ({ id, text: `Objective ${id}`, revealed: false, done: false, optional: false, ...extra });
 
@@ -207,7 +211,7 @@ test("objectives: add, remove, move, toggle", () => {
   let list = [o("a"), o("b")];
   list = addObjective(list, "c");
   assert.deepEqual(list.map(x => x.id), ["a", "b", "c"]);
-  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, sub: false, after: [] });
+  assert.deepEqual(list[2], { id: "c", text: "", revealed: false, done: false, optional: false, sub: false, after: [], auto: false });
   assert.deepEqual(moveObjective(list, "c", -1).map(x => x.id), ["a", "c", "b"]);
   assert.deepEqual(moveObjective(list, "a", -1).map(x => x.id), ["a", "b", "c"]);
   assert.deepEqual(moveObjective(list, "c", 1).map(x => x.id), ["a", "b", "c"]);
@@ -458,8 +462,10 @@ test("log undo: taking something back names the entry to remove", () => {
   // Reopened, or hidden again.
   assert.deepEqual(logUndos({ ...base, status: "failed" }, base), [{ kind: "closed", status: "failed" }]);
   assert.deepEqual(logUndos(base, { ...base, status: "hidden" }).map(u => u.kind), ["revealed"]);
-  // A deleted objective or clue is no undo.
-  assert.deepEqual(logUndos(base, { ...base, objectives: [o("b", { revealed: true })], clues: [] }), []);
+  // Deleted: taken back as well - unless it is only tidied away.
+  const less = { ...base, objectives: [o("b", { revealed: true })], clues: [] };
+  assert.deepEqual(logUndos(base, less).map(u => [u.kind, u.ref]), [["objective-revealed", "a"], ["objective-done", "a"], ["clue", "c"]]);
+  assert.deepEqual(logUndos(base, less, { kept: true }), []);
   assert.deepEqual(logUndos(base, base), []);
 });
 
@@ -497,37 +503,37 @@ test("chronicle as Markdown: a heading per session and quest, a line per entry",
 
 test("objectives in order: revealed once all it waits for are done; several can wait for one", () => {
   const before = [o("a", { revealed: true }), o("b", { revealed: true }), o("c", { after: ["a"] }), o("d", { after: ["a", "b"] })];
-  const aDone = chainObjectives(before, [o("a", { revealed: true, done: true }), ...before.slice(1)]);
+  const aDone = follow(before, [o("a", { revealed: true, done: true }), ...before.slice(1)]);
   assert.deepEqual(aDone.map(x => x.revealed), [true, true, true, false], "C comes, D still waits for B");
-  const bDone = chainObjectives(aDone, [aDone[0], o("b", { revealed: true, done: true }), ...aDone.slice(2)]);
+  const bDone = follow(aDone, [aDone[0], o("b", { revealed: true, done: true }), ...aDone.slice(2)]);
   assert.deepEqual(bDone.map(x => x.revealed), [true, true, true, true]);
   // Several wait for one.
   const fan = [o("a", { revealed: true }), o("b", { after: ["a"] }), o("c", { after: ["a"] })];
-  assert.deepEqual(chainObjectives(fan, [o("a", { revealed: true, done: true }), ...fan.slice(1)]).map(x => x.revealed), [true, true, true]);
+  assert.deepEqual(follow(fan, [o("a", { revealed: true, done: true }), ...fan.slice(1)]).map(x => x.revealed), [true, true, true]);
   // Nothing changed, no links, or a link to an objective below: null.
-  assert.equal(chainObjectives(before, before), null);
-  assert.equal(chainObjectives([o("a", { revealed: true })], [o("a", { revealed: true, done: true }), o("b")]), null);
-  assert.equal(chainObjectives([o("a", { after: ["b"] }), o("b", { revealed: true })],
+  assert.equal(follow(before, before), null);
+  assert.equal(follow([o("a", { revealed: true })], [o("a", { revealed: true, done: true }), o("b")]), null);
+  assert.equal(follow([o("a", { after: ["b"] }), o("b", { revealed: true })],
     [o("a", { after: ["b"] }), o("b", { revealed: true, done: true })]), null);
 });
 
 test("objectives in order: taking one back hides and unticks the whole chain below", () => {
   const full = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true, done: true }), o("c", { after: ["b"], revealed: true, done: true })];
-  const undone = chainObjectives(full, [o("a", { revealed: true }), ...full.slice(1)]);
+  const undone = follow(full, [o("a", { revealed: true }), ...full.slice(1)]);
   assert.deepEqual(undone.map(x => x.revealed), [true, false, false]);
   assert.deepEqual(undone.map(x => x.done), [false, false, false], "back to the start");
   // Done again: only the next step comes back, open.
-  const again = chainObjectives(undone, [o("a", { revealed: true, done: true }), ...undone.slice(1)]);
+  const again = follow(undone, [o("a", { revealed: true, done: true }), ...undone.slice(1)]);
   assert.deepEqual(again.map(x => x.revealed), [true, true, false]);
   assert.deepEqual(again.map(x => x.done), [true, false, false]);
   // A hidden objective ticked done is no trigger; revealing it is.
   const hiddenDone = [o("a", { done: true }), o("b", { after: ["a"] })];
-  assert.equal(chainObjectives([o("a"), hiddenDone[1]], hiddenDone), null);
-  assert.equal(chainObjectives(hiddenDone, [o("a", { done: true, revealed: true }), hiddenDone[1]])[1].revealed, true);
+  assert.equal(follow([o("a"), hiddenDone[1]], hiddenDone), null);
+  assert.equal(follow(hiddenDone, [o("a", { done: true, revealed: true }), hiddenDone[1]])[1].revealed, true);
   // Hidden again by hand while A stays done: stays hidden. A new link under a done one waits for the GM.
   const state = [o("a", { revealed: true, done: true }), o("b", { after: ["a"], revealed: true })];
-  assert.equal(chainObjectives(state, [state[0], o("b", { after: ["a"] })]), null);
-  assert.equal(chainObjectives([state[0], o("n")], [state[0], o("n", { after: ["a"] })]), null);
+  assert.equal(follow(state, [state[0], o("b", { after: ["a"] })]), null);
+  assert.equal(follow([state[0], o("n")], [state[0], o("n", { after: ["a"] })]), null);
   assert.equal(full[1].revealed, true, "input untouched");
 });
 
@@ -535,9 +541,11 @@ test("objectives in order: only objectives above count, in either spelling; old 
   assert.deepEqual(countingAfter([o("a"), o("b", { after: ["a", "objective:a:", "c", "objective:c:", "b", "objective:c:Q", "clue:k:", "quest:any:Q"] }), o("c")], 1),
     ["a", "objective:a:", "objective:c:Q", "clue:k:", "quest:any:Q"]);
   const spelled = [o("a", { revealed: true }), o("b", { after: ["objective:a:"] })];
-  assert.equal(chainObjectives(spelled, [o("a", { revealed: true, done: true }), spelled[1]])[1].revealed, true);
-  assert.deepEqual(waitsFor([o("a", { after: ["b"] }), o("b"), o("c", { after: ["a", "x"] })], 2).map(x => x.id), ["a"]);
-  assert.equal(waitsFor([o("a", { after: ["b"] }), o("b")], 0).length, 0);
+  assert.equal(follow(spelled, [o("a", { revealed: true, done: true }), spelled[1]])[1].revealed, true);
+  // Moved below, a link rests - moved back, it is there again.
+  const moved = [o("b", { after: ["a", "clue:k:"] }), o("a")];
+  assert.deepEqual([countingAfter(moved, 0), restingAfter(moved, 0)], [["clue:k:"], ["a"]]);
+  assert.deepEqual(countingAfter(moveObjective(moved, "b", 1), 1), ["a", "clue:k:"]);
   const old = [{ ...o("a"), chained: true }, { ...o("b"), chained: true }, { ...o("c"), chained: false }];
   const migrated = migrateChained(old);
   assert.deepEqual(migrated.map(x => x.after), [undefined, ["a"], undefined]);
@@ -612,32 +620,32 @@ test("sub-objectives: a main objective moves with its own, a sub-objective one p
 
 test("sub-objectives: the main objective is done as its required ones are, and undone again", () => {
   const before = [o("a", { revealed: true }), s("a1", { revealed: true, done: true }), s("a2", { revealed: true }), s("a3", { revealed: true, optional: true })];
-  const done = orderObjectives(before, [before[0], before[1], { ...before[2], done: true }, before[3]]);
+  const done = follow(before, [before[0], before[1], { ...before[2], done: true }, before[3]]);
   assert.deepEqual(done.map(x => x.done), [true, true, true, false], "the optional one doesn't hold it up");
-  const undone = orderObjectives(done, [done[0], { ...done[1], done: false }, done[2], done[3]]);
+  const undone = follow(done, [done[0], { ...done[1], done: false }, done[2], done[3]]);
   assert.deepEqual(undone.map(x => x.done), [false, false, true, false]);
   // Its own tick can't overrule them (a form without the box sends it as not done)
-  assert.equal(orderObjectives(done, [{ ...done[0], done: false }, ...done.slice(1)])[0].done, true);
-  assert.equal(orderObjectives(done, done), null);
+  assert.equal(follow(done, [{ ...done[0], done: false }, ...done.slice(1)])[0].done, true);
+  assert.equal(follow(done, done), null);
 });
 
 test("sub-objectives: revealing one brings its main objective; the first can't be one", () => {
   const before = [o("a"), s("a1")];
-  assert.deepEqual(orderObjectives(before, [before[0], { ...before[1], revealed: true }]).map(x => x.revealed), [true, true]);
+  assert.deepEqual(follow(before, [before[0], { ...before[1], revealed: true }]).map(x => x.revealed), [true, true]);
   // A main objective hidden by hand stays hidden
   const shown = [o("a", { revealed: true }), s("a1", { revealed: true })];
-  assert.equal(orderObjectives(shown, [{ ...shown[0], revealed: false }, shown[1]]), null);
-  assert.deepEqual(orderObjectives([], [s("x"), o("y")]).map(x => Boolean(x.sub)), [false, false]);
+  assert.equal(follow(shown, [{ ...shown[0], revealed: false }, shown[1]]), null);
+  assert.deepEqual(follow([], [s("x"), o("y")]).map(x => Boolean(x.sub)), [false, false]);
 });
 
 test("sub-objectives with the chain: a main one done by its own reveals what waits for it; taken back, all goes", () => {
   const before = [o("a", { revealed: true }), s("a1", { revealed: true }), o("b", { after: ["a"] }), s("b1", { after: ["a1"] })];
-  const done = orderObjectives(before, [before[0], { ...before[1], done: true }, ...before.slice(2)]);
+  const done = follow(before, [before[0], { ...before[1], done: true }, ...before.slice(2)]);
   assert.deepEqual(done.map(x => [x.revealed, x.done]), [[true, true], [true, true], [true, false], [true, false]]);
   // b done through b1; then a1 taken back: a undone, b hidden and unticked with b1
-  const bDone = orderObjectives(done, [...done.slice(0, 3), { ...done[3], done: true }]);
+  const bDone = follow(done, [...done.slice(0, 3), { ...done[3], done: true }]);
   assert.deepEqual(bDone.map(x => x.done), [true, true, true, true]);
-  const back = orderObjectives(bDone, [bDone[0], { ...bDone[1], done: false }, ...bDone.slice(2)]);
+  const back = follow(bDone, [bDone[0], { ...bDone[1], done: false }, ...bDone.slice(2)]);
   assert.deepEqual(back.map(x => [x.revealed, x.done]), [[true, false], [true, false], [false, false], [false, false]]);
 });
 
@@ -730,7 +738,36 @@ test("events and log: a conclusion figured out, once - and gone when taken back"
   const event = { kind: "conclusion", ref: "a", text: "Conclusion a" };
   assert.deepEqual(questEvents(before, after), [event], "not a second time as a clue");
   assert.deepEqual(logUndos(after, before), [event]);
-  assert.deepEqual(logUndos(after, quest([k("b")])), [], "deleted: the log keeps it");
+  assert.deepEqual(logUndos(after, quest([k("b")])), [event], "deleted");
+  assert.deepEqual(logUndos(after, quest([k("b")]), { kept: true }), [], "tidied away: the log keeps it");
   const shown = logEvents({ ...before, status: "hidden" }, after);
   assert.ok(shown.some(e => e.kind === "conclusion"), "a quest revealed brings what the group knows");
+});
+
+/* ---------- Two at once, and links players can see ---------- */
+
+test("the GM's changes go on top of what was saved in the meantime", () => {
+  const base = [{ id: "a", text: "A", found: false, auto: false }, { id: "b", text: "B", found: false, auto: false }];
+  const mine = [{ id: "b", text: "B!", found: false }, { id: "a", text: "A", found: false }, { id: "n", text: "new" }];
+  const saved = [{ id: "a", text: "A", found: true, auto: true }, { id: "b", text: "B", found: true, auto: true }, { id: "x", text: "added" }];
+  assert.deepEqual(rebase(base, mine, saved), [
+    { id: "b", text: "B!", found: true, auto: true }, { id: "a", text: "A", found: true, auto: true }, { id: "n", text: "new" }, { id: "x", text: "added" }]);
+  assert.deepEqual(rebase(base, [base[0]], saved).map(e => e.id), ["a", "x"], "what the GM deleted stays deleted");
+  assert.deepEqual(rebase(base, base, [saved[1]]).map(e => e.id), ["b"], "and so does what went in the meantime");
+});
+
+test("a clue taken back though players see what it links to: stays out until the link was closed", () => {
+  const open = () => true, shut = () => false;
+  const linked = (extra = {}) => ({ id: "k", uuid: "P", found: false, held: false, ...extra });
+  const found = findByLink([linked()], open);
+  assert.equal(found[0].found, true);
+  assert.equal(findByLink(found, shut), null, "read is read: closing the page doesn't take it back");
+  const back = holdBack(found, [linked()], open);
+  assert.equal(back[0].held, true);
+  assert.equal(findByLink(back, open), null, "not found again behind the GM's back");
+  const closed = findByLink(back, shut);
+  assert.deepEqual([closed[0].held, findByLink(closed, open)[0].found], [false, true]);
+  assert.equal(holdBack(back, [{ ...back[0], found: true }], open)[0].held, false, "ticked again by hand");
+  assert.equal(holdBack(found, [linked()], shut), null);
+  assert.equal(holdBack([linked()], [linked()], open), null);
 });

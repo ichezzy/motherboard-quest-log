@@ -12,10 +12,11 @@
  * quests get an update of their own, on the client that made the change (the GM's).
  */
 import { PAGE_TYPE } from "./constants.mjs";
-import { figuredOut, followConclusions, toggleById, plainLabel } from "./logic.mjs";
+import { figuredOut, followConclusions, patchById, plainLabel } from "./logic.mjs";
 import { allQuests, canSee, personalInfo } from "./visibility.mjs";
 import { openSecrets, saveSecrets } from "./secret.mjs";
-import { inOrder } from "./queue.mjs";
+import { inOrder, inTurn } from "./queue.mjs";
+import { tellClosed } from "./waiting.mjs";
 
 const L = key => game.i18n.localize(key);
 
@@ -24,13 +25,19 @@ function questAt(uuid) {
   return doc?.type === PAGE_TYPE ? doc : null;
 }
 
-/** How followConclusions looks up a conclusion: `own` are those of the quest the clues belong to. */
-function lookIn(own) {
+/** Conclusions this client is deleting right now, by quest - not the ones it only tidies away (mqlKeep, waiting.mjs). */
+const deleted = new Map();
+
+/**
+ * How followConclusions looks up a conclusion: `own` are those of the quest the clues belong to.
+ * @param {{quest: string, ids: Set<string>}} [gone]   deleted just now: taken back
+ */
+function lookIn(own, gone) {
   return (quest, id) => {
     const page = quest ? questAt(quest) : null;
     const conclusions = quest ? page?._source.system.conclusions ?? [] : own;
     const conclusion = conclusions.find(c => c.id === id);
-    if (!conclusion) return null;
+    if (!conclusion) return gone && gone.quest === quest && gone.ids.has(id) ? { shown: false, text: "" } : null;
     const shown = figuredOut([conclusion]).length > 0 && page?._source.system.status !== "hidden";
     return { shown, text: conclusion.text };
   };
@@ -38,11 +45,16 @@ function lookIn(own) {
 
 export function registerConclusions() {
   // Before the chronicle's hook (main.mjs), so the log sees the clue as found.
-  Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
+  Hooks.on("preUpdateJournalEntryPage", (page, changes, options) => {
     if (page.type !== PAGE_TYPE) return;
     const { conclusions, clues } = changes.system ?? {};
     if (!Array.isArray(conclusions) && !Array.isArray(clues)) return;
     const source = page._source.system;
+    if (Array.isArray(conclusions) && !options?.mqlKeep) {
+      const left = new Set(conclusions.map(c => c.id));
+      const ids = source.conclusions.map(c => c.id).filter(id => !left.has(id));
+      if (ids.length) deleted.set(page.uuid, new Set([...(deleted.get(page.uuid) ?? []), ...ids]));
+    }
     const followed = followConclusions(clues ?? source.clues, lookIn(conclusions ?? source.conclusions ?? []));
     if (followed) changes.system.clues = followed;
   });
@@ -54,22 +66,37 @@ export function registerConclusions() {
   });
 }
 
+/** Found clues in other quests that are conclusions of this one (of these: waitRef; or of any), as setOffBy lists them. */
+export function clueIn(page, refs = null) {
+  return allQuests().filter(quest => quest.uuid !== page.uuid).flatMap(quest => quest._source.system.clues
+    .filter(clue => clue.found && clue.source && clue.quest === page.uuid && (!refs || refs.includes(`conclusion:${clue.source}:`)))
+    .map(clue => ({ kind: "clue", label: plainLabel(clue.text), quest: quest.name })));
+}
+
 /** Clues in other quests that are conclusions of this one. */
 async function tellOthers(page) {
+  const gone = { quest: page.uuid, ids: deleted.get(page.uuid) ?? new Set() };
+  deleted.delete(page.uuid);
   for (const quest of allQuests()) {
-    const { clues = [], conclusions = [] } = quest._source.system;
+    const before = { ...quest._source.system };
+    const { clues = [], conclusions = [] } = before;
     if (quest.uuid === page.uuid || !clues.some(clue => clue.source && clue.quest === page.uuid)) continue;
-    const followed = followConclusions(clues, lookIn(conclusions));
-    if (followed) await quest.update({ "system.clues": followed });
+    const followed = followConclusions(clues, lookIn(conclusions, gone));
+    if (!followed) continue;
+    await quest.update({ "system.clues": followed });
+    tellClosed(quest, before);
   }
 }
 
 /** GM: the group has figured this conclusion out - or not yet, after all. */
 export async function toggleConclusion(page, id) {
   if (!game.user.isGM) return;
+  const revealed = !page._source.system.conclusions.find(c => c.id === id)?.revealed;
   try {
-    const { conclusions } = await openSecrets(page);
-    await saveSecrets(page, { conclusions: toggleById(conclusions, id, "revealed") });
+    await inTurn(async () => {
+      const { conclusions } = await openSecrets(page);
+      await saveSecrets(page, { conclusions: patchById(conclusions, id, { revealed }) });
+    });
   } catch (err) {
     ui.notifications.error(err.message);
   }

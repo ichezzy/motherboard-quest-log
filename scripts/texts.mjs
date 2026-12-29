@@ -7,17 +7,20 @@
 import { openTexts, patchById } from "./logic.mjs";
 import { openSecrets, saveSecrets } from "./secret.mjs";
 import { waitLabels } from "./waiting.mjs";
+import { inTurn } from "./queue.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
-/** GM: show a prepared text to the players, or take it back. From then on it is the GM's: nothing closes it by itself. */
+/** GM: show a prepared text to the players, or take it back. Opened before its time, nothing closes it by itself (waiting-logic.mjs). */
 export async function toggleText(page, id) {
   if (!game.user.isGM) return;
+  const revealed = !page._source.system.texts.find(t => t.id === id)?.revealed;
   try {
-    const { texts } = await openSecrets(page);
-    const text = texts.find(t => t.id === id);
-    if (text) await saveSecrets(page, { texts: patchById(texts, id, { revealed: !text.revealed, auto: false }) });
+    await inTurn(async () => {
+      const { texts } = await openSecrets(page);
+      await saveSecrets(page, { texts: patchById(texts, id, { revealed, auto: false }) });
+    });
   } catch (err) {
     ui.notifications.error(err.message);
   }

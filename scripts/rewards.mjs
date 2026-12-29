@@ -9,6 +9,7 @@
 import { MODULE_ID, PAGE_TYPE, CURRENCY_KEYS } from "./constants.mjs";
 import { hasRewards, rewardPlan, itemLabel, currencyLabel, splitAmount, canSplit, planLines, escapeHtml } from "./logic.mjs";
 import { questViewers } from "./visibility.mjs";
+import { inTurn } from "./queue.mjs";
 
 const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
@@ -204,7 +205,7 @@ export async function handOutRewards(page) {
     if (given.length) received.push({ actor: actor.name, text: given.join(", ") });
   }
 
-  await page.update({ "system.rewards.handedOut": true, "system.rewards.received": received });
+  await inTurn(() => page.update({ "system.rewards.handedOut": true, "system.rewards.received": received }));
 
   const lines = received.map(r => `<li><strong>${escapeHtml(r.actor)}:</strong> ${escapeHtml(r.text)}</li>`).join("");
   const text = rewards.text?.trim() ? `<p>${escapeHtml(rewards.text)}</p>` : "";
@@ -220,7 +221,7 @@ export async function handOutRewards(page) {
 /** Let the rewards be handed out again (e.g. after a mistake - nothing is taken back). */
 export function resetHandOut(page) {
   if (!game.user.isGM) return;
-  return page.update({ "system.rewards.handedOut": false, "system.rewards.received": [] });
+  return inTurn(() => page.update({ "system.rewards.handedOut": false, "system.rewards.received": [] }));
 }
 
 export function registerRewards() {

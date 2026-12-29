@@ -4,10 +4,14 @@
  * A clue may link a journal page, a journal, an item or an actor. A Data Carrier loot item links
  * its page instead. Clues linked to a journal page or journal count as found as soon as a player
  * may see that document (Observer) - e.g. when the Data Carrier module unlocks a page for a player
- * or the GM shows it. Everything else the GM ticks by hand.
+ * or the GM shows it. Everything else the GM ticks by hand. A clue taken back while players can still
+ * see that document stays taken back (`held`, logic.mjs), whatever it was that found it. The other way
+ * round nothing is lost: closing the document doesn't take the clue back - the group has read it.
  */
-import { DATA_CARRIER } from "./constants.mjs";
+import { DATA_CARRIER, PAGE_TYPE } from "./constants.mjs";
+import { findByLink, holdBack } from "./logic.mjs";
 import { allQuests } from "./visibility.mjs";
+import { inTurn } from "./queue.mjs";
 
 const LINKABLE = new Set(["JournalEntryPage", "JournalEntry", "Item", "Actor"]);
 const FOUND_BY_ACCESS = new Set(["JournalEntryPage", "JournalEntry"]);
@@ -96,15 +100,12 @@ export async function openLink(uuid) {
  */
 async function markOpenClues() {
   if (game.user !== game.users.activeGM) return;
+  const isOpen = uuid => openToPlayers(loaded(uuid));
   for (const page of allQuests()) {
-    const clues = page._source.system.clues ?? [];
-    let changed = false;
-    const next = clues.map(clue => {
-      if (clue.found || !openToPlayers(loaded(clue.uuid))) return clue;
-      changed = true;
-      return { ...clue, found: true };
+    await inTurn(async () => {
+      const clues = findByLink(page._source.system.clues, isOpen);
+      if (clues) await page.update({ "system.clues": clues });
     });
-    if (changed) await page.update({ "system.clues": next });
   }
 }
 
@@ -113,6 +114,12 @@ const markSoon = foundry.utils.debounce(() => {
 }, 250);
 
 export function registerClues() {
+  // After the hooks that open and close clues (main.mjs)
+  Hooks.on("preUpdateJournalEntryPage", (page, changes) => {
+    if (page.type !== PAGE_TYPE || !Array.isArray(changes.system?.clues)) return;
+    const clues = holdBack(page._source.system.clues, changes.system.clues, uuid => openToPlayers(loaded(uuid)));
+    if (clues) changes.system.clues = clues;
+  });
   Hooks.once("ready", markSoon);
   Hooks.on("updateJournalEntry", (journal, changes) => {
     if ("ownership" in changes) markSoon();

@@ -153,7 +153,7 @@
       <li class="mql-objective-row {{#if sub}}is-sub{{/if}}" data-id="{{id}}">
         <input type="hidden" name="system.objectives.{{@index}}.id" value="{{id}}">
         <input type="hidden" name="system.objectives.{{@index}}.sub" value="{{#if sub}}true{{else}}false{{/if}}" data-field="sub">
-        {{#each waits}}<input type="hidden" name="system.objectives.{{@../index}}.after.{{@index}}" value="{{ref}}" data-field="after">{{/each}}
+        {{#each afterRefs}}<input type="hidden" name="system.objectives.{{@../index}}.after.{{@index}}" value="{{this}}" data-field="after">{{/each}}
         <input type="text" name="system.objectives.{{@index}}.text" value="{{text}}" data-field="text"
                placeholder="{{localize "MQL.Edit.ObjectivePlaceholder"}}" aria-label="{{localize "MQL.Edit.Objective"}}">
         {{> waitToggle}}
