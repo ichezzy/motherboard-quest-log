@@ -4,7 +4,7 @@
  */
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { blankClue, blankConclusion, blankText, foundClues, openTexts, playerBoard, toggleById } from "../scripts/logic.mjs";
+import { blankClue, blankConclusion, blankText, foundClues, openTexts, playerBoard, toggleById, seenObjectives } from "../scripts/logic.mjs";
 import { questSeries } from "../scripts/series-logic.mjs";
 import { waitsOf, isMet } from "../scripts/waiting-logic.mjs";
 import { pages, clearQuests, quest, settled } from "./stand-in.mjs";
@@ -35,7 +35,7 @@ beforeEach(() => {
 const status = async (key, value) => { await q[key].update({ "system.status": value }); await settled(); };
 const tick = async (key, id) => { await q[key].update({ "system.objectives": toggleById(structuredClone(q[key].system.objectives), id, "done") }); await settled(); };
 const clues = key => foundClues(q[key].system.conclusions, q[key].system.clues).map(c => c.id);
-const seen = key => q[key].system.objectives.filter(o => o.revealed).map(o => o.id);
+const seen = key => seenObjectives(q[key].system.objectives).filter(o => o.revealed).map(o => o.id);
 const texts = key => openTexts(q[key].system.texts).map(t => t.id);
 const kinds = key => q[key].system.log.map(e => e.kind);
 const states = () => QUEST_KEYS.map(k => q[k].system.status).join(" ");
@@ -117,9 +117,9 @@ test("playtest: clues that wait - T1's cellar gives one there, and with Thessa's
   assert.deepEqual([texts("t1"), texts("t2")], [["u1"], ["v1"]], "the wall in T1, the list in T2");
   await tick("t2", "b1");
   assert.deepEqual([clues("t2"), seen("t2")], [["m1", "m2"], ["b1", "b4"]], "the order book, and the objective that waited for it");
-  assert.deepEqual(seen("t6"), ["h1", "h2"], "Thessa's answer counts in T6");
+  assert.deepEqual(seen("t6"), ["h1", "h2", "h3", "h4", "h5"], "Thessa's answer counts in T6, and h5 brings h3 along with h4");
   assert.deepEqual([kinds("t1"), kinds("t2"), kinds("t6")],
-    [["objective-done", "clue", "text"], ["text", "objective-done", "objective-revealed", "clue"], ["objective-revealed"]]);
+    [["objective-done", "clue", "text"], ["text", "objective-done", "objective-revealed", "clue"], Array(4).fill("objective-revealed")]);
   await tick("t1", "a2");
   assert.deepEqual([clues("t1"), clues("t2"), seen("t2")], [["k1", "k2", "k4"], ["m1"], ["b1"]]);
   assert.deepEqual([texts("t1"), texts("t2")], [[], []]);
@@ -136,4 +136,20 @@ test("playtest: T1's texts - one by its eye, one as the quest is completed", asy
   assert.deepEqual(texts("t1"), ["u3"]);
   await toggleText(q.t1, "u3");
   assert.deepEqual(kinds("t1"), []);
+});
+
+test("playtest: everything set off at once - and all of it back, whichever goes first", async () => {
+  const world = () => JSON.stringify(QUEST_KEYS.map(k => [states(), seen(k), clues(k), texts(k), kinds(k), q[k].system.objectives.filter(o => o.done).map(o => o.id)]));
+  const start = world();
+  const steps = {
+    cellar: () => tick("t1", "a2"), thessa: () => tick("t2", "b1"),
+    thief: async () => { await toggleConclusion(q.t1, "c1"); await settled(); },
+    end: on => status("t1", on ? "completed" : "active")
+  };
+  for (const back of [["end", "thief", "thessa", "cellar"], ["cellar", "thessa", "thief", "end"], ["thief", "end", "cellar", "thessa"]]) {
+    for (const step of Object.values(steps)) await step(true);
+    assert.deepEqual([states(), seen("t2"), clues("t2")], ["completed active active hidden hidden active", ["b1", "b2", "b3", "b4"], ["m1", "m2", "m3", "m4"]]);
+    for (const name of back) await steps[name](false);
+    assert.equal(world(), start, back.join(" → "));
+  }
 });

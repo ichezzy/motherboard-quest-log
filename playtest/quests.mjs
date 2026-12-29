@@ -34,7 +34,8 @@ export const QUEST_KEYS = ["t1", "t2", "t3", "t4", "t5", "t6"];
  *   Objectives that wait: T1's conclusion → one in T1; T2's clue → one in T2; T2's objective → one in T6
  *   Texts that wait: T1's objective, conclusion and end → three in T1 (and one without a chain);
  *   T1's clue → one in T2
- *   T6: a long name with both tags, for the tracker
+ *   T6: a long name with both tags, for the tracker; T2's objective → a sub-objective that brings its
+ *   main one along, with another one prepared under it
  * @param {Record<string, string>} uuid   each quest's uuid, by key
  * @param {string[]} characters           whose quests they are (actor uuids)
  * @param {string[]} [together]           the same, for the quest that belongs to more than one character
@@ -142,7 +143,10 @@ export function questLine(uuid, characters, together = characters) {
         description: "<p>Das Netzamt will es ganz genau wissen.</p>",
         objectives: [
           objective("h1", "Drei Nachbarn befragen"),
-          objective("h2", "Thessas Aussage zu Protokoll geben", { revealed: false, after: ["objective:b1:" + uuid.t2] })
+          objective("h2", "Thessas Aussage zu Protokoll geben", { revealed: false, after: ["objective:b1:" + uuid.t2] }),
+          objective("h3", "Das Gutachten schreiben", { revealed: false }),
+          objective("h4", "Messwerte eintragen", { sub: true }),
+          objective("h5", "Thessas Zeiten mit den Messwerten vergleichen", { sub: true, revealed: false, after: ["objective:b1:" + uuid.t2] })
         ]
       }
     }

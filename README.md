@@ -39,7 +39,7 @@ It asks which character the quests are for (they are personal quests, nobody els
 
 ## Previewing the look
 
-`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the Chronicle, the follow-ups area, hand-out, paste, session, secret mode, the delete confirm, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
+`tools/preview/index.html` shows every window with example data - Quest Log (active and closed), edit window (click through its tabs), the Chronicle, the follow-ups area, hand-out, paste, session, secret mode, the delete dialogs, the Group Board and the quest tracker (normal, with changes lighting up and fading, collapsed, empty), as GM or player - without Foundry. It renders the real templates with Foundry's Handlebars and loads Foundry's stylesheet and the module's styles in `module.json` order; `scripts/board.mjs` draws the clue board, `scripts/board-surface.mjs` the Group Board (cards can be moved, connected and zoomed; nothing is saved). Once, copy these files from a Foundry install (not in git):
 - into `tools/preview/foundry/`: `public/css/foundry2.css` and `node_modules/handlebars/dist/handlebars.min.js` from Foundry's app folder
 - into `tools/preview/fonts/`: `signika-regular.woff2`, `signika-bold.woff2`, `bruno-ace.woff2`, `bruno-ace-sc.woff2` from Foundry's `public/fonts`, and the Daggerheart system's `assets/fonts/Montserrat-VariableFont_wght.ttf` as `montserrat.ttf`
 
@@ -100,18 +100,27 @@ Set it up once, and the quest log follows the story on its own. Whatever is reve
 
 **The chain button** is the same everywhere in the edit window - on objectives, clues and texts for later. It picks what an entry waits for: first the quest - this one or any other - and then what has to happen there: an objective done, a clue found, a conclusion figured out, or how the quest ends (completed, failed, or over either way). A pick saves right away; with several, all of them have to happen. Until then only the GM sees the entry, with a chain that says what it waits for. One thing can set off the next, through as many quests as you like. Picking something that has happened already gives nothing away.
 
-- **Objectives that wait** - revealed by themselves. In their own quest they wait for objectives above them, clues and conclusions. Take one of those things back and the objective is hidden and unticked again, with everything after it, log entries included.
-- **Clues that wait** - found by themselves. Take one of those things back and the clue is gone again, log entry included - but a clue you ticked yourself stays.
-- **Text for later** (tab **Basics**, below the description) - as many texts as you like, written in advance: line breaks and `@UUID[…]` links work. Each joins the description by itself, or when you open its **eye** - in the edit window or in the quest. The group gets a notice, and the log keeps it. Take one of the things it waited for back and the text goes again, log entry included - but one you opened yourself stays. An empty text never opens. Conclusions, on the other hand, only ever open by your hand (see *Conclusions*).
-- **Sub-objectives** - indent an objective to put it under the one above. Players see it only together with that one, and the main objective is done by itself once all of its required sub-objectives are. Progress counts main objectives.
-- **Next quests** (tab **GM**) - which quests come after this one, and for which ending: completed, failed, or over either way. Different rows are different ways on. When the quest ends that way, the next one is revealed by itself. Reopen the quest and the next one is hidden again - as long as nothing has happened in it yet.
+**Taking it back** works the same way, for everything below: untick, close or delete one thing, and whatever it set off goes back to where it was - the whole chain, in every quest, log entries included.
+
+- What has come by itself, or was opened once its time had come, goes with the chain. A clue or text you opened by hand *before* its time is yours and stays; an objective goes back as soon as all it waits for had happened, unticked.
+- If something closes in another quest, you get one notice that says where.
+- **Deleting** an objective, a clue, a conclusion or a quest that has set something off asks first and lists it: *Delete and take back* makes it as if it had never happened, *Delete only* tidies the entry away and leaves the rest - and the log - as it is.
+- Something a clue *links* to is different: once players have seen the page, the clue stays found, even if the page is closed again. Untick it yourself and it stays unticked, though the page is open.
+
+What can wait:
+
+- **Objectives that wait** - revealed by themselves. In their own quest they wait for objectives above them, clues and conclusions. Move one above the objective it waits for and that link rests until it is below it again.
+- **Clues that wait** - found by themselves.
+- **Text for later** (tab **Basics**, below the description) - as many texts as you like, written in advance: line breaks and `@UUID[…]` links work. Each joins the description by itself, or when you open its **eye** - in the edit window or in the quest. The group gets a notice, and the log keeps it. An empty text never opens. Conclusions, on the other hand, only ever open by your hand (see *Conclusions*).
+- **Sub-objectives** - indent an objective to put it under the one above. Players see it only together with that one, and the main objective is done by itself once all of its required sub-objectives are. A sub-objective that comes by itself brings a hidden main objective along (unless that one waits for something, too), and takes it away again. Progress counts main objectives.
+- **Next quests** (tab **GM**) - which quests come after this one, and for which ending: completed, failed, or over either way. Different rows are different ways on. When the quest ends that way, the next one is revealed by itself. Reopen the quest and the next one is hidden again - as long as nothing has happened in it yet. If something has, it stays and you are told.
 - **Series** - quests tied together like this form a series. Each shows a strip with the parts in order, a click opens them; the list says "Part 2". Players only see the parts they may see, the GM sees all, hidden ones faded with what they come after. A series is called like its first quest until you enter a **Series name** in the tab **GM** - it goes for all of its quests.
 
 ## Conclusions
 
 - **Figured out** - when the group has worked a conclusion out, open its **eye**: on its card in the tab *Clues*, or in the edit window. It never opens by itself, however many clues are found. Players then see the conclusion with the found clues that led there, get "Figured out in …", and it goes into the log. Close the eye and it is gone again, log entry included.
 - **A conclusion as a clue** - what the group knows can lead to the next thing. Under a conclusion, pick one in **A conclusion as a clue …** - from this quest or any other. It can't be ticked: it counts as found as soon as that conclusion is figured out, and takes its text from there. A conclusion from another quest carries that quest's name; a click opens it. Everyone who sees the quest sees the clue once it is found - mind that with conclusions from personal quests.
-- **On the Group Board** - conclusions the group has figured out are in the *Found clues* drawer, with a light bulb, and can be pinned like clues.
+- **On the Group Board** - conclusions the group has figured out are in the *Found clues* drawer, with a light bulb, and can be pinned like clues. Take a pinned clue or conclusion back and its card disappears for the players, its traces with it; the GM sees it faded. Found again, it is back in its place.
 - **Secret mode** - conclusions are encrypted until you open the eye. From then on the text is readable - the players read it - and encrypted again if you close it.
 
 ## Personal quests
@@ -142,7 +151,7 @@ A small panel on screen with the active quests: progress, and the open objective
 What happened, session by session - written by itself, nobody has to keep it.
 
 - **What goes in:** whatever the players get to see - a quest revealed, a new objective, an objective done, a clue found, a conclusion figured out, a quest marked urgent, rewards handed out, a quest completed, failed or abandoned. Each entry carries the session it happened in. Editing text stays out, and so does everything while a quest is hidden.
-- **Undo:** taking something back removes its entry again - an objective unticked or hidden again, a clue unticked, a conclusion's eye closed, a closed quest reopened, urgent switched off, the hand-out reset, a quest hidden again. A quest losing urgent because another one took over, or because it closed, keeps its entry; so does deleting an objective, clue or conclusion.
+- **Undo:** taking something back removes its entry again - an objective unticked or hidden again, a clue unticked, a conclusion's eye closed, a closed quest reopened, urgent switched off, the hand-out reset, a quest hidden again. A quest losing urgent because another one took over, or because it closed, keeps its entry. Deleting an objective, clue or conclusion removes it as well - unless it had set something off and you chose *Delete only*.
 - **Log tab:** each quest shows its own entries in the tab **Log**, the newest session first.
 - **Chronicle area:** **Chronicle** in the Quest Log's rail shows the logs of all quests you can see, by session (the newest first) and within a session by quest, in the order they came up. The **Quest** picker narrows it to one quest; a quest's name opens it at its Log tab. Players see only the quests they can see - personal quests included.
 - **Copy as Markdown:** copies what the Chronicle shows; the copy button on a session copies just that session - ready for your session notes in Obsidian. A heading per session (`## Session 5`), one per quest (`### Die stumme Bake`), a line per entry (`- Clue found: …`).
@@ -204,8 +213,9 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `scripts/texts.mjs` | Text for later: opening it by hand, how the quest shows it |
 | `scripts/next-quests.mjs` | Quests that follow each other |
 | `scripts/series.mjs`, `scripts/series-logic.mjs` | Quest series: the strip, the name (logic tested) |
-| `scripts/waiting.mjs`, `scripts/waiting-logic.mjs` | Objectives, clues and texts that wait for something to happen, in any quest; main objectives done by their sub-objectives (logic tested) |
-| `scripts/queue.mjs` | Runs updates of other quests one after the other |
+| `scripts/waiting.mjs`, `scripts/waiting-logic.mjs` | Objectives, clues and texts that wait for something to happen, in any quest; main objectives done by their sub-objectives; taking all of it back (logic tested, also with random nets of quests: `tests/nets.test.mjs`) |
+| `scripts/deleting.mjs` | Deleting an entry or a quest that has set something off: take it back or leave it |
+| `scripts/queue.mjs` | Runs updates one after the other: what one change sets off, and what the GM clicks in the meantime |
 | `scripts/rewards.mjs` | Hand-out dialog: items, currency, chat |
 | `scripts/session.mjs` | Session number, "Start session" dialog |
 | `scripts/controls.mjs` | Quest Log and Start session buttons in the Ferrond group |
