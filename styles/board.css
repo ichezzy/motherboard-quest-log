@@ -458,6 +458,10 @@
   cursor: grabbing;
   opacity: 0.92;
 }
+/* Pinned from a clue that has been taken back: only the GM still sees it */
+.mql-board .mql-gb-card.is-faded { opacity: 0.45; }
+.mql-board .mql-gb-card.is-away { display: none; }
+
 .mql-gb-card-head {
   display: flex;
   align-items: center;

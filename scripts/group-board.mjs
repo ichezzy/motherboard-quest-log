@@ -27,6 +27,7 @@ const { ApplicationV2, HandlebarsApplicationMixin, DialogV2 } = foundry.applicat
 const { JournalEntryPageHandlebarsSheet } = foundry.applications.sheets.journal;
 
 const L = key => game.i18n.localize(key);
+const F = (key, data) => game.i18n.format(key, data);
 const APP_ID = "mql-group-board";
 const BOARD_FLAG = "groupBoard";
 
@@ -309,7 +310,8 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     const surface = this.element?.querySelector(".mql-gb-surface");
     if (!surface) return;
     const strings = this.#stringPages().map(p => ({ id: p.id, from: p.system.from, to: p.system.to }));
-    drawTraces(surface, liveStrings(strings, new Set(this.#cards.keys())), { editable: this.canEdit, cut: L("MQL.Group.Cut") });
+    const shown = [...this.#cards].filter(([, el]) => !el.classList.contains("is-away")).map(([id]) => id);
+    drawTraces(surface, liveStrings(strings, new Set(shown)), { editable: this.canEdit, cut: L("MQL.Group.Cut") });
   }
 
   /** Draw the traces anew once per frame, however many cards move. */
@@ -520,9 +522,18 @@ function visibleQuest(uuid) {
   }
 }
 
+/** Is what this card was pinned from no longer found, though its quest is still there? */
+function takenBack({ kind, quest, clue }) {
+  const page = quest ? fromUuidSync(quest) : null;
+  if (page?.type !== PAGE_TYPE) return false;
+  const { conclusions, clues } = page.system;
+  return !(kind === "conclusion" ? figuredOut(conclusions) : clues.filter(c => c.found)).some(entry => entry.id === clue);
+}
+
 /**
  * What a card shows to this user. Clue, conclusion and quest cards follow their quest while the user may
- * see it; otherwise they keep what was pinned.
+ * see it; otherwise they keep what was pinned. A clue or conclusion that has been taken back in its quest
+ * is out of sight for players, with its traces - it returns to its place if it is found again.
  */
 function cardView(page) {
   const s = page.system;
@@ -535,9 +546,13 @@ function cardView(page) {
       ? figuredOut(quest?.system.conclusions).find(c => c.id === s.clue)
       : quest?.system.clues.find(c => c.id === s.clue && c.found);
     const clue = live ?? { text: s.text, uuid: s.uuid, name: s.label };
+    const back = takenBack(s);
+    const head = L(`MQL.Group.Kind.${s.kind}`);
     return {
       ...view,
-      head: L(`MQL.Group.Kind.${s.kind}`),
+      faded: back && game.user.isGM,
+      away: back && !game.user.isGM,
+      head: back ? F("MQL.Group.TakenBack", { kind: head }) : head,
       text: cardText(clue.text),
       link: linkInfo(clue),
       quest: s.quest ? { uuid: s.quest, name: quest?.name ?? s.questName, canOpen: Boolean(quest) } : null

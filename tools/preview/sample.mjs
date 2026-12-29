@@ -326,7 +326,7 @@ export function questEdit(tab = "basics") {
         const waits = [...list.filter(other => o.after.includes(other.id)).map(other => ({ ref: other.id, icon: "fa-solid fa-square-check",
           short: other.text, hint: lang.MQL.Wait.Remove, met: other.done })), ...(o.more ?? [])];
         return { ...o, canIndent: i > 0, subLabel: o.sub ? "Outdent: a main objective again" : "Indent: a sub-objective of the one above",
-          waits, waitsTooltip: lang.MQL.Wait.None.objective, waitChoices, afterOpen: Boolean(o.open) };
+          waits, afterRefs: waits.map(wait => wait.ref), waitsTooltip: lang.MQL.Wait.None.objective, waitChoices, afterOpen: Boolean(o.open) };
       });
     })(),
     waitQuests: [["", "This quest"], ["q5", "Das Echo im Schacht (Hidden)"], ["q0", "Der Funkturm von Halde (Completed)"], ["q2", "Ein Lied für Nachglut (Active)"]]
@@ -459,10 +459,14 @@ export const boardCards = [
   { id: "l2", kind: "link", head: "Item", x: 392, y: 312, img: ITEM, link: { uuid: "x", name: "Health Stim", icon: "fa-solid fa-suitcase", canOpen: false } },
   { id: "l3", kind: "link", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
   { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" },
+  { id: "c9", kind: "clue", head: "Clue · taken back", x: 860, y: 420, text: "Die Bake wurde von innen verriegelt.", link: null, quest, faded: true },
   { id: "z1", kind: "conclusion", head: "Conclusion", x: 400, y: 472, text: "Jemand aus der Wartungscrew hat die Bake sabotiert", link: null, quest }
 ];
 
 /** Strings between the cards above. */
+/** What the dialog before deleting lists. */
+export const setOff = ["Objective: Mit dem Leuchtfeuerwärter reden", "Text: Im Logbuch fehlen drei Seiten. Jemand hat sie sauber herausgetrennt, und der …", "Clue: Signal kommt jede Nacht um 03:12. (in Die stumme Bake)"];
+
 export const boardStrings = [
   { id: "s1", from: "n1", to: "c1" },
   { id: "s2", from: "c1", to: "c2" },

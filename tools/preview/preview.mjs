@@ -200,6 +200,14 @@ const WINDOWS = {
     content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.View.DeleteConfirm").replace("{name}", esc("Die stumme Bake"))}</p></div>`,
     buttons: [{ action: "yes", label: "Yes", icon: "fa-solid fa-check" },
       { action: "no", label: "No", icon: "fa-solid fa-xmark", type: "button", default: true }]
+  }),
+  deleteSetOff: () => dialog({
+    classes: ["mql-ui", "mb-gm"], title: localize("MQL.Delete.Title.clue"), icon: "fa-solid fa-trash", width: 640,
+    content: `<div class="mb-gm-main"><p class="mb-desc">${localize("MQL.Delete.Lead.clue")}</p><p class="mb-desc">${localize("MQL.Delete.SetOff")}</p>`
+      + `<ul class="mql-set-off">${sample.setOff.map(text => `<li>${esc(text)}</li>`).join("")}</ul></div>`,
+    buttons: [{ action: "back", label: localize("MQL.Delete.Back"), icon: "fa-solid fa-rotate-left", default: true },
+      { action: "keep", label: localize("MQL.Delete.Keep"), icon: "fa-solid fa-trash" },
+      { action: "cancel", label: "Cancel", icon: "fa-solid fa-xmark" }]
   })
 };
 

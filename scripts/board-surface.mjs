@@ -152,6 +152,8 @@ export function cardElement(card, { editable, labels }) {
  * the position of a card being dragged, the text of a note being written.
  */
 export function updateCard(el, card) {
+  el.classList.toggle("is-faded", Boolean(card.faded));
+  el.classList.toggle("is-away", Boolean(card.away));
   if (!el.classList.contains("is-dragging")) {
     el.style.left = `${card.x}px`;
     el.style.top = `${card.y}px`;
