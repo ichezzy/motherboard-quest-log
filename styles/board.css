@@ -1,91 +1,125 @@
-/* Motherboard: Quest Log - detective board (clues in the quest view) and the Group Board.
-   The base rules lay out a plain pinboard; inside .mql-ui (always, since Motherboard UI) the
-   second half turns it into a circuit board: screens, solder pads, glowing traces. */
+/* Motherboard: Quest Log - the clue board in a quest, and the Group Board.
 
-.mql-quest .mql-board {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
+   Both are a circuit board somebody in Ferrond has soldered together: a clue is a small screen in its
+   housing, a conclusion the chip all traces run to - its print glows once the group has got there. What
+   isn't electric is taped on: a note is paper, a person a photo, an item a tag, a quest its folder. So a
+   card says what it is by its look. */
+
+.mql-ui {
+  /* The tubes' green */
+  --mql-light: #D6FFF0;
+  --mql-light-mid: #7FE0C4;
+  --mql-light-text: #C6F7E6;
+  --mql-light-soft: #93CFBD;
+  --mql-tube: repeating-linear-gradient(0deg, rgb(0 0 0 / 22%) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 30%, #17483B, #0B241E 75%);
+  --mql-tube-off: repeating-linear-gradient(0deg, rgb(0 0 0 / 22%) 0 1px, transparent 1px 3px), #101514;
+  /* A chip, and its print when it is lit */
+  --mql-chip: linear-gradient(180deg, #33383B, #1B1E20 12%, #15181A);
+  --mql-chip-legs: repeating-linear-gradient(180deg, #D0D3D2 0 1px, #8F9596 1px 5px, #3F4446 5px 6px, transparent 6px 13px);
+  --mql-print: #FFC761;
+  --mql-print-soft: #E0AC55;
+  /* Traces under power, and bare copper */
+  --mql-trace: #49C39F;
+  --mql-copper: #7A5C36;
 }
 
+/* ---------- Clues and conclusions ---------- */
+
+.mql-ui .mql-card {
+  position: relative;
+  z-index: 1;
+  border: 5px solid #1C1F20;
+  border-radius: 4px;
+  background: var(--mql-tube);
+  color: var(--mql-light-text);
+  overflow-wrap: anywhere;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 0 18px rgb(0 0 0 / 55%), 0 4px 8px rgb(0 0 0 / 60%);
+  text-shadow: 0 0 6px rgb(120 240 205 / 30%);
+}
+.mql-ui .mql-card p { margin: 0; }
+.mql-ui .mql-card-label { font: 600 12px/1.3 var(--mb-font-body); color: var(--mql-light-soft); }
+.mql-ui .mql-card .mql-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  font: 600 13px/1.3 var(--mb-font-body);
+  color: var(--mql-light-mid);
+}
+.mql-ui .mql-card a.mql-link { cursor: pointer; }
+.mql-ui .mql-card a.mql-link:hover { color: var(--mql-light); text-decoration: underline; }
+
+/* The solder pad its trace ends on */
+.mql-ui .mql-card > .mql-pin {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0A0A0A 0 2.5px, #FFE0A0 3px, #C98F3C 5px, #7A4F1B 7px, #000 7.5px 8px);
+  box-shadow: 0 1px 3px #000;
+}
+
+/* A conclusion: a chip with its legs. Dead until the group gets there, then its print glows. */
+.mql-ui .mql-card-conclusion,
+.mql-ui .mql-card.mql-card-chip,
+.mql-ui .mql-card.mql-gb-conclusion { font-family: var(--mb-font-body); }
+.mql-ui .mql-card-conclusion {
+  max-width: min(27rem, 100%);
+  min-width: 12rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 1.4rem 0.8rem;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: var(--mql-chip);
+  box-shadow: inset 0 1px 0 #555B5F, 0 5px 10px rgb(0 0 0 / 65%);
+  color: #C6CAC7;
+  text-align: center;
+  text-shadow: none;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.mql-ui .mql-card-conclusion > .mql-pin { display: none; }
+.mql-ui .mql-card-conclusion .mql-card-text em { font-style: normal; font-weight: 500; }
+.mql-ui .mql-card-conclusion .mql-found-count { border-color: #565C5F; color: #B4B9B6; font: 600 12px/1.3 var(--mb-font-body); letter-spacing: 0; text-transform: none; }
+.mql-ui .mql-card-conclusion .mql-found-count.mql-few { border-color: #E8743A; color: #F09A6B; }
+.mql-ui .mql-card-conclusion.is-clear,
+.mql-ui .mql-card.mql-card-chip,
+.mql-ui .mql-card.mql-gb-conclusion {
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: var(--mql-chip);
+  color: var(--mql-print);
+  text-shadow: 0 0 9px rgb(255 180 70 / 50%);
+  box-shadow: inset 0 1px 0 #555B5F, inset 0 0 30px rgb(255 170 60 / 12%), 0 5px 10px rgb(0 0 0 / 65%), 0 0 22px rgb(255 170 60 / 22%);
+}
+.mql-ui :is(.mql-card-conclusion, .mql-card-chip, .mql-gb-conclusion)::before,
+.mql-ui :is(.mql-card-conclusion, .mql-card-chip, .mql-gb-conclusion)::after { content: ""; position: absolute; top: 8px; bottom: 8px; left: -10px; width: 9px; background: var(--mql-chip-legs); pointer-events: none; }
+.mql-ui :is(.mql-card-conclusion, .mql-card-chip, .mql-gb-conclusion)::after { left: auto; right: -10px; }
+.mql-ui :is(.mql-card-conclusion.is-clear, .mql-card-chip, .mql-gb-conclusion) :is(.mql-card-label, .mql-link) { color: var(--mql-print-soft); }
+.mql-ui .mql-card-conclusion.is-clear .mql-found-count { border-color: #7D5C26; color: var(--mql-print-soft); }
+.mql-ui .mql-card.mql-card-chip { font-weight: 700; }
+
+/* ---------- The clue board in a quest ---------- */
+
+.mql-quest .mql-board { display: flex; flex-direction: column; gap: 0; }
 .mql-board-set {
-  --mql-string: color-mix(in srgb, currentColor 45%, transparent);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.7rem;
-  padding: 1.1rem 0.8rem 1.2rem;
-  border: 1px dashed var(--mql-line);
-  border-radius: 8px;
+  gap: 2.6rem;
+  padding: 1.4rem 0.6rem 1.8rem;
 }
-
-/* Strings: below the cards, ending at the pins. */
-.mql-board-strings {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.mql-board-strings .mql-string {
-  fill: none;
-  stroke: var(--mql-string);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.mql-board-strings .mql-string-shine { display: none; }
-.mql-board-strings .mql-string-unfound {
-  stroke-dasharray: 3 5;
-  opacity: 0.55;
-}
-
-/* Cards */
-.mql-board .mql-card {
-  position: relative;
-  z-index: 1;
-  transform: rotate(var(--tilt, 0deg));
-  padding: 0.85rem 0.65rem 0.55rem;
-  border: 1px solid var(--mql-line);
-  border-radius: 4px;
-  background: var(--mql-soft);
-  overflow-wrap: anywhere;
-}
-.mql-board .mql-card p { margin: 0; }
-.mql-board .mql-pin {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  z-index: 2;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  border-radius: 50%;
-  background: var(--mql-accent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.mql-board .mql-card-conclusion {
-  max-width: min(24rem, 100%);
-  min-width: 10rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  text-align: center;
-  font-weight: bold;
-}
-.mql-board .mql-card-label {
-  font-size: var(--font-size-11, 11px);
-  font-weight: normal;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.7;
-}
-
-.mql-board .mql-board-loose { padding-top: 1.4rem; }
-
+.mql-ui :is(.mql-board-set + .mql-board-set, .mql-board + .mql-board) { border-top: 2px dashed rgb(214 255 240 / 16%); }
 .mql-board .mql-board-clues {
   list-style: none;
   margin: 0;
@@ -95,39 +129,38 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 1.5rem 1.1rem;
+  gap: 1.8rem 1.1rem;
 }
-.mql-board .mql-card-clue {
-  flex: 0 1 11.5rem;
-  min-width: 8.5rem;
+.mql-ui .mql-card-clue {
+  flex: 0 1 12.5rem;
+  min-width: 9rem;
+  margin: 0;
+  padding: 0.75rem 0.75rem 0.7rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.4rem;
-  font-size: var(--font-size-13, 13px);
+  font: 500 14px/1.45 var(--mb-font-body);
 }
-.mql-board .mql-card-clue .mql-clue-text { flex: none; }
-.mql-board .mql-card-clue .mql-link,
-.mql-board .mql-gb-card .mql-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  max-width: 100%;
-  padding: 0 0.4rem;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  font-size: var(--font-size-11, 11px);
-  opacity: 0.85;
+.mql-ui .mql-card-clue .mql-clue-text { flex: none; }
+.mql-ui .mql-card-clue em.mql-clue-text { font-style: normal; opacity: 0.85; }
+
+/* GM: a clue nobody has found yet - the tube is off */
+.mql-ui .mql-card-clue.mql-unfound,
+.mql-ui .mql-gb-card.is-faded {
+  background: var(--mql-tube-off);
+  color: #A3B2AC;
+  text-shadow: none;
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, 0 3px 6px rgb(0 0 0 / 50%);
 }
-.mql-board .mql-card-clue a.mql-link,
-.mql-board .mql-gb-card a.mql-link { cursor: pointer; }
-.mql-board .mql-card-clue a.mql-link:hover,
-.mql-board .mql-gb-card a.mql-link:hover { opacity: 1; }
+.mql-ui .mql-gb-conclusion.is-faded { background: var(--mql-chip); box-shadow: inset 0 1px 0 #555B5F, 0 3px 6px rgb(0 0 0 / 50%); }
+.mql-ui :is(.mql-card-clue.mql-unfound, .mql-gb-card.is-faded) :is(.mql-link, .mql-card-label, .mql-gb-quest) { color: #94A49E; }
+.mql-ui :is(.mql-card-clue.mql-unfound, .mql-gb-card.is-faded) > .mql-pin { background: radial-gradient(circle, #0A0A0A 0 2.5px, #A98A5C 3px, #75562C 5px, #48331A 7px, #000 7.5px 8px); }
 
 /* GM: tick a clue right on its card */
 .mql-board .mql-card-check {
   position: absolute;
-  top: 0.15rem;
+  top: 0.2rem;
   right: 0.15rem;
   width: 1.9rem;
   height: 1.9rem;
@@ -140,236 +173,65 @@
   background: none;
   box-shadow: none;
   color: inherit;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .mql-board .mql-card-check:hover { opacity: 1; }
-.mql-board .mql-card-clue:has(.mql-card-check) { padding-right: 2.1rem; }
+.mql-ui .mql-card-check { color: var(--mql-light-mid); }
+.mql-ui :is(.mql-card-conclusion, .mql-card-chip) .mql-card-check { color: inherit; }
+.mql-ui .mql-unfound .mql-card-check { color: #9DADA7; }
+.mql-ui .mql-card-clue:has(.mql-card-check) { padding-right: 2.2rem; }
+.mql-ui .mql-card-conclusion:has(.mql-card-check) { padding-inline: 2.3rem; }
+.mql-board span.mql-card-check { cursor: help; opacity: 0.7; }
 /* GM: a clue that waits for something - right below the tick box */
-.mql-board .mql-card-waits { position: absolute; top: 2.1rem; right: 0.15rem; width: 1.9rem; text-align: center; font-size: 11px; cursor: help; }
-.mql-board .mql-card-clue:has(.mql-card-waits) { min-height: 3.6rem; }
-.mql-board span.mql-card-check { cursor: help; opacity: 0.55; }
+.mql-board .mql-card-waits { position: absolute; top: 2.15rem; right: 0.15rem; width: 1.9rem; text-align: center; font-size: 11px; cursor: help; }
+.mql-board .mql-card-clue:has(.mql-card-waits) { min-height: 3.7rem; }
 
-.mql-board .mql-card-clue.mql-unfound {
-  opacity: 0.72;
-  filter: grayscale(1);
-  border-style: dashed;
-}
-.mql-board .mql-card-clue.mql-unfound:hover { opacity: 1; }
+/* ---------- Traces ---------- */
 
-/* A clue this browser hasn't seen yet lights up twice. */
-.mql-board :is(.mql-card-clue, .mql-card-conclusion).mql-new { animation: mql-new-clue 1.6s ease-out 2; }
-@keyframes mql-new-clue {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mql-accent) 80%, transparent); }
-  35% { box-shadow: 0 0 16px 5px color-mix(in srgb, var(--mql-accent) 70%, transparent); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+.mql-board-strings {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mql-board :is(.mql-card-clue, .mql-card-conclusion).mql-new {
-    animation: none;
-    outline: 2px solid var(--mql-accent);
-  }
-}
-
-/* ---------- The circuit board in a rusty frame: screens, solder pads, traces ---------- */
-
-.mql-ui .mql-board-set {
-  --mql-route: trace;
-  gap: 2.4rem;
-}
-.mql-ui .mql-board-set,
-.mql-ui .mql-gb-surface {
-  --ws-trace: #4fc1a6;
-  border: 3px solid #2c211a;
-  border-radius: 4px;
-  background-color: #0a1311;
-  background-image:
-    radial-gradient(circle at 9px 9px, #7d8488 0 2.5px, #121516 3px 4px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 9px) 9px, #7d8488 0 2.5px, #121516 3px 4px, transparent 4.5px),
-    radial-gradient(circle at 9px calc(100% - 9px), #7d8488 0 2.5px, #121516 3px 4px, transparent 4.5px),
-    radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #7d8488 0 2.5px, #121516 3px 4px, transparent 4.5px),
-    radial-gradient(ellipse at 50% 0%, rgba(79, 193, 166, 0.12), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%234fc1a6' stroke-opacity='.09' stroke-width='1.5'%3E%3Cpath d='M0 30h46l12 12v40M160 30h-30l-10 10v50l10 10h40M70 160v-28l10-10h36M20 160v-40l-8-8H0M100 0v18l10 10h22'/%3E%3C/g%3E%3Cg fill='%234fc1a6' fill-opacity='.12'%3E%3Ccircle cx='58' cy='82' r='3'/%3E%3Ccircle cx='116' cy='122' r='3'/%3E%3Ccircle cx='132' cy='28' r='3'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(rgba(79, 193, 166, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79, 193, 166, 0.05) 1px, transparent 1px);
-  background-size: auto, auto, auto, auto, auto, 160px 160px, 16px 16px, 16px 16px;
-  box-shadow:
-    inset 0 0 0 1px rgba(150, 70, 30, 0.45),
-    inset 0 0 30px rgba(0, 0, 0, 0.7),
-    0 0 0 1px #000;
-}
-
-/* Traces: glowing lines, found ones carry a running signal */
-.mql-ui .mql-board-strings .mql-string {
-  stroke: #2b8a75;
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px rgba(79, 193, 166, 0.75));
-}
-.mql-ui .mql-board-strings .mql-string-shine {
-  display: inline;
+.mql-ui .mql-string {
   fill: none;
-  stroke: #c9fff0;
-  stroke-width: 2.4;
+  stroke: var(--mql-trace);
+  stroke-width: 3;
+  stroke-linejoin: round;
   stroke-linecap: round;
-  stroke-dasharray: 3 70;
-  filter: drop-shadow(0 0 4px #4fc1a6);
-  animation: mql-signal 2.6s linear infinite;
 }
-.mql-ui .mql-board-strings .mql-string.mql-string-unfound {
-  stroke: #3b4a47;
-  filter: none;
-  stroke-dasharray: 2 5;
-  opacity: 1;
+/* Its glow: a second, wide and faint line (a filter on every trace would slow a full board down) */
+.mql-ui .mql-string-glow { fill: none; stroke: var(--mql-trace); stroke-width: 9; stroke-opacity: 0.2; stroke-linejoin: round; stroke-linecap: round; }
+.mql-ui .mql-string.mql-string-unfound { stroke: var(--mql-copper); }
+
+/* A clue this browser hasn't seen yet: its light runs up to the conclusion, once, and the card comes on */
+.mql-ui .mql-string-shine { fill: none; stroke: none; }
+.mql-ui .mql-string-shine.is-new {
+  stroke: var(--mql-light);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 18 200;
+  stroke-dashoffset: 18;
+  animation: mql-light-runs 1.3s ease-in-out 0.5s 1 backwards;
 }
-.mql-ui .mql-board-strings .mql-string-shine.mql-string-unfound { display: none; }
-@keyframes mql-signal {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -73; }
+@keyframes mql-light-runs {
+  from { stroke-dashoffset: -100; }
+  to { stroke-dashoffset: 18; }
+}
+.mql-ui .mql-card.mql-new,
+.mql-ui .mql-gb-card.mql-gb-flash { animation: mql-light-on 1.6s ease-out 1; }
+@keyframes mql-light-on {
+  0% { filter: brightness(0.35); }
+  30% { filter: brightness(1.9); }
+  100% { filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mql-ui .mql-board-strings .mql-string-shine { display: none; }
+  .mql-ui .mql-string-shine.is-new { animation: none; stroke: none; }
+  .mql-ui .mql-card.mql-new,
+  .mql-ui .mql-gb-card.mql-gb-flash { animation: none; outline: 2px solid var(--mql-light); outline-offset: 2px; }
 }
-
-/* Clues: small screens with scanlines and corner marks - straight, not pinned */
-.mql-ui .mql-card {
-  transform: none;
-  border: 1px solid rgba(79, 193, 166, 0.5);
-  border-radius: 3px;
-  color: #d3ece4;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, rgba(19, 38, 35, 0.97), rgba(9, 19, 18, 0.97));
-  box-shadow: 0 0 0 1px #000, 0 0 12px rgba(79, 193, 166, 0.16), inset 0 0 16px rgba(79, 193, 166, 0.07);
-}
-.mql-ui .mql-card-clue::before,
-.mql-ui .mql-gb-card::before {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  pointer-events: none;
-  --c: rgba(79, 193, 166, 0.9);
-  background:
-    linear-gradient(var(--c), var(--c)) top left / 9px 2px no-repeat,
-    linear-gradient(var(--c), var(--c)) top left / 2px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) top right / 9px 2px no-repeat,
-    linear-gradient(var(--c), var(--c)) top right / 2px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom left / 9px 2px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom left / 2px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom right / 9px 2px no-repeat,
-    linear-gradient(var(--c), var(--c)) bottom right / 2px 9px no-repeat;
-}
-.mql-ui .mql-card-clue .mql-link,
-.mql-ui .mql-gb-card .mql-link {
-  border-color: rgba(79, 193, 166, 0.55);
-  color: #8fe3cd;
-  font-family: var(--mb-font-mono);
-  opacity: 1;
-}
-.mql-ui .mql-card-check { color: #8fe3cd; }
-.mql-ui .mql-card-clue.mql-unfound {
-  border-style: dashed;
-  border-color: #3b4a47;
-  box-shadow: none;
-}
-.mql-ui .mql-card-clue.mql-unfound::before { --c: rgba(120, 140, 135, 0.6); }
-
-/* Pins: solder pads */
-.mql-ui .mql-card-clue .mql-pin,
-.mql-ui .mql-gb-card .mql-pin {
-  top: -7px;
-  width: 13px;
-  height: 13px;
-  margin-left: -6.5px;
-  background: radial-gradient(circle, #0a1311 0 2.5px, #e2bb62 3px 4.5px, #8c6a25 5px);
-  box-shadow: 0 0 6px rgba(226, 187, 98, 0.6);
-}
-
-/* The conclusion: a chip with legs */
-.mql-ui .mql-card-conclusion {
-  transform: none;
-  margin-inline: 12px;
-  padding: 0.75rem 1.2rem 0.6rem;
-  border: 1px solid #4a5258;
-  border-radius: 4px;
-  color: #e3a33f;
-  background:
-    radial-gradient(ellipse at 50% 120%, rgba(227, 163, 63, 0.12), transparent 60%),
-    linear-gradient(180deg, #24292c, #141719);
-  box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 18px rgba(227, 163, 63, 0.12);
-  font: 700 15px/1.25 var(--mb-font-head);
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-}
-/* GM: the eye beside its text; lit once the group has figured it out */
-.mql-ui .mql-card-conclusion:has(.mql-card-check) { padding-inline: 1.9rem; }
-.mql-ui .mql-card-conclusion .mql-card-check { color: var(--mb-muted); }
-.mql-ui .mql-card-conclusion.is-clear {
-  border-color: #e3a33f;
-  color: #ffd08a;
-  box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 20px rgba(227, 163, 63, 0.4);
-}
-.mql-ui .mql-card-conclusion.is-clear .mql-card-check { color: #e3a33f; }
-.mql-ui .mql-card-conclusion::before,
-.mql-ui .mql-card-conclusion::after {
-  content: "";
-  position: absolute;
-  top: 9px;
-  bottom: 9px;
-  width: 10px;
-  background: repeating-linear-gradient(180deg, #aeb4b8 0 3px, transparent 3px 8px);
-}
-.mql-ui .mql-card-conclusion::before { left: -11px; }
-.mql-ui .mql-card-conclusion::after { right: -11px; }
-.mql-ui .mql-card-conclusion .mql-pin {
-  top: 0;
-  width: 16px;
-  height: 8px;
-  margin-left: -8px;
-  border-radius: 0 0 8px 8px;
-  background: #0b0d0e;
-  box-shadow: inset 0 -1px 0 #3a4146;
-}
-.mql-ui .mql-card-conclusion .mql-card-label { color: var(--mb-muted); }
-.mql-ui .mql-card-conclusion .mql-found-count {
-  border-color: rgba(227, 163, 63, 0.5);
-  color: #e3a33f;
-  font-family: var(--mb-font-mono);
-}
-.mql-ui .mql-card-conclusion .mql-found-count.mql-few {
-  border-color: #e8743a;
-  color: #e8743a;
-}
-.mql-ui .mql-card-clue.mql-new { --mql-accent: #4fc1a6; }
-
-/* A conclusion that is a clue for another one, and one on the Group Board: a small chip */
-.mql-ui .mql-card.mql-card-chip,
-.mql-ui .mql-card.mql-gb-conclusion {
-  margin-inline: 8px;
-  border: 1px solid #4a5258;
-  color: #e3a33f;
-  background:
-    radial-gradient(ellipse at 50% 120%, rgba(227, 163, 63, 0.12), transparent 60%),
-    linear-gradient(180deg, #24292c, #141719);
-  box-shadow: 0 0 0 1px #000, 0 6px 12px rgba(0, 0, 0, 0.6), 0 0 14px rgba(227, 163, 63, 0.14);
-}
-.mql-ui .mql-card.mql-gb-conclusion { margin-inline: 0; }
-.mql-ui .mql-card.mql-card-chip::before,
-.mql-ui .mql-card.mql-card-chip::after,
-.mql-ui .mql-card.mql-gb-conclusion::before,
-.mql-ui .mql-card.mql-gb-conclusion::after {
-  content: "";
-  position: absolute;
-  inset: 9px auto 9px -8px;
-  width: 7px;
-  pointer-events: none;
-  background: repeating-linear-gradient(180deg, #aeb4b8 0 3px, transparent 3px 8px);
-}
-.mql-ui .mql-card.mql-card-chip::after,
-.mql-ui .mql-card.mql-gb-conclusion::after { inset: 9px -8px 9px auto; }
-.mql-ui .mql-card-chip .mql-clue-text,
-.mql-ui .mql-gb-conclusion .mql-gb-clue-text { font: 700 13px/1.3 var(--mb-font-head); letter-spacing: 0.4px; }
-.mql-ui .mql-card-chip .mql-card-label { color: var(--mb-muted); }
-.mql-ui .mql-card.mql-card-chip.mql-unfound { border-style: dashed; box-shadow: none; }
 
 /* ---------- Group Board: a big circuit board to scroll around, cards placed by hand ---------- */
 
@@ -387,7 +249,7 @@
   display: flex;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #050908;
+  background: #060807;
 }
 /* Takes the zoomed board's size (set by script); a board smaller than the view sits in its middle. */
 .mql-gb-zoom {
@@ -404,6 +266,43 @@
   touch-action: none;
   transform-origin: 0 0;
 }
+.mql-ui .mql-gb-surface {
+  background: var(--mql-metal) url(materials/pcb.webp);
+  box-shadow: inset 0 0 0 1px #000;
+}
+.mql-gb-surface.is-panning { cursor: grabbing; }
+.mql-gb-strings {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+/* Nothing on the board yet: what to do, in the middle of the view */
+.mql-ui .mql-gb-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--mb-space-6);
+  padding: var(--mb-space-18) var(--mb-space-22);
+  text-align: center;
+  pointer-events: none;
+  color: var(--mql-light-soft);
+  font: 500 15px/1.5 var(--mb-font-body);
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: rgb(9 20 17 / 88%);
+}
+.mql-ui .mql-gb-empty[hidden] { display: none; }
+.mql-ui .mql-gb-empty strong { color: var(--mql-light-text); font: 700 19px/1.3 var(--mb-font-body); }
+.mql-ui .mql-gb-empty span { max-width: 26rem; }
+
 .mql-ui .mql-gb-zoombar {
   position: absolute;
   right: 18px;
@@ -413,16 +312,16 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: rgba(20, 21, 24, 0.92);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  border: 1px solid #0A0A0A;
+  border-radius: var(--mb-radius-sm);
+  background: url(materials/plate-dark.webp);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%), 0 3px 8px #000;
 }
-.mql-ui .mql-gb-zoombar .mb-icon-btn:not(#mb):not(#mb) { width: 28px; height: 28px; font-size: 13px; }
+.mql-ui .mql-gb-zoombar .mb-icon-btn:not(#mb):not(#mb) { width: 32px; height: 32px; font-size: 13px; }
 .mql-ui .mql-gb-zoombar .mb-icon-btn:not(#mb):not(#mb):disabled { opacity: 0.35; cursor: default; }
-.mql-ui .mql-gb-zoom-level {
-  width: 52px;
-  height: 28px;
+.mql-ui .mql-gb-zoom-level:not(#mb):not(#mb) {
+  width: 56px;
+  height: 32px;
   min-height: 0;
   padding: 0;
   border: none;
@@ -430,175 +329,162 @@
   background: transparent;
   box-shadow: none;
   color: var(--mb-text);
-  font: 400 12px/1 var(--mb-font-mono);
+  font: 600 13px/1 var(--mb-font-body);
 }
-.mql-ui .mql-gb-zoom-level:hover { background: var(--mb-card-2); color: var(--mb-white); }
+.mql-ui .mql-gb-zoom-level:not(#mb):not(#mb):hover { background: rgb(255 255 255 / 10%); color: var(--mb-white); }
 .mql-ui .mql-gb-zoom-level:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
-.mql-gb-surface.is-panning { cursor: grabbing; }
-.mql-gb-strings {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: visible;
-  pointer-events: none;
-}
 
-.mql-board .mql-gb-card {
+/* ---------- Group Board: the cards ---------- */
+
+.mql-ui .mql-gb-card {
   position: absolute;
-  z-index: 1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.7rem 0.6rem 0.5rem;
+  gap: 0.3rem;
+  padding: 0.75rem 0.75rem 0.65rem;
   cursor: grab;
   user-select: none;
   touch-action: none;
 }
-.mql-board .mql-gb-card.is-dragging {
-  cursor: grabbing;
-  opacity: 0.92;
-}
-/* Pinned from a clue that has been taken back: only the GM still sees it */
-.mql-board .mql-gb-card.is-faded { opacity: 0.45; }
-.mql-board .mql-gb-card.is-away { display: none; }
+.mql-ui .mql-gb-card.is-dragging { cursor: grabbing; filter: drop-shadow(0 12px 14px rgb(0 0 0 / 65%)); }
+.mql-ui .mql-gb-card.is-away { display: none; }
 
-.mql-gb-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  min-height: 1.2rem;
+/* What it is shows; the word is for screen readers. A conclusion needs it, and a card that has been taken back. */
+.mql-ui .mql-gb-card:not(.mql-gb-conclusion, .is-faded) .mql-card-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.mql-gb-card .mql-gb-remove {
-  flex: none;
-  width: 1.3rem;
-  height: 1.3rem;
+
+/* The × on the corner, once the card is pointed at */
+.mql-ui .mql-gb-card .mql-gb-remove:not(#mb):not(#mb) {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
   min-height: 0;
+  margin: 0;
   padding: 0;
   display: grid;
   place-items: center;
-  border: none;
-  border-radius: 3px;
-  background: none;
+  border: 1px solid var(--mb-line-2);
+  border-radius: 50%;
+  background: var(--mb-bg);
   box-shadow: none;
-  color: inherit;
+  color: var(--mb-text);
   font-size: 12px;
-  opacity: 0.35;
+  opacity: 0;
   cursor: pointer;
 }
-.mql-gb-card:hover .mql-gb-remove,
-.mql-gb-card .mql-gb-remove:focus-visible { opacity: 0.9; }
-.mql-gb-card .mql-gb-remove:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.mql-ui .mql-gb-card:hover .mql-gb-remove:not(#mb):not(#mb),
+.mql-ui .mql-gb-card .mql-gb-remove:not(#mb):not(#mb):focus-visible { opacity: 1; }
+.mql-ui .mql-gb-card.is-dragging .mql-gb-remove:not(#mb):not(#mb) { opacity: 0; }
+.mql-ui .mql-gb-card .mql-gb-remove:not(#mb):not(#mb):hover { border-color: #E8743A; color: #F09A6B; }
+@media (hover: none) {
+  .mql-ui .mql-gb-card .mql-gb-remove:not(#mb):not(#mb) { opacity: 1; }
+}
 
-.mql-gb-card .mql-gb-text {
-  display: block;
-  width: 100%;
-  min-height: 2.6em;
-  margin: 0;
-  padding: 0.15rem 0.1rem;
+.mql-gb-card .mql-gb-body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; font: 500 14px/1.4 var(--mb-font-body, inherit); }
+.mql-gb-conclusion .mql-gb-body { font-weight: 700; }
+.mql-gb-card .mql-gb-clue-text { white-space: pre-line; overflow-wrap: anywhere; }
+.mql-gb-card .mql-link > span,
+.mql-gb-card .mql-gb-quest > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui .mql-gb-card .mql-gb-quest { display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%; font: 500 12px/1.3 var(--mb-font-body); color: var(--mql-light-soft); }
+.mql-ui .mql-gb-conclusion:not(.is-faded) .mql-gb-quest { color: var(--mql-print-soft); }
+.mql-gb-card :is(a.mql-gb-quest, a.mql-gb-name) { cursor: pointer; }
+.mql-gb-card :is(a.mql-gb-quest, a.mql-gb-name):hover { text-decoration: underline; }
+
+/* What isn't electric: paper, photos, tags, folders */
+.mql-ui :is(.mql-gb-note, .mql-gb-link) {
+  --mql-made: var(--mb-paper);
   border: none;
-  border-radius: 2px;
+  border-radius: 0;
+  background: var(--mql-made) url(materials/paper.webp);
+  color: var(--mb-ink);
+  text-shadow: none;
+  box-shadow: 0 4px 9px rgb(0 0 0 / 60%);
+}
+.mql-ui :is(.mql-gb-note, .mql-gb-link) > .mql-pin { top: -8px; }
+/* Taped on by hand */
+.mql-ui .mql-gb-note { transform: rotate(-0.8deg); }
+.mql-ui .mql-gb-person { transform: rotate(0.7deg); }
+.mql-ui :is(.mql-gb-note:focus-within, .mql-gb-card.is-dragging) { transform: none; }
+
+/* A note: paper the group writes on */
+.mql-ui .mql-gb-note { padding: 0.8rem 0.6rem 0.5rem; }
+.mql-ui .mql-gb-card .mql-gb-text:not(#mb):not(#mb) {
+  display: block;
+  field-sizing: content;
+  width: 100%;
+  min-height: 2.7em;
+  margin: 0;
+  padding: 0.1rem 0.25rem;
+  border: none;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: inherit;
-  font: 400 13px/1.45 var(--mb-font-body, inherit);
+  color: var(--mb-ink);
+  font: 500 14px/1.45 var(--mb-font-body);
   resize: none;
   overflow: hidden;
   cursor: text;
   user-select: text;
+  text-shadow: none;
 }
-.mql-gb-card .mql-gb-text:focus {
-  outline: 1px solid currentColor;
-  outline-offset: 1px;
-  background: rgba(0, 0, 0, 0.25);
-}
-.mql-gb-card .mql-gb-text[readonly] { cursor: inherit; }
-.mql-gb-card .mql-gb-text::placeholder { color: inherit; opacity: 0.45; }
+.mql-ui .mql-gb-card .mql-gb-text:not(#mb):not(#mb):focus { outline: 2px solid var(--mb-ink-line); outline-offset: 1px; background: var(--mql-field); }
+.mql-ui .mql-gb-card .mql-gb-text:not(#mb):not(#mb)[readonly] { cursor: inherit; }
+.mql-ui .mql-gb-card .mql-gb-text:not(#mb):not(#mb)::placeholder { color: var(--mb-ink-soft); opacity: 1; }
 
-/* Notes: the group's own writing - amber screens, set apart from the teal clues */
-.mql-ui .mql-gb-note {
-  border-color: rgba(227, 163, 63, 0.55);
-  color: #f2dfba;
+/* Links: a photo, a tag, a sheet, a folder */
+.mql-ui .mql-gb-link { min-height: 48px; justify-content: center; padding: 0.7rem 0.7rem 0.6rem; }
+.mql-gb-link .mql-gb-body { flex-direction: row; align-items: center; gap: 0.65rem; }
+.mql-ui .mql-gb-card .mql-gb-name { display: inline-flex; align-items: baseline; gap: 0.45rem; min-width: 0; font: 700 15px/1.3 var(--mb-font-body); color: inherit; }
+.mql-gb-card .mql-gb-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.mql-ui .mql-gb-card .mql-gb-name i { flex: none; font-size: 12px; opacity: 0.75; }
+.mql-ui .mql-gb-card .mql-gb-portrait { flex: none; width: 52px; height: 52px; margin: 0; object-fit: cover; object-position: top; border: none; border-radius: 0; background: var(--mb-bg); }
+/* The picture says it already */
+.mql-gb-card .mql-gb-portrait + .mql-gb-name i { display: none; }
+/* A person: a print with its white edge */
+.mql-ui .mql-gb-person:has(.mql-gb-portrait) { padding: 5px 10px 5px 5px; }
+.mql-ui .mql-gb-person .mql-gb-portrait { width: 60px; height: 60px; }
+/* An item: a tag, its upper corners cut */
+.mql-ui .mql-gb-item {
+  --mql-made: #6A5532;
   background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, rgba(40, 31, 18, 0.97), rgba(20, 15, 9, 0.97));
-  box-shadow: 0 0 0 1px #000, 0 0 12px rgba(227, 163, 63, 0.14), inset 0 0 16px rgba(227, 163, 63, 0.06);
+    linear-gradient(135deg, transparent 10px, var(--mql-made) 10.5px) left / 50.5% 100% no-repeat,
+    linear-gradient(225deg, transparent 10px, var(--mql-made) 10.5px) right / 50.5% 100% no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 55%));
 }
-.mql-ui .mql-gb-note::before { --c: rgba(227, 163, 63, 0.9); }
-.mql-ui .mql-gb-card .mql-card-label { color: #8fe3cd; opacity: 0.8; font-family: var(--mb-font-mono); }
-.mql-ui :is(.mql-gb-note, .mql-gb-conclusion) .mql-card-label { color: #e3a33f; opacity: 0.85; }
-.mql-ui .mql-gb-card.is-dragging {
-  box-shadow: 0 0 0 1px #000, 0 10px 24px rgba(0, 0, 0, 0.7), 0 0 18px rgba(227, 163, 63, 0.3);
+/* A document: a sheet with its lower corner turned over */
+.mql-ui .mql-gb-document {
+  --mql-made: var(--mb-paper-2);
+  padding-right: 1.4rem;
+  background:
+    linear-gradient(315deg, transparent 11px, var(--mb-ink-line) 11.5px 15.5px, transparent 16px) right bottom / 22px 22px no-repeat,
+    linear-gradient(315deg, transparent 11px, var(--mql-made) 11.5px);
+  box-shadow: none;
+  filter: drop-shadow(0 4px 5px rgb(0 0 0 / 55%));
 }
+/* A quest: its folder, as in the Quest Log's drawer */
+.mql-ui .mql-gb-quest-folder { background: var(--mql-board) url(materials/card.webp); color: var(--mb-paint); border-radius: 2px; }
+.mql-ui .mql-gb-quest-folder::before { content: ""; position: absolute; top: -7px; left: 12px; width: 62px; height: 8px; border-radius: 3px 3px 0 0; background: var(--mql-board); }
+.mql-ui .mql-gb-quest-folder .mql-gb-name { font-family: var(--mb-font-head); letter-spacing: 0.4px; text-transform: uppercase; }
 
-/* Clue and link cards: teal screens like the clues in the quest view */
-.mql-gb-card .mql-gb-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.4rem;
-  font-size: var(--font-size-13, 13px);
-  line-height: 1.4;
-}
-.mql-gb-card .mql-gb-clue-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.mql-gb-card .mql-link > span,
-.mql-gb-card .mql-gb-quest > span,
-.mql-gb-card .mql-gb-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mql-gb-card .mql-gb-quest {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  font: 600 10.5px/1.3 var(--mb-font-head, inherit);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-.mql-gb-card a.mql-gb-quest,
-.mql-gb-card a.mql-gb-name { cursor: pointer; }
-.mql-gb-card a.mql-gb-quest:hover { opacity: 1; text-decoration: underline; }
+/* Something dragged over the board */
+.mql-gb-viewport.is-drop-target { outline: 3px solid var(--mql-light-mid); outline-offset: -3px; }
 
-.mql-gb-link .mql-gb-body {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.6rem;
-}
-.mql-gb-card .mql-gb-portrait {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-  object-position: top;
-  border: 1px solid rgba(79, 193, 166, 0.55);
-  border-radius: 3px;
-  background: #0a1311;
-}
-.mql-gb-card .mql-gb-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
-  font: 700 14px/1.25 var(--mb-font-head, inherit);
-  letter-spacing: 0.03em;
-}
-.mql-gb-card a.mql-gb-name:hover { text-decoration: underline; }
-.mql-ui .mql-gb-card .mql-gb-name i { color: #8fe3cd; font-size: 12px; }
+/* ---------- Group Board: traces ---------- */
 
-.mql-ui .mql-gb-shelf-bulb { color: var(--mb-accent); }
-
-/* Something dragged over the board; a card the drawer points at lights up */
-.mql-gb-viewport.is-drop-target { outline: 2px dashed rgba(227, 163, 63, 0.8); outline-offset: -4px; }
-.mql-board .mql-gb-card.mql-gb-flash { animation: mql-new-clue 1.2s ease-out 2; }
-@media (prefers-reduced-motion: reduce) {
-  .mql-board .mql-gb-card.mql-gb-flash { animation: none; outline: 2px solid var(--mql-accent); }
-}
-
-/* Traces between cards: teal like the quest view's, still until a card is pointed at -
-   then its traces light up and carry the signal. */
-.mql-ui .mql-gb-strings .mql-string-shine { display: none; }
-.mql-ui .mql-gb-strings .is-lit .mql-string { stroke: #4fc1a6; }
-.mql-ui .mql-gb-strings .is-lit .mql-string-shine { display: inline; }
+.mql-ui .mql-gb-strings .mql-string { stroke: #41AE8E; }
+/* The card under the pointer: its traces come on */
+.mql-ui .mql-gb-strings .is-lit .mql-string { stroke: var(--mql-light); }
+.mql-ui .mql-gb-strings .is-lit .mql-string-glow { stroke-width: 13; stroke-opacity: 0.45; }
 .mql-gb-strings .mql-gb-string-hit {
   fill: none;
   stroke: transparent;
@@ -608,19 +494,15 @@
   cursor: pointer;
 }
 /* Pointed at to cut: the trace turns orange */
-.mql-gb-strings .mql-gb-string:hover .mql-string {
-  stroke: #e8743a;
-  filter: drop-shadow(0 0 4px rgba(232, 116, 58, 0.8));
-}
-.mql-gb-strings .mql-gb-string:hover .mql-string-shine { display: none; }
+.mql-ui .mql-gb-strings .mql-gb-string:hover .mql-string { stroke: #E8743A; stroke-dasharray: 7 6; }
+.mql-ui .mql-gb-strings .mql-gb-string:hover .mql-string-glow { stroke: none; }
 /* The trace being drawn */
 .mql-gb-strings .mql-gb-draft {
   fill: none;
-  stroke: #e3a33f;
-  stroke-width: 2;
-  stroke-dasharray: 6 5;
+  stroke: var(--mql-light);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px rgba(227, 163, 63, 0.7));
 }
 
 /* The pin is the card's connector: drag it onto another card */
@@ -628,17 +510,9 @@
 .mql-gb-card > .mql-pin[data-tooltip]::after {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: -8px;
   border-radius: 50%;
 }
 .mql-ui .mql-gb-card > .mql-pin[data-tooltip]:hover,
-.mql-ui .mql-gb-card.is-connect-source > .mql-pin {
-  box-shadow: 0 0 0 2px rgba(227, 163, 63, 0.45), 0 0 10px rgba(226, 187, 98, 0.95);
-}
-.mql-board .mql-gb-card.is-connect-target {
-  outline: 2px solid #e3a33f;
-  outline-offset: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mql-ui .mql-gb-strings .is-lit .mql-string-shine { display: none; }
-}
+.mql-ui .mql-gb-card.is-connect-source > .mql-pin { box-shadow: 0 0 0 3px rgb(214 255 240 / 45%); }
+.mql-ui .mql-gb-card.is-connect-target { outline: 2px solid var(--mql-light); outline-offset: 4px; }

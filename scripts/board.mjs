@@ -1,5 +1,5 @@
 /**
- * Detective board: the clues of a conclusion hang around its card, tied to it with strings.
+ * Clue board: the clues of a conclusion below its card, tied to it with traces.
  *
  * Plain DOM, no Foundry - the preview page in tools/preview uses this file too.
  *
@@ -15,20 +15,6 @@ import { chamferPath } from "./group-logic.mjs";
 
 const SVG = "http://www.w3.org/2000/svg";
 const SEEN_KEY = "motherboard-quest-log.seenClues";
-
-/** A small, stable tilt per card (-2° … 2°) from its id, so the cards look pinned by hand. */
-export function tiltFor(id = "") {
-  let hash = 0;
-  for (const char of String(id)) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return ((Math.abs(hash) % 9) - 4) * 0.5;
-}
-
-/** A string hanging between two points: it sags a little, more the longer it is. */
-export function stringPath(a, b) {
-  const sag = 6 + Math.hypot(b.x - a.x, b.y - a.y) * 0.08;
-  const n = v => Math.round(v * 10) / 10;
-  return `M ${n(a.x)} ${n(a.y)} Q ${n((a.x + b.x) / 2)} ${n((a.y + b.y) / 2 + sag)} ${n(b.x)} ${n(b.y)}`;
-}
 
 /**
  * A circuit trace: straight down, along a bus line, straight down to the pin - with 45° corners.
@@ -71,10 +57,7 @@ export function freeLane(x, cards, width) {
   return lanes[0] ?? x;
 }
 
-/**
- * Draw the strings of one conclusion. The board style decides their shape with the CSS property
- * `--mql-route` on the set: "trace" for circuit traces, anything else for hanging strings.
- */
+/** Draw the traces of one conclusion. */
 export function drawStrings(set) {
   const svg = set.querySelector(":scope > .mql-board-strings");
   const from = set.querySelector(":scope > .mql-card-conclusion");
@@ -95,17 +78,15 @@ export function drawStrings(set) {
   svg.setAttribute("height", set.offsetHeight);
   const ends = [...set.querySelectorAll(".mql-card-clue > .mql-pin")].map(pin => {
     const card = pin.parentElement.getBoundingClientRect();
-    const legs = pin.parentElement.classList.contains("mql-card-chip") ? 8 : 0;
     return {
       pin,
       at: point(pin.getBoundingClientRect(), 0.5),
       card: {
-        left: (card.left - box.left) / scale - legs, right: (card.right - box.left) / scale + legs,
+        left: (card.left - box.left) / scale, right: (card.right - box.left) / scale,
         top: (card.top - box.top) / scale, bottom: (card.bottom - box.top) / scale
       }
     };
   });
-  const traces = getComputedStyle(set).getPropertyValue("--mql-route").trim() === "trace";
   const busY = start.y + (Math.min(...ends.map(e => e.at.y)) - start.y) / 2;
   const paths = [];
   const trace = ({ at, card }) => {
@@ -117,13 +98,15 @@ export function drawStrings(set) {
     return chamferPath([start, { x: start.x, y: busY }, { x: lane, y: busY }, { x: lane, y: rowBus }, { x: at.x, y: rowBus }, at]);
   };
   for (const end of ends) {
-    const { pin, at } = end;
-    const d = traces ? trace(end) : stringPath(start, at);
-    const unfound = pin.parentElement.classList.contains("mql-unfound");
-    for (const part of ["mql-string", "mql-string-shine"]) {
+    const d = trace(end);
+    const { classList } = end.pin.parentElement;
+    const parts = classList.contains("mql-unfound") ? ["mql-string mql-string-unfound"] : ["mql-string-glow", "mql-string"];
+    if (classList.contains("mql-new")) parts.push("mql-string-shine is-new"); // its light runs to the conclusion once
+    for (const part of parts) {
       const path = document.createElementNS(SVG, "path");
       path.setAttribute("d", d);
-      path.setAttribute("class", unfound ? `${part} mql-string-unfound` : part);
+      path.setAttribute("class", part);
+      path.setAttribute("pathLength", 100);
       paths.push(path);
     }
   }
@@ -178,7 +161,13 @@ export function markNewClues(root, key, { peek = false } = {}) {
   const fresh = first ? [] : cards.filter(card => !known.has(card.dataset.id));
   // Peeking leaves new clues unseen; a first look still notes what is there, so later clues count as new.
   if (peek && fresh.length) return fresh.length;
-  if (!peek) for (const card of fresh) card.classList.add("mql-new");
+  if (!peek && fresh.length) {
+    for (const card of fresh) {
+      card.classList.add("mql-new");
+      card.addEventListener("animationend", () => card.classList.remove("mql-new"), { once: true });
+    }
+    for (const set of new Set(fresh.map(card => card.closest(".mql-board-set")))) if (set) drawStrings(set);
+  }
   for (const card of cards) known.add(card.dataset.id);
   seen[key] = [...known];
   try {

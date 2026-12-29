@@ -2,48 +2,52 @@
 
 .mql-ui {
   /* colours */
-  --mb-bg: #141518;
-  --mb-head: #1C1E22;
-  --mb-rail: #17181B;
-  --mb-seam: #2B2D33;
-  --mb-main: #22242A;
-  --mb-card: #2A2D34;
-  --mb-card-2: #2E3138;
-  --mb-line: #3A3D44;
-  --mb-line-2: #4A4E57;
-  --mb-line-3: #5A5E66;
+  --mb-bg: #141413;
+  --mb-head: #1E1E1C;
+  --mb-rail: #181817;
+  --mb-seam: #0C0C0B;
+  --mb-main: #232322;
+  --mb-card: #2D2C29;
+  --mb-card-2: #373530;
+  --mb-line: #46433C;
+  --mb-line-2: #5A564C;
+  --mb-line-3: #706B5F;
   --mb-white: #FFFFFF;
-  --mb-text: #E9E6E0;
-  --mb-text-2: #C9CCD2;
-  --mb-muted: #A7ABB3;
-  --mb-faint: #8B8F98;
+  --mb-paint: #F1E9DA;
+  --mb-text: #EDE7DB;
+  --mb-text-2: #CFC9BC;
+  --mb-muted: #AFA898;
+  --mb-faint: #958E7F;
   --mb-rust: #D2702F;
   --mb-rust-dark: #A8592A;
   --mb-rust-soft: #F4C4A0;
   --mb-amber: #E3A33F;
   --mb-amber-dark: #9C6414;
+  --mb-amber-enamel: #C18530;
   --mb-phosphor: #8FD1A8;
   --mb-phosphor-dark: #337A4E;
+  --mb-phosphor-enamel: #5A9C74;
   --mb-accent: var(--mb-amber);
   --mb-accent-dark: var(--mb-amber-dark);
   --mb-accent-soft: var(--mb-amber);
   --mb-accent-ink: var(--mb-bg);
+  --mb-enamel: var(--mb-amber-enamel);
   --mb-teal: #18736F;
   --mb-teal-light: #4FC3BD;
   --mb-danger: #D4573B;
   --mb-shard: #E08A4F;
   --mb-metal: #AEB6C2;
   --mb-component: var(--mb-teal-light);
-  --mb-paper: #F3EBDD;
-  --mb-ink: #1D1D1F;
-  --mb-ink-soft: #4A443A;
-  --mb-ink-faint: #7D7362;
-  --mb-ink-line: #8A8170;
-  --mb-ink-label: #17625F;
-  --mb-ink-warn: #A0461A;
-  --mb-perforation: #B3A88F;
-  --mb-paper-2: #E8DECB;
-  --mb-paper-line: #CFC4AD;
+  --mb-paper: #4E3F2C;
+  --mb-ink: #F4E9D3;
+  --mb-ink-soft: #D9C9AB;
+  --mb-ink-faint: #C2B08C;
+  --mb-ink-line: #93805F;
+  --mb-ink-label: #8FDDD0;
+  --mb-ink-warn: #FFB68A;
+  --mb-perforation: #86714F;
+  --mb-paper-2: #5B4A34;
+  --mb-paper-line: #715E43;
   /* spacing */
   --mb-space-4: 4px;
   --mb-space-6: 6px;
@@ -62,12 +66,13 @@
   --mb-radius-lg: 8px;
   --mb-radius-pill: 999px;
   /* size */
-  --mb-rail-width: 220px;
+  --mb-rail-width: 236px;
   --mb-row-height: 68px;
   --mb-row-icon: 48px;
   --mb-control-height: 40px;
   --mb-field-height: 34px;
-  --mb-head-line: 3px;
+  --mb-head-line: 13px;
+  --mb-frame: 14px;
   --mb-key-height: 76px;
   --mb-key-edge: 7px;
   /* fonts */
@@ -79,7 +84,71 @@
 
 /* ---------- Window (Foundry ApplicationV2) ---------- */
 /* Text weight is the kit's: crlngn-ui sets 500 on the body, which everything without its own weight would inherit */
-.mql-ui { font-weight: 400; }
+.mql-ui {
+  font-weight: 400;
+
+  /* Everything that glows or is painted follows the module's accent */
+  --mb-cable: color-mix(in srgb, var(--mb-accent) 58%, var(--mb-accent-dark));
+  --mb-cable-hi: color-mix(in srgb, var(--mb-accent) 68%, #fff);
+  --mb-cable-lo: color-mix(in srgb, var(--mb-accent-dark) 58%, #000);
+  --mb-lamp: color-mix(in srgb, var(--mb-accent) 72%, #fff0c8);
+  --mb-lamp-off: radial-gradient(circle at 35% 30%, #6b5a40, #2b2318 70%);
+  --mb-lamp-on: radial-gradient(circle at 38% 32%, #fffbee, var(--mb-lamp) 45%, var(--mb-cable) 82%);
+  --mb-lamp-ring: 0 0 0 1.5px #0a0a0a, 0 1px 0 2px rgb(255 255 255 / 10%);
+  --mb-lamp-glow: 0 0 0 1.5px #0a0a0a, 0 0 9px 1px color-mix(in srgb, var(--mb-lamp) 62%, transparent);
+  /* A key: bakelite for most, enamel in the accent for the main one; both go down when pressed */
+  --mb-wear: url(materials/wear.png);
+  --mb-face: var(--mb-wear), linear-gradient(180deg, #4a4842, #302f2b 60%, #292825);
+  --mb-face-hover: var(--mb-wear), linear-gradient(180deg, #5a5850, #3d3b37 60%, #34322e);
+  --mb-face-down: var(--mb-wear), linear-gradient(180deg, #121211, #1e1d1a);
+  --mb-enamel-face: var(--mb-wear), linear-gradient(180deg, color-mix(in srgb, var(--mb-enamel) 88%, var(--mb-accent)), var(--mb-enamel) 46%, color-mix(in srgb, var(--mb-enamel) 94%, #000));
+  --mb-up: inset 0 1px 0 rgb(255 255 255 / 18%), inset 0 -3px 0 rgb(0 0 0 / 30%), 0 2px 0 #060606, 0 3px 5px rgb(0 0 0 / 40%);
+  --mb-down: inset 0 3px 6px #000, 0 1px 0 rgb(255 255 255 / 10%);
+  /* Something let into the metal: a field, a readout, a slot */
+  --mb-well: #171715;
+  --mb-well-edge: inset 0 2px 5px rgb(0 0 0 / 60%), 0 1px 0 rgb(255 255 255 / 8%);
+  /* A loose part lying on the metal: a card, a row */
+  /* A sheet of old stock: browned towards its edges. The colour of stamps and crosses on it follows the module. */
+  --mb-sheet-edge: 0 3px 8px rgb(0 0 0 / 45%), inset 0 0 0 1px rgb(255 235 200 / 7%), inset 0 0 26px rgb(20 12 3 / 42%);
+  --mb-ink-mark: color-mix(in srgb, var(--mb-accent) 25%, var(--mb-accent-soft));
+  --mb-lip: inset 0 1px 0 rgb(255 255 255 / 8%), 0 2px 3px rgb(0 0 0 / 35%);
+  --mb-rivet: radial-gradient(circle, #9a958a 0 1.6px, #35322d 2.4px 3.2px, transparent 3.7px);
+  /* The cable along the lower edge of a head, with what holds it: a braided sleeve in the accent, steel clips, old tape. Put it first among the backgrounds, leave --mb-head-line free below */
+  --mb-cable-art:
+    url(materials/clamps.png) 0 100% / calc(var(--mb-head-line) * 40) calc(var(--mb-head-line) * 1.846) repeat-x,
+    url(materials/cable.png) 0 100% / calc(var(--mb-head-line) * 20) var(--mb-head-line) repeat-x,
+    linear-gradient(var(--mb-cable), var(--mb-cable)) 0 100% / 100% var(--mb-head-line) no-repeat;
+  --mb-mount:
+    var(--mb-rivet) 6px 6px / 12px 12px no-repeat,
+    var(--mb-rivet) 6px calc(100% - 6px) / 12px 12px no-repeat,
+    var(--mb-rivet) calc(100% - 6px) 6px / 12px 12px no-repeat,
+    var(--mb-rivet) calc(100% - 6px) calc(100% - 6px) / 12px 12px no-repeat,
+    url(materials/plate-olive.webp) 120px 200px;
+  /* Glass with fine ribs over a bulb: chips and readouts that are lit */
+  --mb-ribs: repeating-linear-gradient(90deg, rgb(255 255 255 / 6%) 0 1px, transparent 1px 3px);
+  --color-scrollbar: #7b6a4e;
+  --color-scrollbar-track: #131311;
+}
+/* The housing: a strip of old metal around the window. Foundry folds a window to its header's height, so the strip goes then. */
+.application.mql-ui {
+  border: var(--mb-frame) solid transparent;
+  border-image: url(materials/frame.png) 14 / var(--mb-frame) round;
+  border-radius: 0;
+  background: var(--mb-bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+}
+.application.dialog.mql-ui { --mb-frame: 10px; }
+/* A window wakes up: its lamps flicker once before they stay lit. Runs on the window itself, so a redraw doesn't repeat it. */
+@property --mb-wake { syntax: "<number>"; inherits: true; initial-value: 1; }
+@keyframes mb-wake { 0% { --mb-wake: 0.1; } 22% { --mb-wake: 0.9; } 30% { --mb-wake: 0.25; } 52% { --mb-wake: 1; } 60% { --mb-wake: 0.5; } 72%, 100% { --mb-wake: 1; } }
+.application.mql-ui:not(.dialog) { animation: mb-wake 0.9s step-end 0.12s 1 backwards; }
+@media (prefers-reduced-motion: reduce) { .application.mql-ui:not(.dialog) { animation: none; } }
+.application.mql-ui:is(.minimizing, .minimized) { border: 1px solid #4b4539; border-image: none; }
+.application.mql-ui > .window-header:not(#mb):not(#mb) {
+  background: url(materials/plate-dark.webp);
+  border: none;
+  box-shadow: inset 0 -1px 0 #000;
+}
 .application.mql-ui .window-content {
   padding: 0;
   background: var(--mb-bg);
@@ -114,46 +183,100 @@
 
 /* ---------- Head block ---------- */
 .mql-ui .mb-head {
+  position: relative;
+  isolation: isolate;
   flex: none;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--mb-space-16);
-  padding: 14px var(--mb-space-20) var(--mb-space-12);
-  background: var(--mb-head);
-  border-bottom: var(--mb-head-line) solid var(--mb-accent);
+  padding: var(--mb-head-top) var(--mb-head-x) calc(var(--mb-head-bottom) + var(--mb-head-line));
+  background: url(materials/plate.webp) 40px 60px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
+  --mb-head-top: 14px;
+  --mb-head-x: var(--mb-space-20);
+  --mb-head-bottom: var(--mb-space-14);
 }
+/* The cable lies over everything the head is made of */
+.mql-ui .mb-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--mb-head-line) * 1.846);
+  background: var(--mb-cable-art);
+  pointer-events: none;
+}
+/* A second plate, riveted over the first. With controls in the head the plate is their mount: it is as wide as they are. */
+.mql-ui .mb-head:not(:has(> .mb-head-side))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 var(--mb-head-line) auto;
+  width: min(32%, 460px);
+  background: var(--mb-mount);
+  border-left: 1px solid #0b0b0b;
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 14%), -3px 0 6px rgb(0 0 0 / 45%);
+}
+/* Lettering painted on, worn off here and there */
 .mql-ui .mb-title {
   font: 800 32px/1 var(--mb-font-title);
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--mb-white);
+  color: var(--mb-paint);
   margin: 0;
   border: none;
+  mask: url(materials/worn.png) 30px 90px;
 }
+/* The sub-line: a strip from the label maker */
 .mql-ui .mb-sub {
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
   margin-top: var(--mb-space-6);
+  padding: 3px 9px 2px;
   display: flex;
   align-items: center;
   gap: var(--mb-space-10);
-  font: 600 12px var(--mb-font-body);
-  letter-spacing: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #2b2b2d, #161617 45%, #1f1f21);
+  box-shadow: 0 1px 2px #000, inset 0 0 0 1px rgb(255 255 255 / 7%);
+  transform: rotate(-.7deg);
+  font: 700 12px/1.25 var(--mb-font-mono);
+  letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--mb-muted);
+  color: #EDEAE2;
+  text-shadow: 0 1px 0 #000;
 }
+.mql-ui .mb-sub:empty { display: none; }
 .mql-ui .mb-head-side {
   display: flex;
   align-items: center;
   gap: var(--mb-space-8);
   flex-wrap: wrap;
   justify-content: flex-end;
+  box-sizing: border-box;
+  align-self: stretch;
+  align-content: center;
+  min-width: min(24%, 300px);
+  margin: calc(-1 * var(--mb-head-top)) calc(-1 * var(--mb-head-x)) calc(-1 * var(--mb-head-bottom)) 0;
+  padding: var(--mb-space-10) 26px var(--mb-space-14);
+  background: var(--mb-mount);
+  border-left: 1px solid #0b0b0b;
+  box-shadow: inset 1px 0 0 rgb(255 255 255 / 14%), inset 0 1px 0 rgb(255 255 255 / 10%), -3px 0 6px rgb(0 0 0 / 45%);
 }
+/* The maker's plate: punched into a strip of bare metal. Only for a maker the world knows (Lumenwerk), never for the module. */
 .mql-ui .mb-brand {
-  font: 600 10px var(--mb-font-body);
-  letter-spacing: 3px;
-  color: var(--mb-faint);
+  padding: 4px 7px 3px 10px;
+  border-radius: 2px;
+  background: var(--mb-wear), linear-gradient(180deg, #b39a68, #957b4c);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 70%), inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 0 0 1px rgb(0 0 0 / 30%);
+  font: 800 11px/1.1 var(--mb-font-head);
+  letter-spacing: 2px;
+  color: #171008;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 25%);
+  text-transform: uppercase;
 }
-.mql-ui .mb-head.is-compact { align-items: center; padding: var(--mb-space-12) 18px var(--mb-space-10); }
+.mql-ui .mb-head.is-compact { align-items: center; --mb-head-top: var(--mb-space-12); --mb-head-x: 18px; --mb-head-bottom: var(--mb-space-12); }
 .mql-ui .mb-head.is-compact .mb-title { font-size: 24px; }
 .mql-ui .mb-head.is-compact .mb-sub { margin-top: var(--mb-space-4); }
 
@@ -163,9 +286,10 @@
   align-items: center;
   gap: var(--mb-space-4);
   padding: var(--mb-space-4) var(--mb-space-8);
-  border-radius: var(--mb-radius-lg);
-  background: var(--mb-bg);
-  border: 1px solid var(--mb-seam);
+  border-radius: var(--mb-radius);
+  background: var(--mb-well);
+  border: 1px solid #0b0b0c;
+  box-shadow: var(--mb-well-edge);
 }
 .mql-ui .mb-wallet .mb-coin { display: inline-flex; align-items: center; gap: var(--mb-space-4); padding: 0 var(--mb-space-6); font: 700 16px var(--mb-font-head); }
 .mql-ui .mb-wallet .mb-coin img { width: 20px; height: 20px; border: none; }
@@ -184,19 +308,22 @@
   align-items: center;
   gap: var(--mb-space-6);
   padding: 3px var(--mb-space-10);
-  border-radius: var(--mb-radius-pill);
-  border: 1.5px solid var(--mb-line-2);
-  color: var(--mb-muted);
+  border-radius: 2px;
+  border: 1px solid #0a0a0a;
+  color: var(--mb-text-2);
   font: 700 12px var(--mb-font-head);
   letter-spacing: 1.2px;
   text-transform: uppercase;
   white-space: nowrap;
+  background: var(--mb-ribs), linear-gradient(180deg, #252421, #1a1917);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%), 0 1px 1px rgb(255 255 255 / 7%);
 }
-.mql-ui .mb-chip.is-ready { background: var(--mb-teal); border-color: var(--mb-teal); color: var(--mb-white); }
+/* Lit from behind */
+.mql-ui .mb-chip.is-ready { background: var(--mb-ribs), radial-gradient(120% 130% at 50% 45%, #1c7f78, #145c57 62%, #0e403d); color: var(--mb-white); text-shadow: 0 0 8px rgb(190 255 245 / 55%); box-shadow: inset 0 0 0 1px rgb(190 255 245 / 20%), 0 0 11px rgb(60 190 180 / 30%); }
 /* A warning chip is tinted, so it never reads as a section-title pill. */
-.mql-ui .mb-chip.is-warn { border-color: var(--mb-accent); background: color-mix(in srgb, var(--mb-accent) 16%, transparent); color: var(--mb-accent-soft); }
-.mql-ui .mb-chip.is-kind { background: var(--mb-card-2); border-color: var(--mb-accent); color: var(--mb-accent-soft); }
-.mql-ui .mb-chip.is-danger { border-color: var(--mb-danger); color: var(--mb-text); }
+.mql-ui .mb-chip.is-warn { background: var(--mb-ribs), radial-gradient(120% 130% at 50% 45%, color-mix(in srgb, var(--mb-accent) 34%, #1a1917), color-mix(in srgb, var(--mb-accent) 15%, #171614)); color: var(--mb-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-accent) 55%, transparent); }
+.mql-ui .mb-chip.is-kind { color: var(--mb-accent-soft); }
+.mql-ui .mb-chip.is-danger { background: var(--mb-ribs), linear-gradient(180deg, #42201a, #2b1612); color: #FFD3C7; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mb-danger) 60%, transparent); }
 .mql-ui .mb-chip button:not(#mb):not(#mb) {
   width: 18px;
   height: 18px;
@@ -222,17 +349,19 @@
   flex-direction: column;
   gap: var(--mb-space-4);
   padding: var(--mb-space-12) var(--mb-space-10);
-  background: var(--mb-rail);
-  border-right: 1px solid var(--mb-seam);
+  background: url(materials/plate-dark.webp) 10px 40px;
+  border-right: 1px solid #060606;
+  box-shadow: inset -1px 0 0 rgb(255 255 255 / 7%);
 }
 .mql-ui .mb-rail-btn:not(#mb):not(#mb) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--mb-space-12);
+  position: relative;
+  gap: 9px;
   width: 100%;
   min-height: 44px;
-  padding: 0 var(--mb-space-12);
+  padding: 0 var(--mb-space-10) 0 27px;
   border: none;
   border-radius: var(--mb-radius);
   background: transparent;
@@ -242,13 +371,27 @@
   white-space: nowrap;
   text-transform: uppercase;
   text-align: left;
+  text-shadow: 0 1px 0 #000;
   box-shadow: none;
 }
-.mql-ui .mb-rail-btn:not(#mb):not(#mb) i { flex: none; width: 20px; text-align: center; color: var(--mb-faint); }
+/* The lamp beside each switch shows where you are */
+.mql-ui .mb-rail-btn::before,
+.mql-ui .mb-tab::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mb-lamp-off);
+  box-shadow: var(--mb-lamp-ring);
+}
+.mql-ui .mb-rail-btn::before { position: absolute; left: 10px; top: 50%; margin-top: -5px; }
+.mql-ui :is(.mb-rail-btn, .mb-tab).is-active::before { background: var(--mb-lamp-on); box-shadow: var(--mb-lamp-glow); opacity: var(--mb-wake); }
+.mql-ui .mb-rail-btn:not(#mb):not(#mb) i { flex: none; width: 18px; text-align: center; color: var(--mb-faint); }
 .mql-ui .mb-rail-btn span:first-of-type { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
-.mql-ui .mb-rail-btn:not(#mb):not(#mb):hover { background: var(--mb-card); color: var(--mb-white); }
-.mql-ui .mb-rail-btn.is-active:not(#mb):not(#mb) { background: var(--mb-card); color: var(--mb-white); }
-.mql-ui .mb-rail-btn.is-active:not(#mb):not(#mb) i { color: var(--mb-accent); }
+.mql-ui .mb-rail-btn:not(#mb):not(#mb):hover { background: rgb(255 255 255 / 6%); color: var(--mb-white); }
+.mql-ui .mb-rail-btn.is-active:not(#mb):not(#mb) { background: rgb(0 0 0 / 40%); box-shadow: var(--mb-down); color: var(--mb-white); }
+.mql-ui .mb-rail-btn.is-active:not(#mb):not(#mb) i { color: var(--mb-lamp); }
 .mql-ui .mb-rail-btn .mb-badge { margin-left: auto; }
 /* Count badge: on a rail button, a tab or a button */
 .mql-ui .mb-badge {
@@ -267,11 +410,12 @@
 }
 .mql-ui .mb-badge.is-accent { background: var(--mb-accent-dark); color: var(--mb-white); }
 /* Count: a plain number after a tab's or rail button's label (quests, clues) */
-.mql-ui .mb-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-muted); }
+.mql-ui .mb-count { font: 600 12px var(--mb-font-body); letter-spacing: 0; color: var(--mb-text-2); }
 .mql-ui :is(.mb-tab, .mb-subtab, .mb-rail-btn).is-active .mb-count { color: var(--mb-text-2); }
 
 /* Launcher: the rail's last button opens another window (small arrow after the label) */
-.mql-ui .mb-rail-btn.is-launch:not(#mb):not(#mb) { margin-top: auto; }
+.mql-ui .mb-rail-btn.is-launch:not(#mb):not(#mb) { margin-top: auto; padding-left: var(--mb-space-10); }
+.mql-ui .mb-rail-btn.is-launch::before { display: none; }
 .mql-ui .mb-rail-btn:not(#mb):not(#mb) i.mb-rail-out { width: auto; font-size: 10px; color: var(--mb-faint); }
 
 /* Folding rail: on a body with .is-foldable the rail keeps only its icons below 900px
@@ -280,6 +424,7 @@
 @container mb-body (max-width: 900px) {
   .mql-ui .mb-rail { width: 56px; padding-inline: var(--mb-space-6); }
   .mql-ui .mb-rail-btn:not(#mb):not(#mb) { justify-content: center; padding: 0; position: relative; }
+  .mql-ui .mb-rail-btn::before { left: 4px; top: 7px; width: 7px; height: 7px; margin: 0; }
   .mql-ui .mb-rail-btn > span:not(.mb-badge),
   .mql-ui .mb-rail-btn:not(#mb):not(#mb) i.mb-rail-out { display: none; }
   .mql-ui .mb-rail-btn .mb-badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 var(--mb-space-4); font-size: 10px; }
@@ -289,7 +434,7 @@
   min-width: 0;
   overflow-y: auto;
   padding: 18px var(--mb-space-22) var(--mb-space-22);
-  background: var(--mb-main);
+  background: var(--mb-main) url(materials/bench.webp) local;
   display: flex;
   flex-direction: column;
   gap: var(--mb-space-18);
@@ -301,9 +446,9 @@
   display: flex;
   align-items: center;
   gap: var(--mb-space-8);
-  padding: var(--mb-space-10) var(--mb-space-20);
-  background: var(--mb-rail);
-  border-bottom: 1px solid var(--mb-seam);
+  padding: var(--mb-space-10) var(--mb-space-20) var(--mb-space-12);
+  background: url(materials/plate-dark.webp) 200px 300px;
+  border-bottom: 1px solid #060606;
 }
 .mql-ui .mb-tab:not(#mb):not(#mb) {
   display: inline-flex;
@@ -312,17 +457,20 @@
   width: auto;
   min-height: var(--mb-control-height);
   padding: 0 var(--mb-space-16);
-  border-radius: var(--mb-radius);
-  border: 1.5px solid transparent;
-  background: transparent;
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-face);
+  box-shadow: var(--mb-up);
   color: var(--mb-text-2);
   font: 700 15px var(--mb-font-head);
   letter-spacing: 1.2px;
   text-transform: uppercase;
+  text-shadow: 0 1px 0 #000;
 }
-.mql-ui .mb-tab:not(#mb):not(#mb) i { color: var(--mb-faint); }
-.mql-ui .mb-tab.is-active:not(#mb):not(#mb) { background: var(--mb-card); border-color: var(--mb-accent); color: var(--mb-white); }
-.mql-ui .mb-tab.is-active:not(#mb):not(#mb) i { color: var(--mb-accent); }
+.mql-ui .mb-tab:not(#mb):not(#mb):hover { background: var(--mb-face-hover); color: var(--mb-white); }
+/* The lamp stands where the icon was */
+.mql-ui .mb-tab:not(#mb):not(#mb) i { display: none; }
+.mql-ui .mb-tab.is-active:not(#mb):not(#mb) { background: var(--mb-face-down); box-shadow: var(--mb-down); color: var(--mb-white); transform: translateY(2px); }
 
 /* Subtabs: tabs inside a page or a narrow edit window – an underline, not the window's bar */
 .mql-ui .mb-subtabs { display: flex; flex-wrap: wrap; gap: var(--mb-space-4); border-bottom: 1px solid var(--mb-line); }
@@ -368,23 +516,27 @@
   width: auto;
   min-height: var(--mb-field-height);
   padding: 0 var(--mb-space-14);
-  border-radius: var(--mb-radius-pill);
-  border: 1.5px solid var(--mb-line-2);
-  background: transparent;
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-face);
+  box-shadow: var(--mb-up);
   color: var(--mb-text-2);
   font: 700 14px var(--mb-font-head);
   letter-spacing: 1.2px;
   text-transform: uppercase;
+  text-shadow: 0 1px 0 #000;
 }
-.mql-ui .mb-filter:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { border-color: var(--mb-accent); background: var(--mb-card); color: var(--mb-white); }
+.mql-ui .mb-filter:not(#mb):not(#mb):hover { background: var(--mb-face-hover); color: var(--mb-white); }
+.mql-ui .mb-filter:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { background: var(--mb-face-down); box-shadow: var(--mb-down); color: var(--mb-lamp); }
 
 /* ---------- Text ---------- */
 .mql-ui .mb-hint { font: 400 12px/1.5 var(--mb-font-mono); color: var(--mb-muted); margin: 0; }
 .mql-ui .mb-lead { font: 400 13px/1.5 var(--mb-font-mono); color: var(--mb-muted); margin: 0; }
 .mql-ui .mb-note-box {
   padding: var(--mb-space-12) var(--mb-space-14);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-well);
+  box-shadow: var(--mb-well-edge);
   font: 400 13px/1.55 var(--mb-font-mono);
   color: var(--mb-text-2);
 }
@@ -411,17 +563,21 @@
   gap: var(--mb-space-12);
   margin-bottom: var(--mb-space-16);
 }
+/* A seam in the metal */
 .mql-ui .mb-section-head::after {
   content: "";
   flex: 1;
-  height: 1px;
-  background: var(--mb-line);
+  height: 2px;
+  background: linear-gradient(#0b0b0b 50%, rgb(255 255 255 / 11%) 50%);
 }
+/* A small plate, held by two rivets */
 .mql-ui .mb-pill {
   display: inline-block;
-  padding: 3px var(--mb-space-12);
-  border: 1.5px solid var(--mb-accent);
-  border-radius: var(--mb-radius-pill);
+  padding: 4px 18px 3px;
+  border: 1px solid #0a0a0a;
+  border-radius: 2px;
+  background: var(--mb-rivet) 2px 50% / 12px 12px no-repeat, var(--mb-rivet) calc(100% - 2px) 50% / 12px 12px no-repeat, var(--mb-wear), linear-gradient(180deg, #3f3c36, #2a2824);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 60%);
   font: 700 13px var(--mb-font-head);
   letter-spacing: 2px;
   text-transform: uppercase;
@@ -435,12 +591,14 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1.5px solid var(--mb-line-2);
-  color: var(--mb-muted);
+  border: 1px solid var(--mb-ghost-line, #000);
+  background: var(--mb-ghost-face, #1b1a18);
+  box-shadow: var(--mb-ghost-up, 0 1px 0 rgb(255 255 255 / 12%));
+  color: var(--mb-ghost-ink, var(--mb-text-2));
   font: 700 12px var(--mb-font-body);
   cursor: help;
 }
-.mql-ui .mb-help:hover { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
+.mql-ui .mb-help:hover { color: var(--mb-ghost-ink, var(--mb-lamp)); }
 .mql-ui .mb-section-head .mb-help { order: 1; }
 .mql-ui .mb-section-head::after { order: 2; }
 .mql-ui details.mb-rules { border-top: 1px solid var(--mb-line); padding-top: var(--mb-space-10); }
@@ -470,29 +628,74 @@
   width: auto;
   min-height: var(--mb-control-height);
   padding: 0 var(--mb-space-16);
-  border: none;
-  border-radius: var(--mb-radius);
-  background: var(--mb-accent-dark);
-  color: var(--mb-white);
+  border: 1px solid #0c0c0c;
+  border-radius: var(--mb-radius-sm);
+  /* Enamel in the accent; on it the text is mb-accent-ink: white on rust, dark on amber and phosphor. */
+  background: var(--mb-enamel-face);
+  color: var(--mb-accent-ink);
   font: 700 15px var(--mb-font-head);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: none;
+  text-shadow: none;
+  box-shadow: var(--mb-up);
+  transition: transform .07s ease-out, box-shadow .07s ease-out, filter .15s;
 }
-.mql-ui .mb-btn:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-accent); }
-/* On the full accent the text takes mb-accent-ink: white on rust, dark on amber and phosphor. */
-.mql-ui .mb-btn:not(#mb):not(#mb):not(.is-ghost):hover:not(:disabled) { color: var(--mb-accent-ink); }
-.mql-ui .mb-btn.is-ghost:not(#mb):not(#mb) { background: transparent; border: 1.5px solid var(--mb-line-3); color: var(--mb-text); }
-.mql-ui .mb-btn.is-ghost:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-card-2); }
+.mql-ui .mb-btn:not(#mb):not(#mb):not(.is-ghost):hover:not(:disabled) { filter: brightness(1.12); }
+/* Bakelite. On paper a button is printed, not mounted: there --mb-ghost-* say so (see the ticket). */
+.mql-ui .mb-btn.is-ghost:not(#mb):not(#mb) { background: var(--mb-ghost-face, var(--mb-face)); border: 1px solid var(--mb-ghost-line, #0b0b0c); color: var(--mb-ghost-ink, var(--mb-text)); text-shadow: var(--mb-ghost-etch, 0 1px 0 #000); box-shadow: var(--mb-ghost-up, var(--mb-up)); }
+.mql-ui .mb-btn.is-ghost:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-ghost-hover, var(--mb-face-hover)); }
 .mql-ui .mb-btn.is-ghost.is-danger:not(#mb):not(#mb):hover:not(:disabled) { border-color: var(--mb-danger); }
+.mql-ui .mb-btn:not(.is-key):not(#mb):not(#mb):active:not(:disabled) { transform: translateY(2px); box-shadow: var(--mb-ghost-up, var(--mb-down)); }
 /* A toggle that is on: .is-active or aria-pressed="true" */
-.mql-ui .mb-btn.is-ghost:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { border-color: var(--mb-accent); color: var(--mb-accent-soft); }
+.mql-ui .mb-btn.is-ghost:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { background: var(--mb-ghost-face, var(--mb-face-down)); box-shadow: var(--mb-ghost-up, var(--mb-down)); color: var(--mb-ghost-ink, var(--mb-lamp)); }
 .mql-ui .mb-btn.is-small:not(#mb):not(#mb) { min-height: 30px; padding: 0 var(--mb-space-10); font-size: 13px; }
 .mql-ui .mb-btn.is-wide:not(#mb):not(#mb) { width: 100%; }
 /* Square, icon only, as tall as is-small: for a bar of buttons (with is-ghost: outlined) */
 .mql-ui .mb-btn.is-icon:not(#mb):not(#mb) { flex: none; width: 30px; min-height: 30px; padding: 0; font-size: 14px; letter-spacing: 0; }
 .mql-ui .mb-btn:not(#mb):not(#mb):disabled { opacity: .42; cursor: not-allowed; }
+/* A rocker switch from an old power supply: I is on, O is off. role="switch" with aria-checked; .is-large for the one switch of a window. */
+.mql-ui .mb-rocker:not(#mb):not(#mb) {
+  --rk: 1;
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: calc(62px * var(--rk));
+  height: calc(32px * var(--rk));
+  min-height: 0;
+  margin: 0;
+  padding: calc(3px * var(--rk));
+  gap: 0;
+  border: 1px solid #000;
+  border-radius: calc(4px * var(--rk));
+  background: #0a0a0a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 9%), 0 1px 0 rgb(255 255 255 / 18%), 0 2px 5px rgb(0 0 0 / 55%);
+  cursor: pointer;
+}
+.mql-ui .mb-rocker.is-large:not(#mb):not(#mb) { --rk: 1.75; }
+.mql-ui .mb-rocker:not(#mb):not(#mb)::before,
+.mql-ui .mb-rocker:not(#mb):not(#mb)::after {
+  display: grid;
+  place-items: center;
+  font: 800 calc(14px * var(--rk))/1 var(--mb-font-body);
+  color: #8d897e;
+  transition: background .09s, box-shadow .09s, color .12s;
+}
+.mql-ui .mb-rocker:not(#mb):not(#mb)::before { content: "I"; border-radius: calc(2px * var(--rk)) 0 0 calc(2px * var(--rk)); }
+.mql-ui .mb-rocker:not(#mb):not(#mb)::after { content: "O"; border-radius: 0 calc(2px * var(--rk)) calc(2px * var(--rk)) 0; }
+.mql-ui .mb-rocker[aria-checked="false"]:not(#mb):not(#mb)::before,
+.mql-ui .mb-rocker[aria-checked="true"]:not(#mb):not(#mb)::after { background: var(--mb-wear), linear-gradient(180deg, #4b4942, #2f2d29); box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), inset 0 -2px 0 rgb(0 0 0 / 40%); }
+.mql-ui .mb-rocker[aria-checked="false"]:not(#mb):not(#mb)::after { background: linear-gradient(270deg, #0c0c0b, #22211e); color: #C9C3B4; box-shadow: inset 0 3px 6px #000; }
+/* The half that is pressed in glows from inside */
+.mql-ui .mb-rocker[aria-checked="true"]:not(#mb):not(#mb)::before { background: radial-gradient(90% 90% at 45% 55%, color-mix(in srgb, var(--mb-lamp) 78%, var(--mb-accent)), var(--mb-accent-dark) 78%, color-mix(in srgb, var(--mb-accent-dark) 50%, #000)); color: #1a1208; text-shadow: 0 0 5px rgb(255 255 255 / 45%); box-shadow: inset 0 3px 6px rgb(0 0 0 / 65%), 0 0 13px color-mix(in srgb, var(--mb-lamp) 40%, transparent); }
+.mql-ui .mb-rocker:not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
+.mql-ui .mb-rocker:not(#mb):not(#mb):disabled { cursor: default; }
+/* The switch with what it says: a plate of its own, held by four rivets */
+.mql-ui .mb-switch-plate { display: flex; align-items: center; gap: var(--mb-space-18); padding: var(--mb-space-18) 24px; border: 1px solid #0a0a0a; background: var(--mb-mount); box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), 0 2px 5px rgb(0 0 0 / 45%); }
+.mql-ui .mb-switch-plate strong { display: block; font: 800 28px/1 var(--mb-font-title); letter-spacing: 1.5px; text-transform: uppercase; color: var(--mb-paint); }
+.mql-ui .mb-switch-plate p { margin: var(--mb-space-6) 0 0; font: 500 15px/1.35 var(--mb-font-body); color: var(--mb-text); }
+
 /* The key: the one next step of a player window – big, on its own row, with a lower edge that gives way when pressed. */
 .mql-ui .mb-btn.is-key:not(#mb):not(#mb) {
   width: 100%;
@@ -500,7 +703,8 @@
   padding: var(--mb-space-8) var(--mb-space-16);
   gap: var(--mb-space-12);
   border-bottom: var(--mb-key-edge) solid color-mix(in srgb, var(--mb-accent-dark) 58%, #000);
-  border-radius: var(--mb-radius-lg);
+  border-radius: var(--mb-radius);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 34%), 0 0 0 1px #0a0a0a, 0 5px 9px rgb(0 0 0 / 50%);
   font-size: 21px;
   font-weight: 800;
   line-height: 1.15;
@@ -517,15 +721,17 @@
   gap: var(--mb-space-12);
   min-height: var(--mb-key-height);
   padding: var(--mb-space-8) var(--mb-space-16);
-  border: 2px solid var(--mb-line);
-  border-radius: var(--mb-radius-lg);
+  border: 1px solid #0a0a0a;
+  border-radius: var(--mb-radius);
+  background: var(--mb-well);
+  box-shadow: var(--mb-well-edge);
   color: var(--mb-muted);
   font: 800 21px/1.15 var(--mb-font-head);
   letter-spacing: 1px;
   text-transform: uppercase;
   text-align: center;
 }
-.mql-ui .mb-key-state.is-on { border-color: var(--mb-accent); background: color-mix(in srgb, var(--mb-accent) 16%, var(--mb-bg)); color: var(--mb-white); }
+.mql-ui .mb-key-state.is-on { background: color-mix(in srgb, var(--mb-accent) 15%, var(--mb-well)); color: var(--mb-lamp); text-shadow: 0 0 12px color-mix(in srgb, var(--mb-lamp) 45%, transparent); }
 
 /* Icon button: a small action inside a row (move, delete, clear) */
 .mql-ui .mb-icon-btn:not(#mb):not(#mb) {
@@ -544,9 +750,9 @@
   font-size: 15px;
   line-height: normal;
 }
-.mql-ui .mb-icon-btn:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-card-2); color: var(--mb-white); }
+.mql-ui .mb-icon-btn:not(#mb):not(#mb):hover:not(:disabled) { background: rgb(255 255 255 / 10%); color: var(--mb-white); }
 .mql-ui .mb-icon-btn:not(#mb):not(#mb):disabled { opacity: .42; cursor: not-allowed; }
-.mql-ui .mb-icon-btn:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { color: var(--mb-accent-soft); }
+.mql-ui .mb-icon-btn:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { color: var(--mb-lamp); }
 
 .mql-ui .mb-btn:not(#mb):not(#mb):focus-visible,
 .mql-ui .mb-icon-btn:not(#mb):not(#mb):focus-visible,
@@ -567,13 +773,16 @@
   height: 30px;
   min-height: 0;
   padding: 0;
-  border: 1px solid var(--mb-line-3);
-  border-radius: var(--mb-radius);
-  background: transparent;
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-face);
+  box-shadow: var(--mb-up);
   color: var(--mb-text);
   font: 700 16px var(--mb-font-body);
   line-height: 1;
 }
+.mql-ui .mb-stepper button:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-face-hover); }
+.mql-ui .mb-stepper button:not(#mb):not(#mb):active:not(:disabled) { transform: translateY(2px); box-shadow: var(--mb-down); }
 .mql-ui .mb-stepper button:not(#mb):not(#mb):disabled { opacity: .35; }
 .mql-ui .mb-stepper span { min-width: 20px; text-align: center; font: 700 17px var(--mb-font-head); }
 
@@ -592,11 +801,12 @@
   gap: var(--mb-space-12);
   align-items: center;
   padding: var(--mb-space-10) var(--mb-space-12);
-  border-radius: var(--mb-radius);
+  border-radius: var(--mb-radius-sm);
   background: var(--mb-card);
-  border: 1px solid var(--mb-line);
+  border: 1px solid #0f0f0e;
+  box-shadow: var(--mb-lip);
 }
-.mql-ui .mb-card.is-installed { background: var(--mb-card-2); border-color: var(--mb-line-2); min-height: 84px; box-sizing: border-box; }
+.mql-ui .mb-card.is-installed { background: var(--mb-card-2); min-height: 84px; box-sizing: border-box; }
 .mql-ui .mb-card.is-column { flex-direction: column; align-items: stretch; }
 .mql-ui .mb-card .mb-grow { flex: 1; min-width: 0; }
 .mql-ui .mb-card img,
@@ -606,8 +816,9 @@
   align-items: center;
   justify-content: center;
   min-height: 84px;
-  border-radius: var(--mb-radius);
+  border-radius: var(--mb-radius-sm);
   border: 2px dashed var(--mb-line-2);
+  background: rgb(0 0 0 / 22%);
   color: var(--mb-muted);
   font: 600 14px var(--mb-font-body);
 }
@@ -619,16 +830,16 @@
   width: 100%;
   min-height: var(--mb-row-height);
   padding: var(--mb-space-10) var(--mb-space-14);
-  border-radius: var(--mb-radius);
+  border-radius: var(--mb-radius-sm);
   background: var(--mb-card);
-  border: 1.5px solid var(--mb-line);
+  border: 1.5px solid #0f0f0e;
   color: var(--mb-text);
   text-align: left;
   line-height: normal;
-  box-shadow: none;
+  box-shadow: var(--mb-lip);
 }
-.mql-ui .mb-pick:not(#mb):not(#mb):hover { border-color: var(--mb-line-2); }
-.mql-ui .mb-pick:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { border-color: var(--mb-accent); }
+.mql-ui .mb-pick:not(#mb):not(#mb):hover { background: var(--mb-card-2); }
+.mql-ui .mb-pick:is(.is-active, [aria-pressed="true"]):not(#mb):not(#mb) { border-color: var(--mb-accent); background: var(--mb-face-down); box-shadow: var(--mb-down); }
 .mql-ui .mb-pick img { width: var(--mb-row-icon); height: var(--mb-row-icon); }
 .mql-ui .mb-pick.is-small:not(#mb):not(#mb) { min-height: 52px; padding: var(--mb-space-6) var(--mb-space-12); }
 .mql-ui .mb-pick.is-small img { width: 36px; height: 36px; }
@@ -644,8 +855,8 @@
   align-items: center;
   gap: var(--mb-space-4);
   padding: 2px var(--mb-space-8) 2px 2px;
-  border-radius: var(--mb-radius);
-  background: var(--mb-main);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-well);
   font: 600 13px var(--mb-font-body);
   color: var(--mb-text);
 }
@@ -658,9 +869,10 @@
   display: flex;
   align-items: center;
   gap: var(--mb-space-16);
-  padding: var(--mb-space-10) var(--mb-space-20);
-  background: var(--mb-head);
-  border-top: 1px solid var(--mb-seam);
+  padding: var(--mb-space-10) var(--mb-space-20) var(--mb-space-12);
+  background: url(materials/plate.webp) 180px 20px;
+  border-top: 1px solid #060606;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
 }
 .mql-ui .mb-bar-total { font: 800 22px var(--mb-font-head); letter-spacing: 1px; }
 .mql-ui .mb-bar .mb-hint { max-width: 360px; }
@@ -669,8 +881,9 @@
 .mql-ui .mb-ticket {
   position: relative;
   padding: var(--mb-space-12) var(--mb-space-16) var(--mb-space-14);
-  border-radius: var(--mb-radius-ticket);
-  background: var(--mb-paper);
+  border-radius: 2px;
+  background: var(--mb-paper) url(materials/paper.webp);
+  box-shadow: var(--mb-sheet-edge);
   color: var(--mb-ink);
   overflow: hidden;
 }
@@ -707,9 +920,9 @@
   width: 3.2rem;
   height: 1.6rem;
   text-align: center;
-  background: var(--mb-white);
-  color: var(--mb-ink);
-  border: 1px solid var(--mb-perforation);
+  background: var(--mb-well);
+  color: var(--mb-white);
+  border: 1px solid #0b0b0b;
 }
 .mql-ui .mb-progress { display: flex; align-items: center; gap: var(--mb-space-14); margin-top: var(--mb-space-10); }
 .mql-ui .mb-progress img { width: 54px; height: 54px; border: none; object-fit: contain; }
@@ -723,14 +936,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--mb-accent-dark);
+  color: var(--mb-ink-mark);
   font-size: 15px;
 }
 .mql-ui .mb-ticket-actions { display: flex; gap: var(--mb-space-8); margin-top: var(--mb-space-12); flex-wrap: wrap; }
-.mql-ui .mb-ticket .mb-btn.is-ghost:not(#mb):not(#mb) { border-color: var(--mb-ink-line); color: var(--mb-ink); }
-.mql-ui .mb-ticket .mb-btn.is-ghost:not(#mb):not(#mb):hover:not(:disabled) { background: var(--mb-paper-2); }
 .mql-ui .mb-result { margin-top: var(--mb-space-10); }
-.mql-ui .mb-ticket .mb-chip.is-warn { border-color: var(--mb-accent-dark); background: transparent; color: var(--mb-accent-dark); }
 .mql-ui .mb-mats { display: flex; flex-direction: column; gap: var(--mb-space-6); margin-top: var(--mb-space-6); }
 .mql-ui .mb-mat { display: flex; align-items: center; gap: var(--mb-space-10); }
 .mql-ui .mb-mat img { width: 26px; height: 26px; border: none; }
@@ -756,13 +966,17 @@
   padding: 2px var(--mb-space-12);
   border: 3px solid currentColor;
   border-radius: var(--mb-radius-ticket);
-  color: var(--mb-accent-dark);
+  color: var(--mb-ink-mark);
   font: 800 26px var(--mb-font-head);
   letter-spacing: 3px;
   text-transform: uppercase;
   transform: rotate(-9deg);
   pointer-events: none;
 }
+/* Just stamped: comes down hard and settles. The module sets .is-stamped when the state changed before the player's eyes. */
+.mql-ui .mb-stamp.is-stamped { animation: mb-stamp 0.34s ease-in 1 backwards; }
+@keyframes mb-stamp { 0% { scale: 2.3; opacity: 0; } 55% { scale: 0.93; opacity: 1; } 78% { scale: 1.04; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .mql-ui .mb-stamp.is-stamped { animation: none; } }
 .mql-ui .mb-ticket .mb-stamp { position: absolute; right: 18px; top: 52px; }
 .mql-ui .mb-stamp.is-small { padding: 1px var(--mb-space-8); border-width: 2px; font-size: 11px; letter-spacing: 2px; transform: rotate(-2.5deg); }
 .mql-ui .mb-stamp.is-active { color: var(--mb-amber); }
@@ -774,9 +988,8 @@
   align-items: center;
   gap: var(--mb-space-6);
   padding: 1px var(--mb-space-8);
-  border: 3px solid;
-  border-image: repeating-linear-gradient(135deg, var(--mb-amber) 0 5px, var(--mb-bg) 5px 10px) 3;
-  background: var(--mb-bg);
+  border: 4px solid transparent;
+  background: linear-gradient(var(--mb-bg), var(--mb-bg)) padding-box, url(materials/hazard.webp) 0 0 / 192px border-box;
   color: var(--mb-amber);
   font: 700 11px var(--mb-font-head);
   letter-spacing: 2px;
@@ -791,7 +1004,7 @@
   flex-direction: column;
   gap: var(--mb-space-12);
   padding: 16px 18px var(--mb-space-12);
-  background: var(--mb-main);
+  background: var(--mb-main) url(materials/bench.webp) local;
 }
 /* When the main has a fixed height and scrolls, its blocks keep their height (an editor would fall to Foundry's 150px) */
 .mql-ui.mb-gm .mb-gm-main > * { flex-shrink: 0; }
@@ -816,36 +1029,67 @@
 .mql-ui:is(.mb-gm, .mb-panel) input[type="password"],
 .mql-ui:is(.mb-gm, .mb-panel) input[type="search"] {
   height: var(--mb-field-height);
-  background: var(--mb-card);
+  background: var(--mb-well);
   color: var(--mb-text);
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-sm);
   font: 600 14px var(--mb-font-body);
-  box-shadow: none;
+  box-shadow: var(--mb-well-edge);
 }
+.mql-ui:is(.mb-gm, .mb-panel) :is(option, optgroup) { background: var(--mb-well); color: var(--mb-text); }
 .mql-ui:is(.mb-gm, .mb-panel) input[type="number"] { text-align: center; }
 .mql-ui:is(.mb-gm, .mb-panel) textarea:not(#mb):not(#mb) {
   min-height: 4.5em;
   padding: var(--mb-space-8) var(--mb-space-10);
   resize: vertical;
-  background: var(--mb-card);
+  background: var(--mb-well);
   color: var(--mb-text);
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-sm);
   font: 400 14px/1.45 var(--mb-font-body);
-  box-shadow: none;
+  box-shadow: var(--mb-well-edge);
 }
 .mql-ui:is(.mb-gm, .mb-panel) select:focus,
 .mql-ui:is(.mb-gm, .mb-panel) input:focus,
-.mql-ui:is(.mb-gm, .mb-panel) textarea:not(#mb):not(#mb):focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
+.mql-ui:is(.mb-gm, .mb-panel) textarea:not(#mb):not(#mb):focus { border-color: var(--mb-accent); outline: none; box-shadow: var(--mb-well-edge); }
 .mql-ui:is(.mb-gm, .mb-panel) :is(input, select, textarea):disabled { opacity: .55; }
 .mql-ui.mb-gm .hint { font: 400 12px/1.5 var(--mb-font-mono); color: var(--mb-faint); margin: 0; }
-.mql-ui:is(.mb-gm, .mb-panel) input[type="checkbox"],
-.mql-ui:is(.mb-gm, .mb-panel) input[type="radio"] { accent-color: var(--mb-accent); }
+/* Tick boxes: a push button with a bulb behind it. Pushed in and lit = on. */
+.mql-ui input[type="checkbox"],
+.mql-ui input[type="radio"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1px solid #0a0a0a;
+  border-radius: var(--mb-radius-sm);
+  background: linear-gradient(180deg, #1d1c19, #2b2924);
+  box-shadow: 0 0 0 1px rgb(255 240 210 / 24%), inset 0 2px 4px #000;
+  color: var(--mb-accent-ink);
+  cursor: pointer;
+}
+.mql-ui input[type="radio"] { border-radius: 50%; }
+/* The guard here is against crlngn-ui, which draws its own tick */
+.mql-ui :is(input[type="checkbox"], input[type="radio"]):not(#mb)::before,
+.mql-ui :is(input[type="checkbox"], input[type="radio"]):not(#mb)::after { content: none; }
+.mql-ui input[type="checkbox"]:checked:not(#mb)::before { content: "\f00c"; position: static; width: auto; height: auto; outline: none; font: 900 11px/1 var(--font-awesome, "Font Awesome 6 Pro", "Font Awesome 6 Free"); color: inherit; }
+.mql-ui input[type="checkbox"]:indeterminate:not(#mb)::before { content: "\f068"; position: static; width: auto; height: auto; outline: none; font: 900 11px/1 var(--font-awesome, "Font Awesome 6 Pro", "Font Awesome 6 Free"); color: var(--mb-text); }
+.mql-ui input[type="checkbox"]:checked,
+.mql-ui input[type="radio"]:checked { background: radial-gradient(circle at 42% 34%, var(--mb-lamp), var(--mb-accent) 75%); box-shadow: 0 0 0 1px rgb(255 240 210 / 24%), 0 0 9px color-mix(in srgb, var(--mb-lamp) 45%, transparent), inset 0 1px 3px rgb(0 0 0 / 45%); }
+.mql-ui input[type="checkbox"]:hover:not(:checked, :disabled),
+.mql-ui input[type="radio"]:hover:not(:checked, :disabled) { background: linear-gradient(180deg, #2b2924, #3a372f); }
+.mql-ui input[type="checkbox"]:focus-visible,
+.mql-ui input[type="radio"]:focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
+.mql-ui input[type="checkbox"]:disabled,
+.mql-ui input[type="radio"]:disabled { opacity: .5; cursor: default; }
 /* Range slider: Foundry draws it from its --range-* variables */
 .mql-ui input[type="range"] {
   accent-color: var(--mb-accent);
-  --range-track-color: var(--mb-card);
+  --range-track-color: var(--mb-well);
   --range-track-border-color: var(--mb-line-2);
   --range-thumb-background-color: var(--mb-accent);
   --range-thumb-border-color: var(--mb-accent);
@@ -854,9 +1098,10 @@
 .mql-ui.mb-gm prose-mirror {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
+  border: 1px solid var(--mb-line);
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-well);
+  box-shadow: var(--mb-well-edge);
   color: var(--mb-text);
   font: 400 14px/1.5 var(--mb-font-body);
 }
@@ -869,14 +1114,14 @@
   height: var(--mb-field-height);
   min-height: 0;
   padding: 0;
-  background: var(--mb-card);
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
+  background: var(--mb-face);
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
   color: var(--mb-text-2);
   line-height: normal;
-  box-shadow: none;
+  box-shadow: var(--mb-up);
 }
-.mql-ui.mb-gm file-picker button:not(#mb):not(#mb):hover { border-color: var(--mb-accent); color: var(--mb-white); }
+.mql-ui.mb-gm file-picker button:not(#mb):not(#mb):hover { background: var(--mb-face-hover); color: var(--mb-white); }
 
 /* Choices as pills (radio buttons or checkboxes), left-aligned and wrapping */
 .mql-ui:is(.mb-gm, .mb-panel) .mb-choice { gap: var(--mb-space-8); flex-wrap: wrap; justify-content: flex-start; }
@@ -885,13 +1130,15 @@
   align-items: center;
   gap: var(--mb-space-6);
   padding: var(--mb-space-4) var(--mb-space-14) var(--mb-space-4) var(--mb-space-8);
-  border: 1.5px solid var(--mb-line-2);
-  border-radius: var(--mb-radius-pill);
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-face);
+  box-shadow: var(--mb-up);
   font: 600 13px var(--mb-font-body);
   color: var(--mb-text-2);
   cursor: pointer;
 }
-.mql-ui:is(.mb-gm, .mb-panel) .mb-choice label:has(input:checked) { border-color: var(--mb-accent); background: var(--mb-card); color: var(--mb-white); }
+.mql-ui:is(.mb-gm, .mb-panel) .mb-choice label:has(input:checked) { background: var(--mb-face-down); box-shadow: var(--mb-down); color: var(--mb-lamp); }
 
 /* Footer buttons in one row, the main one filled */
 .mql-ui.mb-gm .form-footer {
@@ -899,28 +1146,31 @@
   flex-wrap: wrap;
   gap: var(--mb-space-8);
   margin: 0;
-  padding: var(--mb-space-12) 18px;
-  background: var(--mb-head);
-  border-top: 1px solid var(--mb-seam);
+  padding: var(--mb-space-12) 18px var(--mb-space-14);
+  background: url(materials/plate.webp) 180px 20px;
+  border-top: 1px solid #060606;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
 }
 .mql-ui.mb-gm .form-footer button:not(#mb):not(#mb) {
   flex: 1 1 0;
   height: auto;
   min-height: var(--mb-control-height);
   padding: 0 var(--mb-space-14);
-  border: 1.5px solid var(--mb-line-3);
-  border-radius: var(--mb-radius);
-  background: transparent;
+  border: 1px solid #0b0b0c;
+  border-radius: var(--mb-radius-sm);
+  background: var(--mb-face);
   color: var(--mb-text);
   font: 700 14px var(--mb-font-head);
   letter-spacing: 1.2px;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: none;
+  text-shadow: 0 1px 0 #000;
+  box-shadow: var(--mb-up);
 }
-.mql-ui.mb-gm .form-footer button:not(#mb):not(#mb):hover { background: var(--mb-card-2); }
-.mql-ui.mb-gm .form-footer button[type="submit"]:not(#mb):not(#mb) { background: var(--mb-accent-dark); border-color: var(--mb-accent-dark); color: var(--mb-white); }
-.mql-ui.mb-gm .form-footer button[type="submit"]:not(#mb):not(#mb):hover { background: var(--mb-accent); border-color: var(--mb-accent); color: var(--mb-accent-ink); }
+.mql-ui.mb-gm .form-footer button:not(#mb):not(#mb):hover { background: var(--mb-face-hover); }
+.mql-ui.mb-gm .form-footer button:not(#mb):not(#mb):active:not(:disabled) { transform: translateY(2px); box-shadow: var(--mb-down); }
+.mql-ui.mb-gm .form-footer button[type="submit"]:not(#mb):not(#mb) { background: var(--mb-enamel-face); color: var(--mb-accent-ink); text-shadow: none; }
+.mql-ui.mb-gm .form-footer button[type="submit"]:not(#mb):not(#mb):hover:not(:disabled) { filter: brightness(1.12); }
 
 /* Foundry's DialogV2: its form and footer, the kit's main block */
 .application.dialog.mql-ui.mb-gm .dialog-form { gap: 0; }
@@ -933,9 +1183,9 @@
   flex: none;
   gap: var(--mb-space-8);
   margin: 0;
-  padding: var(--mb-space-12) 18px var(--mb-space-10);
-  background: var(--mb-head);
-  border-bottom: var(--mb-head-line) solid var(--mb-accent);
+  padding: var(--mb-space-12) 18px calc(var(--mb-space-10) + var(--mb-head-line));
+  background: var(--mb-cable-art), url(materials/plate.webp) 40px 60px;
+  border: none;
 }
 .mql-ui.mb-page-sheet .journal-header input.title {
   flex: 1 1 100%;
@@ -947,10 +1197,10 @@
   font: 800 24px/1.1 var(--mb-font-title);
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--mb-white);
+  color: var(--mb-paint);
 }
-.mql-ui.mb-page-sheet .journal-header input.title:hover { border-color: var(--mb-line-2); }
-.mql-ui.mb-page-sheet .journal-header input.title:focus { border-color: var(--mb-accent); background: var(--mb-card); }
+.mql-ui.mb-page-sheet .journal-header input.title:hover { border-color: var(--mb-line-3); }
+.mql-ui.mb-page-sheet .journal-header input.title:focus { border-color: var(--mb-accent); background: var(--mb-well); }
 .mql-ui.mb-page-sheet .journal-header .page-metadata {
   align-items: center;
   gap: var(--mb-space-14);
@@ -971,8 +1221,8 @@
   margin: 0;
   padding: var(--mb-space-8) var(--mb-space-12);
   border: 1px solid var(--mb-danger);
-  border-radius: var(--mb-radius);
-  background: color-mix(in srgb, var(--mb-danger) 12%, var(--mb-card));
+  border-radius: var(--mb-radius-sm);
+  background: color-mix(in srgb, var(--mb-danger) 12%, var(--mb-well));
   color: var(--mb-text);
   font: 400 13px/1.45 var(--mb-font-body);
 }
@@ -1009,10 +1259,17 @@
   flex-direction: column;
   gap: var(--mb-space-8);
   margin-block: var(--mb-space-6) var(--mb-space-10);
-  padding: var(--mb-space-10) var(--mb-space-12);
-  background: var(--mb-head);
-  border: 1px solid var(--mb-line);
-  border-radius: var(--mb-radius-lg);
+  padding: var(--mb-space-14) var(--mb-space-16);
+  /* A plate screwed onto somebody else's window */
+  background:
+    var(--mb-rivet) 3px 3px / 12px 12px no-repeat,
+    var(--mb-rivet) calc(100% - 3px) 3px / 12px 12px no-repeat,
+    var(--mb-rivet) 3px calc(100% - 3px) / 12px 12px no-repeat,
+    var(--mb-rivet) calc(100% - 3px) calc(100% - 3px) / 12px 12px no-repeat,
+    url(materials/plate-dark.webp) 60px 140px;
+  border: 1px solid #0a0a0a;
+  border-radius: var(--mb-radius-sm);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 2px 5px rgb(0 0 0 / 45%);
   color: var(--mb-text);
   font: 400 13px/1.4 var(--mb-font-body);
 }

@@ -92,7 +92,7 @@ Then run `node tools/preview/serve.mjs` in the repo folder and open http://local
 
 **Announcements:** Everyone who can see the quest gets a short notice when the GM reveals a quest, reveals an objective, ticks a revealed objective done, a clue is found, a conclusion is figured out, a text written for later joins the description, the quest becomes urgent, or it closes (completed / failed / abandoned). Editing text stays silent, and so does everything while a quest is hidden.
 
-**Look:** *Motherboard UI*, the shared look of the Motherboard modules - dark panels, left-aligned tabs and lists, the Quest Log's accent is amber. Its own parts: quests as job folders - pressboard, index tabs, a job sheet on paper, the log as a printout, an envelope for the GM -, status as a stamp, urgent with hazard tape, and the clue board as a circuit board - screens, a chip for each conclusion, glowing traces with a running signal to every found clue. Explanations sit behind the **?** buttons. (The *Look* setting of 0.5 is gone; a stored value does nothing.)
+**Look:** *Motherboard UI*, the shared look of the Motherboard modules - dark panels, left-aligned tabs and lists, the Quest Log's accent is amber. Its own parts: quests as job folders - pressboard, index tabs, a job sheet on paper, the log as a printout, an envelope for the GM -, status as a stamp, urgent with hazard tape, and the clue board as the old builders' metal - found clues are light on it, their traces run to the conclusion, and a conclusion the group has figured out lights up. Explanations sit behind the **?** buttons. (The *Look* setting of 0.5 is gone; a stored value does nothing.)
 
 ## What comes after what
 
@@ -166,15 +166,17 @@ One board for the whole group and the whole campaign, in its own window: the pla
 
 **After updating to 0.7:** the board brings two new page types, so the world needs one restart - *Return to Setup* and launch the world again (F5 is not enough; until then the window says so). Then the GM's client creates the journal "Group Board", which every player owns. It stays out of the Journal sidebar.
 
+**The board** is a slab of the old builders' metal, dark and matt. What the group has found out is light on it: clues, the traces, and - brightest - conclusions it has figured out. Everything of today lies on top as what it is: a note is paper, a person a photo, an item a tag, a document a sheet, a quest its folder.
+
 **Cards:**
 - **Add note** - a note in the middle of the view, ready to write in. Ctrl+Enter finishes it.
-- **Found clues** - a drawer with the clues the group has found in the quests it can see, and the conclusions it has figured out; the badge counts those not on the board yet. Pin one or drag it onto the board. A clue goes on the board once; pinning it again shows where it is. Clues of a personal quest are marked *Personal* - pinned, everyone sees them.
+- **Found clues** - a drawer with the clues the group has found in the quests it can see, and the conclusions it has figured out; the badge counts those not on the board yet, and they come first in the drawer. While some wait, the drawer opens with the board (until you close it once), and its button is the filled one. **Pin** one or drag it onto the board. A clue goes on the board once; pinning it again shows where it is. Clues of a personal quest are marked *Personal* - pinned, everyone sees them.
 - **From the sidebar** - drag actors, journals, journal pages, items and quests onto the board (a Data Carrier item becomes its page). Clicking the name opens it, quests in the Quest Log.
-- The **×** removes a card for everyone; a note with text asks first.
+- Point at a card and its corner shows a **×**: it removes the card for everyone; a note with text asks first.
 
 **Moving around:** drag a card to move it (it snaps to the grid), drag the empty board to look around, turn the mouse wheel to zoom (around the pointer, 30 % to 150 %). The bar in the corner zooms step by step; the number takes you back to 100 %. Each player keeps their own zoom.
 
-**Traces:** drag from a card's pin (the solder pad on top) onto another card to connect them - two cards are connected once. Click a trace to cut it. Point at a card and its traces light up with a running signal. Traces find their own way around the other cards.
+**Traces:** drag from a card's pin (the point of light on top) onto another card to connect them - two cards are connected once. Click a trace to cut it. Point at a card and its traces light up. Traces find their own way around the other cards.
 
 **Who may do what:** everyone who owns the journal - all players by default - may add, move, connect and remove everything. Players with less see the board read-only (eye in the head). Every change shows up for everyone right away.
 
@@ -233,7 +235,7 @@ Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest
 | `templates/` | Quest Log, quest view, edit window with its cover and its bar, follow-ups, the Chronicle and its log entry, secret mode, the hand-out, paste and session dialogs, the Group Board (head, board, drawer) and the tracker |
 | `styles/motherboard-ui.css` | The Motherboard UI kit, scoped to `.mql-ui` with the amber accent - generated, don't edit |
 | `styles/quest-log.css` | The Quest Log's own parts on the kit's tokens (`mql-` classes), the tracker included |
-| `styles/board.css` | The clue board and the Group Board (circuit board) |
+| `styles/board.css` | The clue board and the Group Board: metal, light, and the cards on it |
 | `tools/kit.mjs` | Builds `styles/motherboard-ui.css` from the kit: `node tools/kit.mjs <bundle.css> <tokens.json>` |
 | `playtest/quests.mjs` | Playtest quests for a running world, only on test copies (played through in `tests/playtest.test.mjs`) |
 | `tools/preview/` | Preview of all windows without Foundry |

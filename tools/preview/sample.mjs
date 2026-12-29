@@ -2,7 +2,6 @@
  * Example data for the look preview: the same shapes the windows' _prepareContext() hands to the
  * templates. Nothing here talks to Foundry.
  */
-import { tiltFor } from "../../scripts/board.mjs";
 import { todoList, progressBoxes } from "../../scripts/next-step.mjs";
 
 const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`);
@@ -33,7 +32,7 @@ export function questView(isGM) {
     // Conclusions as clues: one of this quest, one of another
     { id: "k6", conclusion: "c2", found: true, html: "Jemand aus der Wartungscrew hat die Bake sabotiert", from: {} },
     { id: "k7", conclusion: "c2", found: true, html: "Der Funkturm wurde mit derselben Spule betrieben", from: { quest: { uuid: "q0", name: "Der Funkturm von Halde" } } }
-  ].map(c => ({ ...c, gm: isGM, tilt: tiltFor(c.id) }));
+  ].map(c => ({ ...c, gm: isGM }));
   const conclusions = [
     { id: "c1", html: "Jemand aus der Wartungscrew hat die Bake sabotiert", revealed: true, eyeLabel: lang.MQL.View.ConclusionHide },
     { id: "c2", html: "Die Spule wurde nach Nodport verkauft", revealed: false, eyeLabel: lang.MQL.View.ConclusionShow }
@@ -41,7 +40,7 @@ export function questView(isGM) {
   const clueSets = conclusions.map(c => {
     const own = clues.filter(k => k.conclusion === c.id);
     const found = own.filter(k => k.found).length;
-    return { ...c, gm: isGM, eye: isGM, clues: isGM ? own : own.filter(k => k.found), few: own.length < 3, countLabel: `${found} of ${own.length} found`, tilt: tiltFor(c.id) / 2 };
+    return { ...c, gm: isGM, eye: isGM, clues: isGM ? own : own.filter(k => k.found), few: own.length < 3, countLabel: `${found} of ${own.length} found` };
   });
   const objectives = [
     { id: "o1", html: "Mit Rook am Südtor sprechen", revealed: true, done: true },
@@ -153,7 +152,7 @@ export function questLogChronicle(isGM) {
   const lied = { uuid: "lied", name: "Ein Lied für Nachglut" };
   const options = [{ value: "all", label: "All quests", selected: true }, { value: "bake", label: bake.name }, { value: "lied", label: lied.name }];
   return {
-    isGM, world: "White Signal", sessionLabel: "Session 5", tracker: false,
+    isGM, sessionLabel: "Session 5", tracker: false,
     rail: rail(isGM, "chronicle"), area: { chronicle: true },
     chronicle: {
       pick: "all", options,
@@ -187,7 +186,7 @@ export function questLogChronicle(isGM) {
 /** The Quest Log at the GM's follow-ups. */
 export function questLogFollowUps() {
   return {
-    isGM: true, world: "White Signal", sessionLabel: "Session 5", tracker: true,
+    isGM: true, sessionLabel: "Session 5", tracker: true,
     rail: rail(true, "followUps"), area: { followUps: true }, followUps: followUps()
   };
 }
@@ -200,7 +199,7 @@ export function questLog(isGM) {
     ...(isGM ? [{ id: "hidden", label: "Hidden", hint: "Prepared quests. Players don't see them.", icon: "fa-solid fa-eye-slash", count: 1, active: false }] : [])
   ];
   return {
-    isGM, tabs, world: "White Signal",
+    isGM, tabs,
     quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, personal: isGM || !q.personal ? q.personal : "Personal", statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
     showStamps: false,
     filter: isGM ? { options: [
@@ -436,7 +435,7 @@ export function session() {
 export function groupBoard(isGM) {
   const link = (name, icon = "fa-solid fa-file-lines") => ({ uuid: "x", name, icon, canOpen: true });
   return {
-    ready: true, canEdit: true, world: "White Signal", board: { width: 2400, height: 1600 }, isGM,
+    ready: true, canEdit: true, hasCards: true, callClues: false, board: { width: 2400, height: 1600 }, isGM,
     zoom: { scale: 1, width: 2400, height: 1600, label: "100%" },
     drawerOpen: true, openClues: 2, openCluesHint: "2 found clues not on the board yet",
     shelf: [
@@ -458,9 +457,9 @@ export const boardCards = [
   { id: "c1", kind: "clue", head: "Clue", x: 336, y: 96, text: "Ölspuren an der Wartungsluke – frisch.", link: null, quest },
   { id: "c2", kind: "clue", head: "Clue", x: 600, y: 72, text: "Signal kommt jede Nacht um 03:12.",
     link: { uuid: "x", name: "Rooks Logbuch", icon: "fa-solid fa-compact-disc", canOpen: true }, quest },
-  { id: "l1", kind: "link", head: "Person", x: 96, y: 288, img: PORTRAIT, link: { uuid: "x", name: "Rook", icon: "fa-solid fa-user", canOpen: true } },
-  { id: "l2", kind: "link", head: "Item", x: 392, y: 312, img: ITEM, link: { uuid: "x", name: "Health Stim", icon: "fa-solid fa-suitcase", canOpen: false } },
-  { id: "l3", kind: "link", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
+  { id: "l1", kind: "link", look: "person", head: "Person", x: 96, y: 288, img: PORTRAIT, link: { uuid: "x", name: "Rook", icon: "fa-solid fa-user", canOpen: true } },
+  { id: "l2", kind: "link", look: "item", head: "Item", x: 392, y: 312, img: ITEM, link: { uuid: "x", name: "Health Stim", icon: "fa-solid fa-suitcase", canOpen: false } },
+  { id: "l3", kind: "link", look: "quest", head: "Quest", x: 656, y: 296, img: "", link: { uuid: "x", name: "Ersatzteile für Kipton", icon: "fa-solid fa-list-check", canOpen: true } },
   { id: "n2", kind: "note", head: "Note", x: 120, y: 440, text: "" },
   { id: "c9", kind: "clue", head: "Clue · taken back", x: 860, y: 420, text: "Die Bake wurde von innen verriegelt.", link: null, quest, faded: true },
   { id: "z1", kind: "conclusion", head: "Conclusion", x: 400, y: 472, text: "Jemand aus der Wartungscrew hat die Bake sabotiert", link: null, quest }

@@ -16,7 +16,7 @@ import { textsContext, toggleText } from "./texts.mjs";
 import { deleteQuest } from "./deleting.mjs";
 import { inTurn } from "./queue.mjs";
 import { waitLabels } from "./waiting.mjs";
-import { tiltFor, showBoards, markNewClues } from "./board.mjs";
+import { showBoards, markNewClues } from "./board.mjs";
 import { currencies, handOutRewards } from "./rewards.mjs";
 import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
@@ -140,8 +140,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
       waits: needs.length ? F("MQL.Wait.By.clue", { list: needs.map(need => need.label).join(", ") }) : "",
       from,
       html: text?.trim() ? await enrich(plainToHtml(text), page) : "",
-      link: linkInfo(c),
-      tilt: tiltFor(c.id)
+      link: linkInfo(c)
     };
   };
   // Detective board. GM: every conclusion with all its clues. Players: the conclusions they have
@@ -158,7 +157,6 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     eye: isGM && !briefLocked && Boolean(set.text?.trim()),
     eyeLabel: L(set.revealed ? "MQL.View.ConclusionHide" : "MQL.View.ConclusionShow"),
     countLabel: isGM ? F("MQL.View.FoundCount", { found: set.found, total: set.total }) : "",
-    tilt: tiltFor(set.id) / 2,
     clues: await Promise.all(set.clues.map(clue))
   })));
   const clues = await Promise.all(board.loose.map(clue));

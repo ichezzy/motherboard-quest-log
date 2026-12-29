@@ -70,7 +70,8 @@ function addDirectoryButton(root) {
   if (!actions && !header) return;
 
   const row = document.createElement("div");
-  row.className = "mql-directory-row";
+  // Foundry's own classes: the two buttons look like "Create Entry" beside them, with any theme.
+  row.className = "header-actions action-buttons flexrow mql-directory-row";
   row.append(
     directoryButton("mql-open-log", "fa-solid fa-list-check", "MQL.Log.Open", () => openQuestLog()),
     directoryButton("mql-open-board", "fa-solid fa-diagram-project", "MQL.Group.Open", () => openGroupBoard())

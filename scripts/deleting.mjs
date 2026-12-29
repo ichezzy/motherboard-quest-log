@@ -31,7 +31,7 @@ async function ask(title, lead, list) {
   if (list.length > SHOWN) rows.push(`<li>${escapeHtml(F("MQL.Delete.More", { n: list.length - SHOWN }))}</li>`);
   const how = await foundry.applications.api.DialogV2.wait({
     window: { title, icon: "fa-solid fa-trash" },
-    position: { width: 640 },
+    position: { width: 660 },
     classes: ["mql-ui", "mb-gm"],
     content: `<div class="mb-gm-main"><p class="mb-desc">${lead}</p><p class="mb-desc">${L("MQL.Delete.SetOff")}</p><ul class="mql-set-off">${rows.join("")}</ul></div>`,
     buttons: [

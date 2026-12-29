@@ -41,7 +41,7 @@ async function askNumber({ title, hint, value, ok, icon }) {
   const { DialogV2 } = foundry.applications.api;
   const result = await DialogV2.wait({
     window: { title, icon: "fa-solid fa-calendar-day" },
-    position: { width: 380 },
+    position: { width: 400 },
     classes: ["mql-session-dialog", "mql-ui", "mb-gm"],
     content: await foundry.applications.handlebars.renderTemplate(SESSION_TEMPLATE, { hint, value }),
     buttons: [

@@ -32,7 +32,7 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     id: APP_ID,
     classes: ["mql-quest-log", "mql-ui"],
     window: { title: "MQL.Title", icon: "fa-solid fa-list-check", resizable: true },
-    position: { width: 1280, height: 800 },
+    position: { width: 1322, height: 826 },
     actions: {
       switchTab: QuestLog.#onTab,
       select: QuestLog.#onSelect,
@@ -70,6 +70,9 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The Chronicle's quest: "all" or a quest's UUID. */
   #chronicleQuest = "all";
 
+  /** The quest shown last and its status: when that changes in view, the stamp comes down. */
+  #stamped = null;
+
   /**
    * Show a quest: switch to its tab and select it.
    * @param {string} uuid
@@ -102,7 +105,6 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     const due = isGM ? dueCount(session) : 0;
     Object.assign(context, {
       isGM,
-      world: game.world.title,
       tracker: trackerShown(),
       sessionLabel: session ? F("MQL.Session.Current", { n: session }) : L("MQL.Session.NotSet"),
       rail: [
@@ -187,6 +189,10 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const page = (this.#area === "quests") && this.#selected ? fromUuidSync(this.#selected) : null;
     if (page) activateQuestView(this.element.querySelector(".mql-detail"), page);
+    if (page && (this.#stamped?.uuid === page.uuid) && (this.#stamped.status !== page.system.status)) {
+      this.element.querySelector(".mql-status-stamp")?.classList.add("is-stamped");
+    }
+    this.#stamped = page ? { uuid: page.uuid, status: page.system.status } : null;
     if (this.#area === "chronicle") this.#activateChronicle();
   }
 

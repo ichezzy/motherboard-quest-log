@@ -60,7 +60,7 @@ test("the drawer: found clues per quest, pinned ones marked, the rest counted", 
   assert.equal(open, 1);
   assert.deepEqual(groups.map(g => g.uuid), ["Q1"]);
   assert.equal(groups[0].personal, "Personal");
-  assert.deepEqual(groups[0].clues.map(c => [c.id, c.label, c.pinned]), [["a", "Oil on the door", true], ["b", "Rook's log", false]]);
+  assert.deepEqual(groups[0].clues.map(c => [c.id, c.label, c.pinned]), [["b", "Rook's log", false], ["a", "Oil on the door", true]], "what is not on the board yet comes first");
 });
 
 test("a string is the same both ways round", () => {

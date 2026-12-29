@@ -90,7 +90,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   static DEFAULT_OPTIONS = {
     classes: ["mql-sheet"],
     window: { icon: "fa-solid fa-list-check" },
-    position: { width: 840, height: 860 }
+    position: { width: 866, height: 886 }
   };
 
   static EDIT_PARTS = {
@@ -770,7 +770,7 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     try {
       data = await foundry.applications.api.DialogV2.input({
         window: { title: L("MQL.Paste.Title"), icon: "fa-solid fa-paste" },
-        position: { width: 620 },
+        position: { width: 640 },
         classes: ["mql-paste-dialog", "mql-ui", "mb-gm"],
         content: await foundry.applications.handlebars.renderTemplate(PASTE_TEMPLATE, {}),
         ok: { label: L("MQL.Paste.Apply"), icon: "fa-solid fa-paste" },

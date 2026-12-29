@@ -35,8 +35,9 @@ export function scaleOf(element) {
   return element.getBoundingClientRect().width / element.offsetWidth || 1;
 }
 
-/** Let a note's text field grow with its text. */
+/** Let a note's text field grow with its text - for browsers that can't do it in CSS yet (field-sizing). */
 export function fitText(field) {
+  if (CSS.supports("field-sizing", "content")) return;
   field.style.height = "auto";
   field.style.height = `${field.scrollHeight}px`;
 }
@@ -101,12 +102,14 @@ function fillBody(body, card) {
 /**
  * A new card element.
  * @param {{id: string, kind: string, x: number, y: number, head: string, text?: string,
- *          img?: string, link?: object, quest?: object}} card   the window's view data
+ *          look?: string, img?: string, link?: object, quest?: object}} card   the window's view data;
+ *          look: what a link card stands for (linkKind)
  * @param {{editable: boolean, labels: {remove: string, placeholder: string, connect: string}}} options
  */
 export function cardElement(card, { editable, labels }) {
   const el = document.createElement("div");
   el.className = `mql-card mql-gb-card mql-gb-${card.kind}`;
+  if (card.look) el.classList.add(card.look === "quest" ? "mql-gb-quest-folder" : `mql-gb-${card.look}`);
   el.dataset.id = card.id;
   el.style.width = `${CARD_WIDTH}px`;
 
@@ -428,14 +431,14 @@ export function drawTraces(surface, strings, { editable = false, cut = "" } = {}
       hit.dataset.tooltipDirection = "UP";
       g.append(hit);
     }
-    g.append(svgPath(d, "mql-string"), svgPath(d, "mql-string-shine"));
+    g.append(svgPath(d, "mql-string-glow"), svgPath(d, "mql-string"));
     traces.push(g);
   }
   layer(svg, "mql-gb-string-set").replaceChildren(...traces);
   lightTraces(surface);
 }
 
-/** The traces of the card under the pointer light up and carry a signal. */
+/** The traces of the card under the pointer light up. */
 export function enableHighlight(surface) {
   surface.addEventListener("pointerover", event => {
     const id = event.target.closest?.(".mql-gb-card")?.dataset.id ?? "";

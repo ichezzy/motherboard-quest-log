@@ -176,11 +176,11 @@
   <section class="mql-known">
     <h4 class="mql-sheet-head">{{localize "MQL.View.Known"}}</h4>
     {{!-- Light ground: Foundry's own text styles (links, tables, secrets) for it --}}
-    {{#if description}}<div class="mql-description journal-page-content themed theme-light">{{{description}}}</div>{{/if}}
+    {{#if description}}<div class="mql-description journal-page-content themed theme-dark">{{{description}}}</div>{{/if}}
     {{!-- Prepared texts (texts.mjs): players read the revealed ones on as a part of the description --}}
     {{#each texts}}
     <div class="mql-text {{#if gm}}is-gm{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}" data-id="{{id}}">
-      <p class="mql-text-body themed theme-light">{{#if html}}{{{html}}}{{else}}<em>{{note}}</em>{{/if}}</p>
+      <p class="mql-text-body themed theme-dark">{{#if html}}{{{html}}}{{else}}<em>{{note}}</em>{{/if}}</p>
       {{#if waits}}<i class="fa-solid fa-link mql-waits" data-tooltip="{{waits}}" aria-label="{{waits}}" role="img"></i>{{/if}}
       {{#if eye}}
       <button type="button" class="mb-icon-btn mql-reveal-toggle" data-mql-action="toggle-text" data-id="{{id}}"
@@ -220,7 +220,7 @@
     {{#each clueSets}}
     <div class="mql-board-set" data-id="{{id}}">
       <svg class="mql-board-strings" aria-hidden="true"></svg>
-      <div class="mql-card mql-card-conclusion {{#if revealed}}is-clear{{/if}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+      <div class="mql-card mql-card-conclusion {{#if revealed}}is-clear{{/if}}" data-id="{{id}}">
         <span class="mql-pin" aria-hidden="true"></span>
         {{#if eye}}
         <button type="button" class="mql-card-check" data-mql-action="toggle-conclusion" data-id="{{id}}"
@@ -238,7 +238,7 @@
       {{#if clues.length}}
       <ul class="mql-board-clues">
         {{#each clues}}
-        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}} {{#unless found}}mql-unfound{{/unless}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}} {{#unless found}}mql-unfound{{/unless}}" data-id="{{id}}">
           <span class="mql-pin" aria-hidden="true"></span>
           {{#if gm}}
           {{#if from}}
@@ -269,7 +269,7 @@
     <div class="mql-board-set mql-board-loose">
       <ul class="mql-board-clues">
         {{#each clues}}
-        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}}" data-id="{{id}}" style="--tilt: {{tilt}}deg">
+        <li class="mql-card mql-card-clue {{#if from}}mql-card-chip{{/if}}" data-id="{{id}}">
           <span class="mql-pin" aria-hidden="true"></span>
           {{> clueBody}}
         </li>

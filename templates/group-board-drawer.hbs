@@ -1,21 +1,20 @@
 <aside class="mql-gb-drawer" {{#unless drawerOpen}}hidden{{/unless}} aria-label="{{localize "MQL.Group.FoundClues"}}">
   <div class="mql-gb-drawer-head">
-    <span class="mb-pill">{{localize "MQL.Group.FoundClues"}}</span>
+    <h3>{{localize "MQL.Group.FoundClues"}}</h3>
     <span class="mb-help" data-tooltip="{{localize "MQL.Group.DrawerHint"}}" aria-label="{{localize "MQL.Group.DrawerHint"}}">?</span>
   </div>
   <div class="mql-gb-drawer-list">
     {{#each shelf}}
     <section class="mql-gb-shelf">
-      <h3 class="mb-caps">{{name}}</h3>
-      {{#if personal}}
-      <span class="mb-chip mql-personal" data-tooltip="{{localize "MQL.Group.PersonalHint"}}"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>
-      {{/if}}
-      <ul class="mb-stack">
+      <h4 class="mql-gb-shelf-quest">{{name}}
+        {{#if personal}}<span class="mql-personal" data-tooltip="{{localize "MQL.Group.PersonalHint"}}"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if}}
+      </h4>
+      <ul>
         {{#each clues}}
-        <li class="mql-plate mql-gb-shelf-clue {{#if pinned}}is-pinned{{/if}}" data-quest="{{../uuid}}" data-clue="{{id}}"
+        <li class="mql-gb-shelf-clue {{#if pinned}}is-pinned{{/if}} {{#if isConclusion}}is-conclusion{{/if}}" data-quest="{{../uuid}}" data-clue="{{id}}"
             {{#if draggable}}draggable="true"{{/if}}>
           <span class="mql-gb-shelf-text">
-            <span>{{#if isConclusion}}<i class="fa-solid fa-lightbulb mql-gb-shelf-bulb" data-tooltip="{{localize "MQL.Group.Kind.conclusion"}}" role="img" aria-label="{{localize "MQL.Group.Kind.conclusion"}}"></i> {{/if}}{{label}}</span>
+            <span>{{#if isConclusion}}<i class="fa-solid fa-lightbulb" data-tooltip="{{localize "MQL.Group.Kind.conclusion"}}" role="img" aria-label="{{localize "MQL.Group.Kind.conclusion"}}"></i> {{/if}}{{label}}</span>
             {{#if link}}<small><i class="{{link.icon}}" inert></i> {{link.name}}</small>{{/if}}
           </span>
           {{#if pinned}}
@@ -24,10 +23,9 @@
             <i class="fa-solid fa-location-crosshairs" inert></i>
           </button>
           {{else if canPin}}
-          <button type="button" class="mb-icon-btn" data-action="pinClue"
-                  data-tooltip="{{#if ../personal}}{{localize "MQL.Group.PinShare"}}{{else}}{{localize "MQL.Group.Pin"}}{{/if}}"
-                  aria-label="{{#if ../personal}}{{localize "MQL.Group.PinShare"}}{{else}}{{localize "MQL.Group.Pin"}}{{/if}}">
-            <i class="fa-solid fa-thumbtack" inert></i>
+          <button type="button" class="mb-btn is-ghost is-small" data-action="pinClue"
+                  data-tooltip="{{#if ../personal}}{{localize "MQL.Group.PinShare"}}{{else}}{{localize "MQL.Group.Pin"}}{{/if}}">
+            <i class="fa-solid fa-thumbtack" inert></i> {{localize "MQL.Group.PinShort"}}
           </button>
           {{/if}}
         </li>

@@ -4,6 +4,9 @@
  *
  *   node tools/kit.mjs <kit bundle.css> <kit tokens.json>
  *
+ * The kit's pictures (sheet metal, paper …) lie in materials/ beside its bundle.css.
+ * Those that the module's styles mention are copied to styles/materials/.
+ *
  * The kit's components are scoped to .mb-ui; here they are scoped to the
  * Quest Log's root class, the tokens are declared on it, and the accent and
  * fonts are set to the Quest Log's. Don't edit the generated file by hand:
@@ -19,10 +22,9 @@ const ROOT_CLASS = ".mql-ui";
 
 /**
  * The Quest Log's accent is amber. Amber reads as text everywhere, so it is also the "soft" accent.
- * Filled buttons use the kit's dark amber (white on it 4.95:1); text on the full amber (hover) is
- * dark, white on amber would only be 2.2:1.
+ * Filled buttons are amber enamel with dark text; white on amber would only be 2.2:1.
  */
-const ACCENT = { "mb-accent": "mb-amber", "mb-accent-dark": "mb-amber-dark", "mb-accent-soft": "mb-amber", "mb-accent-ink": "mb-bg" };
+const ACCENT = { "mb-accent": "mb-amber", "mb-accent-dark": "mb-amber-dark", "mb-accent-soft": "mb-amber", "mb-accent-ink": "mb-bg", "mb-enamel": "mb-amber-enamel" };
 /** Tokens the kit doesn't have yet (name → value); used only while the kit lacks them. */
 const STAND_INS = {};
 
@@ -79,5 +81,18 @@ ${lines.join("\n")}
 ${css}
 `;
 fs.writeFileSync(OUT, out);
+
+// The materials: only what one of the module's stylesheets uses
+const STYLES = path.join(ROOT, "styles");
+const from = path.join(path.dirname(path.resolve(bundlePath)), "materials");
+const to = path.join(STYLES, "materials");
+const used = new Set();
+for (const file of fs.readdirSync(STYLES).filter(f => f.endsWith(".css"))) {
+  for (const [, name] of fs.readFileSync(path.join(STYLES, file), "utf8").matchAll(/url\(["']?materials\/([\w.-]+)/g)) used.add(name);
+}
+fs.mkdirSync(to, { recursive: true });
+for (const name of used) fs.copyFileSync(path.join(from, name), path.join(to, name));
+for (const name of fs.readdirSync(to)) if (!used.has(name)) fs.rmSync(path.join(to, name));
+console.log(`Materials: ${[...used].sort().join(", ")}.`);
 const note = missing.length ? `, stand-ins: ${missing.map(([n]) => n).join(", ")}` : "";
 console.log(`Wrote ${path.relative(ROOT, OUT)} (${tokens.color.tokens.length} colours${note}, ${out.length} bytes).`);

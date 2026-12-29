@@ -31,6 +31,9 @@ const F = (key, data) => game.i18n.format(key, data);
 const APP_ID = "mql-group-board";
 const BOARD_FLAG = "groupBoard";
 
+/** Did this user open or close the "Found clues" drawer since the last reload? Until then it opens while something in it waits. */
+let drawerChoice = null;
+
 /** Where this browser remembers the board's zoom. */
 const ZOOM_KEY = `${MODULE_ID}.groupBoardZoom`;
 
@@ -111,7 +114,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     id: APP_ID,
     classes: ["mql-group-board", "mql-ui"],
     window: { title: "MQL.Group.Title", icon: "fa-solid fa-diagram-project", resizable: true },
-    position: { width: 1000, height: 700 },
+    position: { width: 1026, height: 726 },
     actions: {
       addNote: GroupBoard.#onAddNote,
       toggleDrawer: GroupBoard.#onToggleDrawer,
@@ -134,7 +137,10 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   #focusNext = null;
 
   /** Is the "Found clues" drawer open? */
-  #drawerOpen = false;
+  #drawerOpen = drawerChoice ?? false;
+
+  /** How many found clues are not on the board yet. */
+  #openClues = 0;
 
   /** A redraw of the traces is waiting for the next frame. */
   #traceFrame = null;
@@ -144,6 +150,11 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   get journal() {
     return boardJournal();
+  }
+
+  /** Is opening the drawer what to do next? Then its button is the filled one. */
+  get #callClues() {
+    return this.canEdit && this.#openClues > 0 && !this.#drawerOpen;
   }
 
   get canEdit() {
@@ -157,11 +168,14 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     const canEdit = this.canEdit;
     const { groups, open } = clueShelf(shelfQuests(), new Set(this.#cardPages()
       .filter(p => SHELF_KINDS.has(p.system.kind)).map(p => clueKey(p.system.quest, p.system.clue))));
+    this.#openClues = open;
+    if (options.isFirstRender && drawerChoice === null) this.#drawerOpen = canEdit && open > 0;
     return Object.assign(context, {
       ready: Boolean(this.journal) && typesKnown,
+      hasCards: this.#cardPages().length > 0,
+      callClues: this.#callClues,
       restart: !typesKnown,
       canEdit,
-      world: game.world.title,
       board: BOARD_SIZE,
       zoom: zoomBox(this.#zoom),
       drawerOpen: this.#drawerOpen,
@@ -195,6 +209,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     const pages = this.#cardPages();
     for (const page of pages) this.#addCard(page);
     this.#drawTraces();
+    document.fonts?.ready.then(() => this.rendered && this.#queueTraces()); // fonts change the cards' height
 
     enablePanning(viewport, surface);
     enableZoom(viewport, surface, this.element.querySelector(".mql-gb-zoombar"), {
@@ -332,12 +347,18 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     surface.append(el);
     this.#cards.set(page.id, el);
+    this.#showEmpty();
     const text = el.querySelector(".mql-gb-text");
     if (text) fitText(text);
     if (page.id === this.#focusNext) {
       this.#focusNext = null;
       text?.focus();
     }
+  }
+
+  /** The hint in the middle: only while there is no card. */
+  #showEmpty() {
+    this.element?.querySelector(".mql-gb-empty")?.toggleAttribute("hidden", this.#cards.size > 0);
   }
 
   /** A card or string page was created, changed or deleted - here or by someone else. */
@@ -349,6 +370,7 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (deleted) {
       el?.remove();
       this.#cards.delete(page.id);
+      this.#showEmpty();
     } else if (el) {
       updateCard(el, cardView(page));
     } else {
@@ -468,9 +490,11 @@ export class GroupBoard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onToggleDrawer(event, button) {
-    this.#drawerOpen = !this.#drawerOpen;
+    this.#drawerOpen = drawerChoice = !this.#drawerOpen;
     this.element.querySelector(".mql-gb-drawer")?.toggleAttribute("hidden", !this.#drawerOpen);
     button.setAttribute("aria-pressed", String(this.#drawerOpen));
+    button.classList.toggle("is-ghost", !this.#callClues);
+    this.element.querySelector("[data-action='addNote']")?.classList.toggle("is-ghost", this.#callClues);
   }
 
   static async #onPinClue(event, button) {
@@ -570,7 +594,8 @@ function cardView(page) {
       img = fromUuidSync(s.uuid)?.img || img;
     } catch { /* gone: keep the pinned picture */ }
   }
-  return { ...view, head: L(`MQL.Group.Kind.${linkKind(s.uuid, isQuest)}`), img, link };
+  const look = linkKind(s.uuid, isQuest);
+  return { ...view, look, head: L(`MQL.Group.Kind.${look}`), img, link };
 }
 
 /** Open what a card links to: quests in the Quest Log, everything else as clues do. */

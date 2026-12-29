@@ -160,7 +160,7 @@ export async function handOutRewards(page) {
   try {
     data = await foundry.applications.api.DialogV2.input({
       window: { title: F("MQL.HandOut.Title", { quest: page.name }), icon: "fa-solid fa-gift" },
-      position: { width: 460 },
+      position: { width: 480 },
       classes: ["mql-hand-out", "mql-ui", "mb-gm"],
       content: await foundry.applications.handlebars.renderTemplate(HAND_OUT_TEMPLATE, dialogData(rewards, money, who)),
       ok: { label: L("MQL.HandOut.Give"), icon: "fa-solid fa-gift" },

@@ -13,7 +13,7 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     id: "mql-secret",
     classes: ["mql-secret", "mql-ui", "mb-gm"],
     window: { title: "MQL.Secret.Name", icon: "fa-solid fa-key", resizable: true },
-    position: { width: 520, height: "auto" }
+    position: { width: 546, height: "auto" }
   };
 
   static PARTS = {
@@ -24,10 +24,14 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const on = secretModeOn();
+    const ready = on && (await keyReady());
+    const crypto = cryptoAvailable();
     return Object.assign(context, {
-      crypto: cryptoAvailable(),
+      crypto,
       on,
-      ready: on && (await keyReady()),
+      ready,
+      // The switch rests while this browser can't change anything
+      switchLocked: !crypto || (on && !ready),
       status: secretStatus()
     });
   }
@@ -37,7 +41,7 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const el = this.element;
     const value = name => el.querySelector(`[name='${name}']`)?.value ?? "";
-    const action = (name, fn) => el.querySelector(`[data-mql-action='${name}']`)?.addEventListener("click", async event => {
+    const action = (name, fn) => el.querySelectorAll(`[data-mql-action='${name}']`).forEach(button => button.addEventListener("click", async event => {
       event.preventDefault();
       try {
         await fn();
@@ -45,7 +49,7 @@ export class SecretConfig extends HandlebarsApplicationMixin(ApplicationV2) {
         ui.notifications.error(err.message);
       }
       this.render();
-    });
+    }));
 
     action("setup", async () => {
       const word = value("word");

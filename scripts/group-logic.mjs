@@ -77,7 +77,7 @@ export const clueKey = (quest, clue) => `${quest}|${clue}`;
 
 /**
  * The "Found clues" drawer: quests with their found clues (and the conclusions figured out),
- * which are on the board already, and how many are not yet.
+ * which are on the board already, and how many are not yet. What is not on the board comes first.
  * @param {{uuid: string, name: string, clues: {id: string, kind: string, text: string, name?: string}[]}[]} quests
  * @param {Set<string>} pinned   clueKey() of every clue on the board
  */
@@ -91,8 +91,10 @@ export function clueShelf(quests, pinned = new Set()) {
       if (!isPinned) open++;
       return { ...clue, label: cardText(clue.text) || clue.name || "", pinned: isPinned };
     });
+    clues.sort((a, b) => a.pinned - b.pinned);
     groups.push({ uuid: quest.uuid, name: quest.name, personal: quest.personal ?? "", clues });
   }
+  groups.sort((a, b) => a.clues[0].pinned - b.clues[0].pinned);
   return { groups, open };
 }
 
