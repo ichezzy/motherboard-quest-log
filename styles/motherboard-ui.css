@@ -113,9 +113,10 @@
   --mb-ink-mark: color-mix(in srgb, var(--mb-accent) 25%, var(--mb-accent-soft));
   --mb-lip: inset 0 1px 0 rgb(255 255 255 / 8%), 0 2px 3px rgb(0 0 0 / 35%);
   --mb-rivet: radial-gradient(circle, #9a958a 0 1.6px, #35322d 2.4px 3.2px, transparent 3.7px);
-  /* The cable along the lower edge of a head, with what holds it: a braided sleeve in the accent, steel clips, old tape. Put it first among the backgrounds, leave --mb-head-line free below */
+  /* The cable along the lower edge of a head, with what holds it: a braided sleeve in the accent, steel clips, old tape. Put it first among the backgrounds and leave --mb-head-line free below, plus 8 px for the clips, which stand up by four fifths of the cable. Another --mb-head-line belongs on the element with the root class, or on one that sets --mb-cable-art again: the art is worked out there. */
   --mb-cable-art:
-    url(materials/clamps.png) 0 100% / calc(var(--mb-head-line) * 40) calc(var(--mb-head-line) * 1.846) repeat-x,
+    url(materials/clamps.png) 50% 100% / calc(var(--mb-head-line) * 15.385) calc(var(--mb-head-line) * 1.846) space no-repeat,
+    url(materials/tape.png) 0 100% / calc(var(--mb-head-line) * 33.846) calc(var(--mb-head-line) * 1.846) space no-repeat,
     url(materials/cable.png) 0 100% / calc(var(--mb-head-line) * 20) var(--mb-head-line) repeat-x,
     linear-gradient(var(--mb-cable), var(--mb-cable)) 0 100% / 100% var(--mb-head-line) no-repeat;
   --mb-mount:
@@ -1107,7 +1108,7 @@
 }
 .mql-ui.mb-gm prose-mirror:focus-within { border-color: var(--mb-accent); }
 /* File picker (Foundry's <file-picker>): the path is a text field, the button a square */
-.mql-ui:is(.mb-gm, .mb-panel) file-picker { height: var(--mb-field-height); }
+.mql-ui:is(.mb-gm, .mb-panel) file-picker { height: var(--mb-field-height); border: none; background: none; box-shadow: none; }
 .mql-ui.mb-gm file-picker button:not(#mb):not(#mb) {
   flex: none;
   width: var(--mb-field-height);

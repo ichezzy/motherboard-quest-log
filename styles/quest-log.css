@@ -980,6 +980,8 @@
   pointer-events: auto;
   color: var(--mb-text);
   font: 400 13px/1.4 var(--mb-font-body);
+  /* A thinner cable than in the windows. Set here, not on the head: the cable's art is worked out on the root. */
+  --mb-head-line: 9px;
 }
 
 /* Moved by hand: lies over the scene, as big as in the column (Foundry scales the columns, not #interface) */
@@ -1007,12 +1009,11 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: var(--mb-space-4) var(--mb-space-4) calc(var(--mb-space-4) + var(--mb-head-line)) var(--mb-space-10);
+  padding: var(--mb-space-4) var(--mb-space-4) calc(var(--mb-space-6) + var(--mb-head-line)) var(--mb-space-10);
   background: var(--mb-cable-art), url(materials/plate-dark.webp) 60px 140px;
   cursor: grab;
   touch-action: none;
   user-select: none;
-  --mb-head-line: 9px;
 }
 .mql-ui.mql-tracker.is-dragging .mql-tracker-head { cursor: grabbing; }
 .mql-ui.mql-tracker .mql-tracker-head .mb-icon-btn { cursor: pointer; }
