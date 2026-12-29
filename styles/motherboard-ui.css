@@ -68,6 +68,8 @@
   --mb-control-height: 40px;
   --mb-field-height: 34px;
   --mb-head-line: 3px;
+  --mb-key-height: 76px;
+  --mb-key-edge: 7px;
   /* fonts */
   --mb-font-title: "Barlow Condensed", "Montserrat", "Signika", sans-serif;
   --mb-font-head: "Barlow Condensed", "Montserrat", "Signika", sans-serif;
@@ -97,6 +99,10 @@
    buttons carry :not(#mb):not(#mb) – two IDs' weight; no element has the id "mb" – so they keep
    their look at rest, on hover, on focus and when selected, without !important.
    A module rule that changes a kit button needs the same guard, or it loses to the kit. */
+
+/* Titles keep the kit's font: crlngn-ui draws every h1–h3 in the table's title font, and a wide
+   display face cuts long titles off. Only the font is guarded; a module may still set size and colour. */
+.mql-ui :is(.mb-title, .mb-ticket h3):not(#mb):not(#mb) { font-family: var(--mb-font-title); }
 
 /* Foundry gives every <button> a fixed height and centres its content;
    the kit's buttons are rows, tabs and cards, so they size themselves. */
@@ -487,6 +493,39 @@
 /* Square, icon only, as tall as is-small: for a bar of buttons (with is-ghost: outlined) */
 .mql-ui .mb-btn.is-icon:not(#mb):not(#mb) { flex: none; width: 30px; min-height: 30px; padding: 0; font-size: 14px; letter-spacing: 0; }
 .mql-ui .mb-btn:not(#mb):not(#mb):disabled { opacity: .42; cursor: not-allowed; }
+/* The key: the one next step of a player window – big, on its own row, with a lower edge that gives way when pressed. */
+.mql-ui .mb-btn.is-key:not(#mb):not(#mb) {
+  width: 100%;
+  min-height: var(--mb-key-height);
+  padding: var(--mb-space-8) var(--mb-space-16);
+  gap: var(--mb-space-12);
+  border-bottom: var(--mb-key-edge) solid color-mix(in srgb, var(--mb-accent-dark) 58%, #000);
+  border-radius: var(--mb-radius-lg);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  white-space: normal;
+}
+.mql-ui .mb-btn.is-key:not(#mb):not(#mb):active:not(:disabled) { border-bottom-width: 2px; min-height: calc(var(--mb-key-height) - var(--mb-key-edge) + 2px); margin-top: calc(var(--mb-key-edge) - 2px); }
+/* The key's place while there is nothing to press (waiting, already used): same height, so the window doesn't jump. */
+.mql-ui .mb-key-state {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mb-space-12);
+  min-height: var(--mb-key-height);
+  padding: var(--mb-space-8) var(--mb-space-16);
+  border: 2px solid var(--mb-line);
+  border-radius: var(--mb-radius-lg);
+  color: var(--mb-muted);
+  font: 800 21px/1.15 var(--mb-font-head);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-align: center;
+}
+.mql-ui .mb-key-state.is-on { border-color: var(--mb-accent); background: color-mix(in srgb, var(--mb-accent) 16%, var(--mb-bg)); color: var(--mb-white); }
 
 /* Icon button: a small action inside a row (move, delete, clear) */
 .mql-ui .mb-icon-btn:not(#mb):not(#mb) {
@@ -659,8 +698,11 @@
 .mql-ui .mb-ticket .mb-hint { color: var(--mb-ink-soft); }
 .mql-ui .mb-ticket .mb-desc { color: var(--mb-ink); }
 .mql-ui .mb-facts { display: flex; gap: 18px; margin-top: var(--mb-space-8); flex-wrap: wrap; }
-.mql-ui .mb-fact-label { font: 700 11px var(--mb-font-body); letter-spacing: 1.6px; text-transform: uppercase; color: var(--mb-ink-label); }
-.mql-ui .mb-fact-value { font: 600 15px var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mb-fact-label { font: 700 11px var(--mb-font-body); letter-spacing: 1.6px; text-transform: uppercase; color: var(--mb-muted); }
+.mql-ui .mb-fact-value { font: 600 15px var(--mb-font-body); color: var(--mb-white); }
+/* Facts on paper take the ink */
+.mql-ui .mb-ticket .mb-fact-label { color: var(--mb-ink-label); }
+.mql-ui .mb-ticket .mb-fact-value { color: var(--mb-ink); }
 .mql-ui .mb-fact-value input {
   width: 3.2rem;
   height: 1.6rem;
@@ -782,7 +824,7 @@
   box-shadow: none;
 }
 .mql-ui:is(.mb-gm, .mb-panel) input[type="number"] { text-align: center; }
-.mql-ui:is(.mb-gm, .mb-panel) textarea {
+.mql-ui:is(.mb-gm, .mb-panel) textarea:not(#mb):not(#mb) {
   min-height: 4.5em;
   padding: var(--mb-space-8) var(--mb-space-10);
   resize: vertical;
@@ -795,7 +837,7 @@
 }
 .mql-ui:is(.mb-gm, .mb-panel) select:focus,
 .mql-ui:is(.mb-gm, .mb-panel) input:focus,
-.mql-ui:is(.mb-gm, .mb-panel) textarea:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
+.mql-ui:is(.mb-gm, .mb-panel) textarea:not(#mb):not(#mb):focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
 .mql-ui:is(.mb-gm, .mb-panel) :is(input, select, textarea):disabled { opacity: .55; }
 .mql-ui.mb-gm .hint { font: 400 12px/1.5 var(--mb-font-mono); color: var(--mb-faint); margin: 0; }
 .mql-ui:is(.mb-gm, .mb-panel) input[type="checkbox"],
