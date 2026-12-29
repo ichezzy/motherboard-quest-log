@@ -22,6 +22,7 @@ import { currentSession } from "./session.mjs";
 import { sessionTag } from "./follow-ups.mjs";
 import { questLog, deleteLogEntry } from "./chronicle.mjs";
 import { seriesContext } from "./series.mjs";
+import { nextStep, todoList } from "./next-step.mjs";
 
 export const VIEW_TEMPLATE = `modules/${MODULE_ID}/templates/quest-view.hbs`;
 
@@ -65,6 +66,9 @@ async function openGiver(page) {
   }
   actor.sheet.render({ force: true });
 }
+
+/** The filled button of the GM's bar: icon and what it does (nextStep). */
+const NEXT_ICONS = { reveal: "fa-solid fa-eye", complete: "fa-solid fa-circle-check", "hand-out": "fa-solid fa-gift" };
 
 /** Text with Foundry links (@UUID, [[/r]] …) enriched. */
 function enrich(html, page, { secrets = false } = {}) {
@@ -204,9 +208,16 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const total = isGM ? clueSets.reduce((sum, set) => sum + set.total, 0) : 0;
   const cards = isGM ? 0 : clueSets.length + foundClues(system.conclusions, system.clues).length;
   const due = followUps.filter(f => f.due && !f.done).length;
+
+  // The to-do list: open first, done below. A closed quest keeps the order it had.
+  const closed = isClosed(status);
+  const todo = closed ? { open: objectives, done: [] } : todoList(objectives);
+  const count = progress(system.objectives, isGM);
+  // GM: what the quest asks for next (next-step.mjs), and a key for each status
+  const next = isGM ? nextStep({ status, progress: count, seen: progress(system.objectives), rewards: hasRewards(plan), handedOut }) : null;
   const tabInfo = {
     overview: {},
-    clues: { count: isGM ? `${found}/${total}` : cards, hint: isGM ? F("MQL.View.FoundCount", { found, total }) : "" },
+    clues: { count: !isGM ? cards : total ? `${found}/${total}` : "", hint: isGM && total ? F("MQL.View.FoundCount", { found, total }) : "" },
     log: { count: system.log.length, hint: L("MQL.View.Tabs.LogHint") },
     gm: { hint: L("MQL.View.GMOnly"), badge: due || "", badgeHint: due ? F("MQL.View.Tabs.Due", { n: due }) : "" }
   };
@@ -222,19 +233,22 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     isGM,
     status,
     hidden: status === "hidden",
-    closed: isClosed(status),
+    closed,
     urgent: isUrgent(page),
     optional: Boolean(system.optional),
     personal: personalInfo(page)?.label ?? "",
     statusLabel: L(`MQL.Status.${status}`),
     statusIcon: STATUS_ICONS[status],
     stamp: STATUS_STAMPS[status],
-    statuses: isGM ? STATUSES.map(value => ({ value, label: L(`MQL.Status.${value}`), selected: value === status })) : [],
+    statuses: isGM ? STATUSES.map(value => ({ value, label: L(`MQL.Status.${value}`), hint: L(`MQL.View.SetStatus.${value}`), on: value === status })) : [],
+    next: next && { ...next, icon: NEXT_ICONS[next.action], label: F(`MQL.Next.${next.text}`, { n: next.n ?? 0 }) },
     giver: { name: system.giver.name, img: system.giver.img, canOpen: canOpenGiver(system.giver.uuid) },
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
     description,
     texts,
     objectives,
+    todo: { ...todo, title: L(closed ? "MQL.View.Objectives" : "MQL.View.ToDo") },
+    known: Boolean(description || texts.length),
     // The series this quest is a part of, as far as this user sees it
     series: seriesContext(page),
     outcome,
@@ -243,7 +257,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     rewards,
     followUps,
     log,
-    progress: progress(system.objectives, isGM),
+    progress: { ...count, label: count.total ? F("MQL.View.ProgressDone", count) : "" },
     tabs,
     tab: { [active]: true },
     hasOverview,
@@ -274,7 +288,6 @@ export function toggle(page, list, id, key) {
   return inTurn(() => page.update({ [`system.${list}`]: patchById(stored(), id, { [key]: on }) }));
 }
 
-/** Switch a quest's tab in place (no re-render), and remember it for the next render. */
 /**
  * Show one tab: mark its button (data-mql-tab) and show only its panel (data-mql-panel) under `root`.
  * Used by the quest view and the edit window.
@@ -288,6 +301,7 @@ export function switchTab(root, id) {
   for (const panel of root.querySelectorAll("[data-mql-panel]")) panel.hidden = panel.dataset.mqlPanel !== id;
 }
 
+/** Switch a quest's tab in place (no re-render), and remember it for the next render. */
 function showTab(root, uuid, id) {
   openTabs.set(uuid, id);
   switchTab(root, id);
@@ -345,8 +359,10 @@ export function activateQuestView(root, page) {
   on("toggle-conclusion", button => toggleConclusion(page, button.dataset.id));
   on("toggle-text", button => toggleText(page, button.dataset.id));
 
+  // The bar at the bottom: the next step, and the status keys
   on("reveal", () => setStatus(page, "active"));
-  on("hide", () => setStatus(page, "hidden"));
+  on("complete", () => setStatus(page, "completed"));
+  on("set-status", button => setStatus(page, button.dataset.status));
   on("edit", () => page.sheet.render({ force: true }));
   on("open-obsidian", button => {
     if (button.dataset.url) openInObsidian(button.dataset.url);
@@ -358,8 +374,4 @@ export function activateQuestView(root, page) {
   on("toggle-done", button => toggle(page, "objectives", button.dataset.id, "done"));
   on("toggle-reveal", button => toggle(page, "objectives", button.dataset.id, "revealed"));
   on("delete-log", button => deleteLogEntry(page, button.dataset.id));
-
-  root.querySelector("select[data-mql-status]")?.addEventListener("change", event => {
-    setStatus(page, event.currentTarget.value);
-  });
 }

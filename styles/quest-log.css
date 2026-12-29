@@ -25,6 +25,11 @@
   --mql-muted: var(--mb-muted);
   --mql-line: var(--mb-line);
   --mql-soft: var(--mb-card);
+  /* Pressboard: the job folders. Not in the kit - only the Quest Log files its quests. */
+  --mql-board: #4A4032;
+  --mql-board-dark: #332D24;
+  --mql-board-line: #6B5D47;
+  --mql-board-text: #D8CBB2;
 }
 
 /* ---------- Quest Log window ---------- */
@@ -40,54 +45,91 @@
 .mql-ui .mql-log :is(.mql-fu, .mql-chronicle) { flex: 1; min-height: 0; overflow-y: auto; }
 .mql-ui .mql-log .mql-threads { margin-left: auto; cursor: help; }
 
-/* The list: a column of pick rows with a status edge (the Quest Log's plates) */
+/* The drawer: a folder for each quest. The open one is pulled out - it joins the quest on the right. */
 .mql-ui .mql-log .mql-list-items {
   flex: none;
   width: 300px;
   margin: 0;
-  padding: var(--mb-space-12) var(--mb-space-10);
+  padding: var(--mb-space-12) 0 var(--mb-space-12) var(--mb-space-10);
   list-style: none;
   overflow-y: auto;
+  scrollbar-gutter: auto;
   display: flex;
   flex-direction: column;
   gap: var(--mb-space-6);
   background: var(--mb-rail);
-  border-right: 1px solid var(--mb-seam);
 }
 .mql-ui .mql-log .mql-list-items > li { margin: 0; }
-.mql-ui .mql-log .mql-list-items > li.mb-lead { padding: var(--mb-space-8); }
 /* The GM's filter on top of the list: all, the group's, one character's (smaller than the kit's is-small;
    rules that change a kit button carry the kit's weight guard :not(#mb):not(#mb)) */
 .mql-ui .mql-log .mql-list-items > li.mql-filter {
   display: flex;
+  margin: 0 var(--mb-space-10) var(--mb-space-4) 0;
   padding-bottom: var(--mb-space-8);
-  margin-bottom: var(--mb-space-4);
   border-bottom: 1px solid var(--mb-seam);
 }
 .mql-ui .mql-log .mql-filter .mb-btn:not(#mb):not(#mb) { min-height: 26px; gap: var(--mb-space-4); padding: 0 var(--mb-space-8); font-size: 12px; letter-spacing: 0.6px; }
 .mql-ui .mql-log .mql-filter .mb-btn img { width: 16px; height: 16px; }
-.mql-ui .mql-edge { --mql-status: var(--mb-line-2); }
-.mql-ui .mql-edge:not(#mb):not(#mb) { border-left: 4px solid var(--mql-status); }
-.mql-ui .mql-edge[data-status="active"] { --mql-status: var(--mb-amber); }
-.mql-ui .mql-edge[data-status="completed"] { --mql-status: var(--mb-teal-light); }
-.mql-ui .mql-edge[data-status="failed"] { --mql-status: var(--mb-danger); }
-.mql-ui .mql-edge.is-active:not(#mb):not(#mb),
-.mql-ui .mql-edge:not(#mb):not(#mb):hover { border-left-color: var(--mql-status); }
+.mql-ui .mql-folder {
+  --mql-status: var(--mb-line-3);
+  position: relative;
+}
+.mql-ui .mql-folder[data-status="active"] { --mql-status: var(--mb-amber); }
+.mql-ui .mql-folder[data-status="completed"] { --mql-status: var(--mb-teal-light); }
+.mql-ui .mql-folder[data-status="failed"] { --mql-status: var(--mb-danger); }
+.mql-ui .mql-folder:not(#mb):not(#mb) {
+  align-items: flex-start;
+  width: calc(100% - var(--mb-space-10));
+  min-height: 72px;
+  padding: var(--mb-space-10) var(--mb-space-10) var(--mb-space-10) var(--mb-space-14);
+  border: none;
+  border-left: 5px solid var(--mql-status);
+  border-radius: var(--mb-radius-ticket);
+  background: var(--mql-board-dark);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+  color: var(--mql-board-text);
+}
+/* Urgent: hazard tape down the edge, as on the open folder */
+.mql-ui .mql-folder.is-urgent::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -5px;
+  width: 5px;
+  background: repeating-linear-gradient(135deg, var(--mb-amber) 0 6px, var(--mb-bg) 6px 12px);
+}
+.mql-ui .mql-folder:is(.is-active, :hover, :focus-visible):not(#mb):not(#mb) { border-left-color: var(--mql-status); }
+.mql-ui .mql-folder:not(#mb):not(#mb):hover { background: color-mix(in srgb, var(--mql-board) 55%, var(--mql-board-dark)); }
+.mql-ui .mql-folder.is-active:not(#mb):not(#mb) { width: 100%; border-radius: var(--mb-radius-ticket) 0 0 var(--mb-radius-ticket); background: var(--mql-board); }
+.mql-ui .mql-folder img { border-radius: 2px; object-fit: cover; object-position: top; }
 .mql-ui .mql-pick-icon {
   flex: none;
   display: grid;
   place-items: center;
   width: var(--mb-row-icon);
   height: var(--mb-row-icon);
-  border-radius: var(--mb-radius);
-  background: var(--mb-main);
-  color: var(--mb-faint);
+  border-radius: 2px;
+  background: rgb(0 0 0 / 22%);
+  color: var(--mql-board-line);
   font-size: 18px;
 }
-.mql-ui .mb-pick img { border-radius: var(--mb-radius); object-fit: cover; }
-.mql-ui .mb-pick .mb-hazard { flex: none; }
-.mql-ui .mb-pick-text .mb-stamp { align-self: flex-start; margin: var(--mb-space-4) 0 2px 2px; }
-.mql-ui .mb-pick .mb-hazard { padding: 1px var(--mb-space-6); }
+.mql-ui .mql-folder.is-urgent .mb-name { padding-right: var(--mb-space-20); }
+.mql-ui .mql-folder .mb-name { color: var(--mb-paper); overflow-wrap: anywhere; }
+.mql-ui .mql-folder-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--mb-space-12); font: 500 13px/1.35 var(--mb-font-body); color: var(--mql-board-text); }
+.mql-ui .mql-folder-line:empty { display: none; }
+.mql-ui .mql-folder-line > span { display: inline-flex; align-items: center; gap: 5px; }
+.mql-ui .mql-folder-line > span > i.fa-solid { font-size: 11px; opacity: .75; }
+.mql-ui .mql-progress i { width: 9px; height: 9px; box-sizing: border-box; border: 1.5px solid var(--mql-board-text); border-radius: 1px; }
+.mql-ui .mql-progress i.is-done { background: var(--mql-board-text); }
+.mql-ui .mql-progress i:last-of-type { margin-right: 3px; }
+.mql-ui .mql-folder-fire { position: absolute; top: var(--mb-space-10); right: var(--mb-space-10); font-size: 13px; color: var(--mb-amber); }
+.mql-ui .mql-folder .mb-stamp { align-self: flex-start; margin: var(--mb-space-4) 0 2px 2px; }
+
+/* The open folder fills the rest of the window */
+.mql-ui .mql-log .mql-detail { padding: 0; gap: 0; background: var(--mql-board-dark); }
+.mql-ui .mql-log .mql-detail > .mql-quest { flex: 1 0 auto; }
+.mql-ui .mql-none { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--mb-space-12); color: var(--mql-board-text); }
+.mql-ui .mql-none i { font-size: 44px; color: var(--mql-board-line); }
+.mql-ui .mql-none p { margin: 0; font: 500 15px/1.4 var(--mb-font-body); }
 
 /* Narrow window: the list on top, the quest below */
 @container mql-log (max-width: 600px) {
@@ -96,103 +138,311 @@
   .mql-ui .mql-log .mql-list-items {
     width: auto;
     max-height: 40%;
-    border-right: none;
-    border-bottom: 1px solid var(--mb-seam);
+    padding-right: var(--mb-space-10);
   }
+  .mql-ui .mql-log :is(.mql-folder, .mql-folder.is-active):not(#mb):not(#mb) { width: 100%; border-radius: var(--mb-radius-ticket); }
 }
 
 /* ---------- Quest view (Quest Log and journal page) ---------- */
 
+/* A job folder: the cover, index tabs, what lies in it, the GM's bar. The inline-size container is
+   the folder itself - in the journal it can be narrow in a wide window. */
 .mql-quest.mql-ui {
+  container: mql-quest / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--mb-space-18);
-  color: var(--mb-text);
+  background: var(--mql-board);
+  color: var(--mql-board-text);
   font: 400 14px/1.45 var(--mb-font-body);
 }
-.mql-ui .mql-quest-head { display: flex; align-items: center; gap: var(--mb-space-16); }
-.mql-ui .mql-portrait-link { flex: none; display: block; line-height: 0; border-radius: var(--mb-radius); cursor: pointer; }
-.mql-ui .mql-portrait {
+.journal-entry-page .mql-quest.mql-ui { border-radius: var(--mb-radius); }
+.mql-quest.is-urgent::before {
+  content: "";
   flex: none;
-  width: 72px;
-  height: 72px;
-  object-fit: cover;
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
+  height: 7px;
+  background: repeating-linear-gradient(135deg, var(--mb-amber) 0 10px, var(--mb-bg) 10px 20px);
 }
-.mql-ui .mql-portrait-link:hover .mql-portrait,
-.mql-ui .mql-portrait-link:focus-visible .mql-portrait { border-color: var(--mb-accent); }
-.mql-ui .mql-quest-titles { min-width: 0; display: flex; flex-direction: column; gap: var(--mb-space-8); }
-/* The GM's tools for the whole quest (Obsidian, edit, delete): top right */
-.mql-ui .mql-quest-tools { flex: none; align-self: flex-start; display: flex; gap: var(--mb-space-6); margin-left: auto; }
-.mql-ui .mql-quest-name {
+.mql-ui .mql-cover { display: flex; align-items: flex-start; gap: var(--mb-space-16); padding: var(--mb-space-16) var(--mb-space-20) var(--mb-space-14); }
+/* The giver's photo, clipped to the cover */
+.mql-ui .mql-photo {
+  position: relative;
+  flex: none;
+  display: block;
+  margin-top: 6px;
+  padding: 4px;
+  line-height: 0;
+  background: var(--mb-paper);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+  transform: rotate(-2deg);
+}
+.mql-ui .mql-photo::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  width: 9px;
+  height: 26px;
+  border: 2px solid #A9ADB5;
+  border-radius: 5px;
+}
+.mql-ui a.mql-photo { cursor: pointer; }
+.mql-ui a.mql-photo:is(:hover, :focus-visible) { background: var(--mb-accent); }
+.mql-ui .mql-portrait { width: 74px; height: 74px; border: none; border-radius: 0; object-fit: cover; object-position: top; }
+.mql-ui .mql-quest-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--mb-space-8); }
+.mql-ui .mql-quest-name:not(#mb):not(#mb) {
   margin: 0;
   padding: 0;
   border: none;
-  font: 800 26px/1.05 var(--mb-font-title);
-  letter-spacing: 1.5px;
+  font: 800 26px/1.08 var(--mb-font-title);
+  letter-spacing: 1px;
   text-transform: uppercase;
-  color: var(--mb-white);
+  color: var(--mb-paper);
+  overflow-wrap: anywhere;
 }
-.mql-ui .mql-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8) var(--mb-space-14); }
-.mql-ui .mql-fact {
+.mql-ui .mql-meta { display: flex; flex-wrap: wrap; gap: var(--mb-space-4) var(--mb-space-16); }
+.mql-ui .mql-meta:empty { display: none; }
+.mql-ui .mql-fact { display: inline-flex; align-items: baseline; gap: var(--mb-space-6); font: 600 14px/1.35 var(--mb-font-body); color: var(--mql-board-text); }
+.mql-ui .mql-fact > i { font-size: 12px; opacity: .7; }
+.mql-ui .mql-fact a:not(.content-link) { color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.mql-ui .mql-fact a:not(.content-link):hover { color: var(--mb-paper); }
+/* Stickers: urgent, optional, whose quest. The GM sticks the first two on and takes them off. */
+.mql-ui .mql-marks { display: flex; flex-wrap: wrap; gap: var(--mb-space-6); }
+.mql-ui .mql-marks:not(:has(*)) { display: none; }
+.mql-ui .mql-mark:not(#mb):not(#mb) {
   display: inline-flex;
   align-items: center;
   gap: var(--mb-space-6);
-  font: 600 12px var(--mb-font-body);
-  letter-spacing: 1.5px;
+  width: auto;
+  height: auto;
+  min-height: 26px;
+  margin: 0;
+  padding: 0 var(--mb-space-8);
+  box-sizing: border-box;
+  border: 1.5px dashed var(--mql-board-line);
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: #C4B69B;
+  font: 700 12px/1 var(--mb-font-head);
+  letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: var(--mb-muted);
 }
-.mql-ui .mql-fact i { color: var(--mb-faint); }
-.mql-ui .mql-fact a { color: var(--mb-text-2); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
-.mql-ui .mql-fact a:hover { color: var(--mb-accent); }
+.mql-ui button.mql-mark:not(#mb):not(#mb):hover { border-color: var(--mql-board-text); color: var(--mb-paper); }
+.mql-ui button.mql-mark:not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
+.mql-ui .mql-mark:is(.is-on, [aria-pressed="true"]):not(#mb):not(#mb) { border: 1.5px solid transparent; background: var(--mb-paper-2); color: var(--mb-ink); }
+.mql-ui .mql-mark.is-urgent:is(.is-on, [aria-pressed="true"]):not(#mb):not(#mb) { background: var(--mb-amber); }
+/* Top right: the GM's tools, and the stamp below */
+.mql-ui .mql-cover-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--mb-space-14); }
+.mql-ui .mql-quest-tools { display: flex; gap: var(--mb-space-6); }
+.mql-ui .mql-quest-tools .mb-icon-btn:not(#mb):not(#mb) { color: var(--mql-board-text); }
+.mql-ui .mql-quest-tools .mb-btn.is-ghost:not(#mb):not(#mb) { border-color: #8A7A60; color: var(--mb-paper); }
+.mql-ui .mql-quest-tools :is(.mb-icon-btn, .mb-btn.is-ghost):not(#mb):not(#mb):hover { background: var(--mql-board-dark); color: var(--mb-paper); }
+.mql-ui .mql-status-stamp { margin-right: 4px; font-size: 20px; transform: rotate(-5deg); }
+
+/* Index tabs: each stands on its leaf and has its colour */
+.mql-ui .mql-index { gap: 3px; padding: 0 var(--mb-space-14); border-bottom: none; }
+.mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) {
+  min-height: 36px;
+  margin: 0;
+  border: none;
+  border-radius: 6px 6px 0 0;
+  background: var(--mql-board-dark);
+  color: var(--mql-board-text);
+}
+.mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) :is(i, .mb-count) { color: inherit; opacity: .75; }
+.mql-ui .mql-index .mb-subtab:not(#mb):not(#mb):hover { color: var(--mb-paper); }
+.mql-ui .mql-index .mb-subtab.is-active:not(#mb):not(#mb) { background: var(--mb-main); color: var(--mb-white); }
+.mql-ui .mql-index .mb-subtab.is-active[data-mql-tab="overview"]:not(#mb):not(#mb) { background: var(--mb-paper); color: var(--mb-ink); }
+
+/* The leaves. Clues, Log and GM lie on dark ground, the overview is a sheet of paper. */
+.mql-ui .mql-quest-panel { flex: 1 0 auto; display: flex; flex-direction: column; gap: var(--mb-space-18); margin: 0 var(--mb-space-14) var(--mb-space-14); padding: var(--mb-space-18); background: var(--mb-main); color: var(--mb-text); }
+.mql-ui .mql-quest-panel[hidden] { display: none; }
+.mql-quest.mql-ui .mb-section-head { margin-bottom: var(--mb-space-12); }
+
+/* The job sheet */
+.mql-ui .mql-sheet { gap: var(--mb-space-22); padding: var(--mb-space-20) var(--mb-space-22) var(--mb-space-22); background: var(--mb-paper); color: var(--mb-ink); box-shadow: 0 2px 5px rgb(0 0 0 / 30%); }
+.mql-ui .mql-sheet-head:not(#mb):not(#mb) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mb-space-10);
+  margin: 0 0 var(--mb-space-8);
+  padding: 0 0 var(--mb-space-4);
+  border: none;
+  border-bottom: 2px solid var(--mb-ink);
+  font: 800 15px/1.2 var(--mb-font-head);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--mb-ink);
+}
+.mql-ui .mql-sheet-head small { margin-left: auto; font: 600 13px/1.2 var(--mb-font-body); letter-spacing: 0; text-transform: none; color: var(--mb-ink-soft); }
+.mql-ui .mql-sheet-head .mb-help { margin-left: auto; border-color: var(--mb-ink-line); color: var(--mb-ink-soft); }
+.mql-ui .mql-sheet .mb-icon-btn:not(#mb):not(#mb) { color: var(--mb-ink-soft); }
+.mql-ui .mql-sheet .mb-icon-btn:not(#mb):not(#mb):hover { background: var(--mb-paper-2); color: var(--mb-ink); }
+.mql-ui .mql-sheet .mql-waits { flex: none; font-size: 13px; color: var(--mb-ink-faint); }
+.mql-ui .mql-sheet-empty { margin: 0; font: 400 15px/1.5 var(--mb-font-body); color: var(--mb-ink-soft); }
+.mql-ui .mql-tag { flex: none; padding: 2px var(--mb-space-6); border: 1px solid var(--mb-ink-line); border-radius: 2px; font: 600 11px/1.2 var(--mb-font-body); letter-spacing: .4px; text-transform: none; color: var(--mb-ink-soft); }
+
+/* To do: boxes to tick. Done sinks below the open ones and steps back. */
+.mql-ui .mql-todo { list-style: none; margin: 0; padding: 0; }
+.mql-ui .mql-todo .mql-objective {
+  display: flex;
+  align-items: center;
+  gap: var(--mb-space-12);
+  min-height: 42px;
+  margin: 0;
+  padding: var(--mb-space-4) 0;
+  border-bottom: 1px solid var(--mb-paper-line);
+  font: 600 16px/1.35 var(--mb-font-body);
+  color: var(--mb-ink);
+}
+.mql-ui .mql-todo .mql-objective-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mql-ui .mql-todo .mql-objective.is-sub { min-height: 34px; padding-left: 34px; font-size: 14px; font-weight: 500; }
+.mql-ui .mql-box:not(#mb):not(#mb) {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--mb-ink);
+  border-radius: 2px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mb-ink);
+  font-size: 15px;
+  line-height: 1;
+}
+.mql-ui .is-sub .mql-box:not(#mb):not(#mb) { width: 18px; height: 18px; font-size: 12px; }
+.mql-ui button.mql-box:not(#mb):not(#mb) { position: relative; cursor: pointer; }
+.mql-ui button.mql-box::before { content: ""; position: absolute; inset: -10px; }
+.mql-ui button.mql-box:not(#mb):not(#mb):hover { background: color-mix(in srgb, var(--mb-amber) 45%, transparent); }
+.mql-ui button.mql-box:not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-ink-label); outline-offset: 2px; }
+.mql-ui span.mql-box[role="img"] { border-style: dotted; }
+.mql-ui .mql-todo.is-done .mql-objective,
+.mql-ui .mql-todo .mql-objective.mql-done { color: var(--mb-ink-soft); font-weight: 500; }
+.mql-ui .mql-todo.is-done .mql-objective { min-height: 34px; font-size: 14px; }
+.mql-ui .mql-todo .mql-done .mql-objective-text { text-decoration: line-through; text-decoration-color: var(--mb-ink-line); }
+.mql-ui .mql-todo .mql-done .mql-box:not(#mb):not(#mb) { border-color: var(--mb-ink-line); color: var(--mb-ink-label); }
+/* Only the GM sees it: pencilled in */
+.mql-ui .mql-todo .mql-unrevealed .mql-objective-text { color: var(--mb-ink-soft); }
+.mql-ui .mql-todo .mql-unrevealed .mql-box:not(#mb):not(#mb) { border-style: dashed; border-color: var(--mb-ink-line); }
+
+/* What the group knows: the description, and the prepared texts that read on like it */
+.mql-ui .mql-known { font: 400 15px/1.55 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-description { --color-text-primary: var(--mb-ink); padding: 0; background: none; color: var(--mb-ink); font: inherit; overflow-wrap: anywhere; }
+/* crlngn-ui gives a journal page its own text font: the sheet keeps one hand */
+.mql-ui :is(.mql-description, .mql-text-body):not(#mb):not(#mb) :is(p, li, td, th, blockquote),
+.mql-ui :is(.mql-description, .mql-text-body):not(#mb):not(#mb) { font-family: var(--mb-font-body); }
+.mql-ui .mql-description:not(#mb):not(#mb) :is(h1, h2, h3, h4, h5, h6) { border-color: var(--mb-ink-line); font-family: var(--mb-font-head); font-weight: 700; color: var(--mb-ink); }
+.mql-ui .mql-description > :first-child { margin-top: 0; }
+.mql-ui .mql-description > :last-child { margin-bottom: 0; }
+.mql-ui .mql-text { display: flex; align-items: flex-start; gap: var(--mb-space-10); margin-top: var(--mb-space-12); }
+.mql-ui .mql-text-body { --color-text-primary: var(--mb-ink); flex: 1; min-width: 0; margin: 0; background: none; color: var(--mb-ink); font: inherit; overflow-wrap: anywhere; }
+.mql-ui .mql-text.mql-unrevealed { padding: var(--mb-space-8) var(--mb-space-12); border: 1.5px dashed var(--mb-ink-line); }
+.mql-ui .mql-text.mql-unrevealed .mql-text-body { color: var(--mb-ink-soft); }
+.mql-ui .mql-text > .mql-waits { margin-top: 9px; }
+
+/* How it ended, what the group gets */
+.mql-ui .mql-sheet .mql-outcome-text { margin: 0; font: 600 16px/1.5 var(--mb-font-body); }
+.mql-ui .mql-reward-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
+.mql-ui .mql-reward { display: inline-flex; align-items: center; gap: var(--mb-space-8); min-height: 40px; box-sizing: border-box; padding: 3px var(--mb-space-12) 3px 4px; border: 1.5px solid var(--mb-ink-line); border-radius: 2px; background: var(--mb-paper-2); font: 600 14px/1.25 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-reward img { width: 32px; height: 32px; border: none; border-radius: 0; object-fit: cover; background: var(--mb-ink); }
+.mql-ui .mql-reward > i { margin-left: var(--mb-space-8); color: var(--mb-ink-soft); }
+.mql-ui .mql-reward.mql-unrevealed { border-style: dashed; background: transparent; color: var(--mb-ink-soft); }
+.mql-ui .mql-hand-out-btn { margin-left: auto; }
+.mql-ui .mql-sheet .mb-btn.is-ghost:not(#mb):not(#mb) { border-color: var(--mb-ink-line); color: var(--mb-ink); }
+.mql-ui .mql-sheet .mb-btn.is-ghost:not(#mb):not(#mb):hover { background: var(--mb-paper-2); }
+.mql-ui .mql-sheet .mql-reward-note { margin: var(--mb-space-8) 0 0; font: 400 15px/1.5 var(--mb-font-body); }
+.mql-ui .mql-received { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--mb-space-4) var(--mb-space-16); font: 400 15px/1.5 var(--mb-font-body); }
+.mql-ui .mql-received li { display: contents; }
+
+/* The GM's bar: stays at the bottom while the folder scrolls */
+.mql-ui .mql-control {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mb-space-10) var(--mb-space-16);
+  margin-top: auto;
+  padding: var(--mb-space-10) var(--mb-space-14);
+  border-top: 1px solid var(--mb-seam);
+  background: var(--mb-head);
+}
+.mql-ui .mql-keys { display: flex; flex-wrap: wrap; gap: 3px; }
+.mql-ui .mql-key:not(#mb):not(#mb) {
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 var(--mb-space-10);
+  border: 1px solid var(--mb-line-2);
+  border-bottom-width: 3px;
+  border-radius: var(--mb-radius);
+  background: var(--mb-card);
+  box-shadow: none;
+  color: var(--mb-text-2);
+  font: 600 13px/1 var(--mb-font-body);
+  letter-spacing: 0;
+}
+.mql-ui .mql-key:not(#mb):not(#mb):hover { border-color: var(--mb-line-3); color: var(--mb-white); }
+.mql-ui .mql-key[aria-pressed="true"]:not(#mb):not(#mb) { border-color: var(--mb-accent); border-bottom-width: 1px; background: color-mix(in srgb, var(--mb-accent) 16%, var(--mb-card)); color: var(--mb-white); }
+.mql-ui .mql-key:not(#mb):not(#mb):focus-visible { outline: 2px solid var(--mb-teal-light); outline-offset: 2px; }
+.mql-ui .mql-next:not(#mb):not(#mb) { flex: 1 1 200px; min-height: 44px; border: none; border-bottom: 4px solid color-mix(in srgb, var(--mb-accent-dark) 58%, #000); font-size: 15px; }
+.mql-ui .mql-next-state { flex: 1 1 auto; text-align: right; font: 600 14px/1.3 var(--mb-font-body); color: var(--mb-muted); }
+
+/* A narrow folder: tools and stamp move below the title */
+@container mql-quest (max-width: 520px) {
+  .mql-ui .mql-cover { flex-wrap: wrap; padding: var(--mb-space-14); }
+  .mql-ui .mql-cover-side { flex: 1 1 100%; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+  .mql-ui .mql-portrait { width: 56px; height: 56px; }
+  .mql-ui .mql-index { padding: 0 var(--mb-space-8); }
+  .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) { gap: var(--mb-space-6); padding: 0 var(--mb-space-10); font-size: 12px; letter-spacing: .4px; }
+  .mql-ui .mql-index .mb-subtab:not(#mb):not(#mb) > i { display: none; }
+  .mql-ui .mql-control { padding: var(--mb-space-8); gap: var(--mb-space-8); }
+  .mql-ui .mql-key:not(#mb):not(#mb) { min-height: 32px; padding: 0 var(--mb-space-6); font-size: 12px; }
+  .mql-ui .mql-quest-panel { margin: 0 var(--mb-space-8) var(--mb-space-8); padding: var(--mb-space-14); }
+  .mql-ui .mql-received { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Quest series: its parts one after the other; quests of the same part one above the other */
-.mql-ui .mql-series { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-6) var(--mb-space-12); }
-.mql-ui .mql-series-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mql-ui .mql-series { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-6) var(--mb-space-12); padding: 0 var(--mb-space-20) var(--mb-space-14); }
+.mql-ui .mql-series-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mql-board-text); }
 .mql-ui .mql-series-steps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-6); list-style: none; margin: 0; padding: 0; min-width: 0; }
 .mql-ui .mql-series-step { display: inline-flex; align-items: center; gap: var(--mb-space-6); margin: 0; min-width: 0; }
-.mql-ui .mql-series-arrow { flex: none; font-size: 10px; color: var(--mb-faint); }
+.mql-ui .mql-series-arrow { flex: none; font-size: 10px; color: #B3A58B; }
 .mql-ui .mql-series-quests { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .mql-ui .mql-series-part {
-  --mql-status: var(--mb-faint);
+  --mql-status: #B3A58B;
   display: inline-flex;
   align-items: center;
   gap: var(--mb-space-6);
   max-width: 15rem;
   padding: 3px var(--mb-space-8);
-  border: 1px solid var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-card);
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: var(--mql-board-dark);
   font: 600 13px/1.3 var(--mb-font-body);
-  color: var(--mb-text-2);
+  color: var(--mql-board-text);
   text-shadow: none;
 }
 .mql-ui .mql-series-part > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mql-ui .mql-series-part > i { flex: none; font-size: 11px; color: var(--mql-status); }
 .mql-ui .mql-series-part[data-status="active"] { --mql-status: var(--mb-amber); }
 .mql-ui .mql-series-part[data-status="completed"] { --mql-status: var(--mb-teal-light); }
-.mql-ui .mql-series-part[data-status="failed"] { --mql-status: var(--mb-danger); }
+.mql-ui .mql-series-part[data-status="failed"] { --mql-status: #E0705F; }
 .mql-ui a.mql-series-part { cursor: pointer; }
-.mql-ui a.mql-series-part:hover { border-color: var(--mb-accent); color: var(--mb-text); }
-.mql-ui .mql-series-part.is-current { border-color: var(--mb-accent); color: var(--mb-text); }
-.mql-ui .mql-series-part.mql-unrevealed { background: transparent; border-style: dashed; color: var(--mb-muted); }
+.mql-ui a.mql-series-part:hover { border-color: var(--mql-board-text); color: var(--mb-paper); }
+.mql-ui .mql-series-part.is-current { border-color: var(--mb-paper-2); background: transparent; color: var(--mb-paper); }
+.mql-ui .mql-series-part.mql-unrevealed { background: transparent; border: 1px dashed #8A7A60; }
 
-/* GM bar: the GM's buttons for this quest */
-.mql-ui .mql-gm-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mb-space-8) var(--mb-space-12);
-  padding: var(--mb-space-8) var(--mb-space-10);
-  border: 1px dashed var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  background: var(--mb-head);
-}
-.mql-ui .mql-gm-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); }
-.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
-.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) select {
+/* The Chronicle's quest menu */
+.mql-ui .mql-chronicle-pick { display: inline-flex; align-items: center; gap: var(--mb-space-8); margin: 0; }
+.mql-ui .mql-chronicle-pick select {
   width: auto;
   height: 30px;
   padding: 0 var(--mb-space-8);
@@ -202,30 +452,9 @@
   border-radius: var(--mb-radius);
   font: 600 13px var(--mb-font-body);
 }
-.mql-ui :is(.mql-status-pick, .mql-chronicle-pick) select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
+.mql-ui .mql-chronicle-pick select:focus { border-color: var(--mb-accent); outline: none; box-shadow: none; }
 
-/* Tabs inside a quest (Overview, Clues, GM) and in the edit window: the kit's mb-subtabs */
-.mql-ui .mql-quest-panel { display: flex; flex-direction: column; gap: var(--mb-space-18); }
-.mql-ui .mql-quest-panel[hidden] { display: none; }
-
-.mql-quest.mql-ui .mb-section-head { margin-bottom: var(--mb-space-12); }
-.mql-ui .mql-description { color: var(--mb-text); font: 400 14px/1.5 var(--mb-font-body); }
-.mql-ui .mql-description > :first-child { margin-top: 0; }
-.mql-ui .mql-description > :last-child { margin-bottom: 0; }
-/* Prepared texts read on like the description; the GM has an eye for each, the closed ones dashed */
-.mql-ui .mql-texts { display: flex; flex-direction: column; gap: var(--mb-space-12); }
-.mql-ui .mql-text { display: flex; align-items: flex-start; gap: var(--mb-space-10); color: var(--mb-text); }
-.mql-ui .mql-text-body { flex: 1; min-width: 0; margin: 0; font: 400 14px/1.5 var(--mb-font-body); overflow-wrap: anywhere; }
-.mql-ui .mql-text.mql-unrevealed {
-  padding: var(--mb-space-8) var(--mb-space-12);
-  border: 1px dashed var(--mb-line-2);
-  border-radius: var(--mb-radius);
-  color: var(--mb-muted);
-}
-.mql-ui .mql-text.is-gm:not(.mql-unrevealed) { padding-right: calc(var(--mb-space-12) + 1px); }
-.mql-ui .mql-text > .mql-waits { flex: none; margin-top: 9px; font-size: 13px; }
-
-/* Plates with a status edge: objectives and follow-ups */
+/* Plates with a status edge: log entries and follow-ups */
 .mql-ui .mql-plate {
   display: flex;
   align-items: center;
@@ -243,17 +472,11 @@
 .mql-ui .mql-plate .mql-check:not(#mb):not(#mb) { color: var(--mb-muted); }
 .mql-ui .mql-plate.mql-done { border-left-color: var(--mb-teal-light); }
 .mql-ui .mql-plate.mql-done .mql-check:not(#mb):not(#mb) { color: var(--mb-teal-light); }
-.mql-ui .mql-plate.mql-done .mql-objective-text,
 .mql-ui .mql-plate.mql-done .mql-follow-up-text { color: var(--mb-muted); text-decoration: line-through; }
 .mql-ui .mql-plate.mql-unrevealed { background: transparent; border-style: dashed; border-left-style: solid; color: var(--mb-muted); }
 .mql-ui .mql-plate.mql-due { border-left-color: var(--mb-accent); }
-.mql-ui .mql-objective-text,
 .mql-ui .mql-follow-up-text { flex: 1; min-width: 0; }
 .mql-ui .mql-plate .mb-chip { flex: none; }
-/* GM: an objective that waits */
-.mql-ui .mql-plate > .mql-waits { flex: none; font-size: 13px; color: var(--mb-muted); }
-/* Sub-objectives: indented under theirs, a little lower */
-.mql-ui .mql-plate.mql-objective.is-sub { margin-left: 28px; min-height: 36px; }
 /* After: the chain button and its picker below the row */
 .mql-ui .mql-objective-head > .mql-after-head { font-size: 12px; }
 .mql-ui .mql-after-toggle:not(#mb):not(#mb) { justify-self: center; position: relative; }
@@ -294,15 +517,6 @@
 .mql-ui .mql-log-entry[data-tone="ok"] .mql-log-icon { color: var(--mb-teal-light); }
 .mql-ui .mql-log-entry[data-tone="bad"] .mql-log-icon { color: var(--mb-danger); }
 .mql-ui .mql-log-entry[data-tone="hot"] .mql-log-icon { color: var(--mb-accent); }
-
-/* Outcome and rewards */
-.mql-ui .mql-outcome .mb-desc,
-.mql-ui .mql-reward-note { margin: 0; color: var(--mb-text); font-size: 14px; }
-.mql-ui .mql-reward-card { gap: var(--mb-space-10); }
-.mql-ui .mb-part i { width: 22px; text-align: center; color: var(--mb-accent); }
-.mql-ui .mql-received { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mb-space-4); }
-.mql-ui .mql-received strong { color: var(--mb-white); }
-.mql-ui .mql-reward-actions { display: flex; flex-wrap: wrap; gap: var(--mb-space-8); }
 
 /* GM brief: a classified folder */
 .mql-ui .mql-brief {
@@ -570,8 +784,6 @@
 /* Hidden until the hand-out: dashed and muted, like an unrevealed objective */
 .mql-ui .mql-reward-row.mql-unrevealed { background: transparent; outline: 1px dashed var(--mb-line-2); outline-offset: -1px; }
 .mql-ui .mql-reward-row.mql-unrevealed .mql-reward-name { color: var(--mb-muted); }
-.mql-ui .mql-reward-list .mb-part.mql-unrevealed { border-style: dashed; color: var(--mb-muted); }
-.mql-ui .mql-reward-list .mb-part.mql-unrevealed > i { color: var(--mb-faint); }
 .mql-ui .mql-reward-drop-hint {
   display: flex;
   align-items: center;

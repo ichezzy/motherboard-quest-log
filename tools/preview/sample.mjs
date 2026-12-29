@@ -3,6 +3,7 @@
  * templates. Nothing here talks to Foundry.
  */
 import { tiltFor } from "../../scripts/board.mjs";
+import { todoList, progressBoxes } from "../../scripts/next-step.mjs";
 
 const svg = body => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`);
 export const PORTRAIT = svg(`<rect width="64" height="64" fill="#3a3f44"/><circle cx="32" cy="25" r="12" fill="#6c737a"/><path d="M10 64c2-15 11-22 22-22s20 7 22 22z" fill="#6c737a"/><path d="M0 0h64v6H0z" fill="#9c4a22" opacity=".6"/>`);
@@ -16,6 +17,8 @@ export const STATUS = {
   abandoned: { label: "Abandoned", icon: "fa-solid fa-ban" }
 };
 
+const statusKeys = status => Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, hint: lang.MQL.View.SetStatus[value], on: value === status }));
+const boxes = (done, total) => ({ boxes: progressBoxes({ done, total }), label: `${done}/${total}`, hint: `${done}/${total} objectives` });
 const link = (icon, name, canOpen = true) => ({ uuid: "JournalEntry.x", icon, name, canOpen });
 
 /** The selected quest, as questContext() builds it. */
@@ -70,7 +73,8 @@ export function questView(isGM) {
     status: "active", hidden: false, closed: false, urgent: true,
     personal: isGM ? "Personal · Sable" : "Personal",
     statusLabel: STATUS.active.label, statusIcon: STATUS.active.icon, stamp: "is-active",
-    statuses: Object.entries(STATUS).map(([value, s]) => ({ value, label: s.label, selected: value === "active" })),
+    statuses: isGM ? statusKeys("active") : [],
+    next: isGM ? { action: null, label: "1 objective open" } : null,
     giver: { name: "Rook", img: PORTRAIT, canOpen: true },
     location: "Rostgrund, Südtor",
     description: "<p>Die Bake am Südtor schweigt seit drei Nächten. Ohne ihr Signal finden die Karawanen den Weg durch die Deadband nicht.</p>",
@@ -82,7 +86,7 @@ export function questView(isGM) {
         html: "In Nodport hängt ein Steckbrief von Grim. Das Kopfgeld kommt nicht von der Wache." },
       { id: "t3", revealed: false, eye: false, note: lang.MQL.Text.Empty, html: "" }
     ].filter(t => isGM || t.revealed).map(t => ({ ...t, gm: isGM })),
-    objectives,
+    objectives, todo: { ...todoList(objectives), title: lang.MQL.View.ToDo }, known: true,
     // As seriesContext() in series.mjs builds it: players only get the parts they may see.
     series: {
       name: "Stimmen aus der Deadband",
@@ -95,7 +99,7 @@ export function questView(isGM) {
         ] : []
       ].filter(quests => quests.length).map(quests => ({ quests: quests.map(q => ({ ...q, icon: STATUS[q.status].icon })) }))
     },
-    progress: { done: 1, total: isGM ? 2 : 2 },
+    progress: { done: 1, total: 2, label: "1 of 2 done" },
     clueSets: isGM ? clueSets : clueSets.filter(c => c.revealed),
     clues: isGM ? [] : clues.filter(c => c.found && c.conclusion === "c2" && c.id !== "k6"),
     outcome: "",
@@ -126,10 +130,10 @@ export function questView(isGM) {
 }
 
 const LIST = [
-  { name: "Die stumme Bake", status: "active", urgent: true, subLine: "Part 2 · Personal · Sable · Rook · 1/2 objectives", img: PORTRAIT, selected: true },
-  { name: "Ersatzteile für Kipton", status: "active", subLine: "Optional · Kipton · 0/2 objectives" },
-  { name: "Ein Lied für Nachglut", status: "active", subLine: "Mara Venn · 2/3 objectives", img: PORTRAIT },
-  { name: "Das Gewicht des Zahnrads", status: "active", subLine: "" }
+  { name: "Die stumme Bake", status: "active", urgent: true, giver: "Rook", part: "Part 2", personal: "Sable", progress: boxes(1, 2), img: PORTRAIT, selected: true },
+  { name: "Ersatzteile für Kipton", status: "active", optional: true, giver: "Kipton", progress: boxes(0, 2) },
+  { name: "Ein Lied für Nachglut", status: "active", giver: "Mara Venn", progress: boxes(2, 3), img: PORTRAIT },
+  { name: "Das Gewicht des Zahnrads", status: "active" }
 ];
 const STAMPS = { hidden: "is-muted", active: "is-active", completed: "is-ok", failed: "is-failed", abandoned: "is-muted" };
 
@@ -197,7 +201,7 @@ export function questLog(isGM) {
   ];
   return {
     isGM, tabs, world: "White Signal",
-    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, subLine: isGM ? q.subLine : q.subLine.replace("Personal · Sable", "Personal"), statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
+    quests: LIST.map((q, i) => ({ uuid: `q${i}`, ...q, personal: isGM || !q.personal ? q.personal : "Personal", statusLabel: STATUS[q.status].label, statusIcon: STATUS[q.status].icon, stamp: STAMPS[q.status] })),
     showStamps: false,
     filter: isGM ? { options: [
       { id: "all", label: "All", tooltip: "All quests", on: true },
@@ -246,9 +250,9 @@ export function tracker({ changes = false, collapsed = false } = {}) {
 /** The Closed tab, to see the stamps. */
 export function questLogClosed(isGM) {
   const closed = [
-    { name: "Der Funkturm von Halde", status: "completed", subLine: "Rook · 3/3 objectives", img: PORTRAIT },
-    { name: "Ein Schiff namens Hoffnung", status: "failed", subLine: "Kapitänin Ysolde · 1/3 objectives" },
-    { name: "Grims Schulden", status: "abandoned", subLine: "Grim" }
+    { name: "Der Funkturm von Halde", status: "completed", giver: "Rook", progress: boxes(3, 3), img: PORTRAIT },
+    { name: "Ein Schiff namens Hoffnung", status: "failed", giver: "Kapitänin Ysolde", progress: boxes(1, 3) },
+    { name: "Grims Schulden", status: "abandoned", giver: "Grim" }
   ];
   const log = questLog(isGM);
   return {
@@ -256,7 +260,8 @@ export function questLogClosed(isGM) {
     tabs: log.tabs.map(t => ({ ...t, active: t.id === "closed" })),
     quests: closed.map((q, i) => ({ uuid: `c${i}`, ...q, selected: i === 0, statusLabel: STATUS[q.status].label, stamp: STAMPS[q.status] })),
     quest: { ...questView(isGM), name: "Der Funkturm von Halde", status: "completed", statusLabel: "Completed", stamp: "is-ok", urgent: false, closed: true,
-      statuses: Object.entries(STATUS).map(([value, st]) => ({ value, label: st.label, selected: value === "completed" })),
+      statuses: isGM ? statusKeys("completed") : [],
+      next: isGM ? { action: "hand-out", icon: "fa-solid fa-gift", label: lang.MQL.Next.HandOut } : null,
       outcome: "Sie haben den Turm repariert und Rook den Schlüssel gelassen." }
   };
 }

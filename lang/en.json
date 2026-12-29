@@ -342,8 +342,18 @@
     "View": {
       "Series": "Quest series",
       "SeriesAfter": "{status} - comes after {list}",
-      "Reveal": "Reveal to players",
-      "Hide": "Hide from players",
+      "SetStatus": {
+        "hidden": "Hide from players",
+        "active": "Active - the players see it",
+        "completed": "Completed",
+        "failed": "Failed",
+        "abandoned": "Abandoned"
+      },
+      "Status": "Status",
+      "ToDo": "To do",
+      "Done": "Done",
+      "Known": "What you know",
+      "ProgressDone": "{done} of {total} done",
       "Edit": "Edit",
       "OpenObsidian": "Open in Obsidian",
       "Delete": "Delete",
@@ -476,7 +486,6 @@
       "New": "New quest",
       "NewQuestName": "New Quest",
       "JournalName": "Quest Log",
-      "Select": "Select a quest.",
       "TooManyThreads": "{n} active group quests - the Quest Guide suggests two to {max} threads at a time, only one of them urgent. Personal quests don't count.",
       "Empty": {
         "active": "No active quests.",
@@ -504,6 +513,18 @@
         "hidden": "Prepared quests. Players don't see them."
       }
     },
+    "Next": {
+      "Reveal": "Reveal to players",
+      "Complete": "Complete quest",
+      "HandOut": "Hand out rewards",
+      "OpenOne": "1 objective open",
+      "OpenMany": "{n} objectives open",
+      "HiddenOne": "1 hidden objective open",
+      "HiddenMany": "{n} hidden objectives open",
+      "NoObjectives": "No objectives yet",
+      "RewardsKept": "Rewards not handed out",
+      "Settled": "Nothing left to do"
+    },
     "Rail": {
       "Label": "Areas",
       "Quests": "Quests",
@@ -530,6 +551,7 @@
     },
     "Tracker": {
       "Title": "Quests",
+      "Toggle": "Tracker",
       "Show": "Show the quest tracker",
       "Hide": "Hide the quest tracker",
       "OpenLog": "Open the Quest Log",

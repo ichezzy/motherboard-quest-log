@@ -17,6 +17,7 @@ import { dueCount, followUpsContext, markFollowUp } from "./follow-ups.mjs";
 import { openGroupBoard } from "./group-board.mjs";
 import { trackerShown, toggleTracker } from "./tracker.mjs";
 import { visibleSeries } from "./series.mjs";
+import { progressBoxes } from "./next-step.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -165,14 +166,11 @@ export class QuestLog extends HandlebarsApplicationMixin(ApplicationV2) {
           statusLabel: L(`MQL.Status.${status}`),
           statusIcon: STATUS_ICONS[status],
           stamp: STATUS_STAMPS[status],
-          progress: total ? `${done}/${total}` : "",
-          subLine: [
-            series.has(page.uuid) ? F("MQL.Log.Part", { n: series.get(page.uuid).part }) : "",
-            personalInfo(page)?.label ?? "",
-            page.system.optional ? L("MQL.Log.Optional") : "",
-            page.system.giver.name,
-            total ? F("MQL.Log.Progress", { done, total }) : ""
-          ].filter(Boolean).join(" · "),
+          giver: page.system.giver.name,
+          part: series.has(page.uuid) ? F("MQL.Log.Part", { n: series.get(page.uuid).part }) : "",
+          personal: personalInfo(page)?.short ?? "",
+          optional: page.system.optional,
+          progress: total ? { boxes: progressBoxes({ done, total }), label: `${done}/${total}`, hint: F("MQL.Log.Progress", { done, total }) } : null,
           urgent: isUrgent(page),
           selected: page.uuid === this.#selected
         };

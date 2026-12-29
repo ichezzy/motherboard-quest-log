@@ -9,14 +9,14 @@
       <button type="button" class="mb-btn is-ghost is-small" data-action="session" data-tooltip="{{localize "MQL.Session.Change"}}">
         <i class="fa-solid fa-calendar-day" inert></i> {{sessionLabel}}
       </button>
-      <button type="button" class="mb-btn is-small" data-action="create">
+      <button type="button" class="mb-btn is-ghost is-small" data-action="create">
         <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Log.New"}}
       </button>
       {{/if}}
-      <button type="button" class="mb-btn is-ghost is-icon" data-action="tracker"
+      <button type="button" class="mb-btn is-ghost is-small" data-action="tracker"
               data-tooltip="{{#if tracker}}{{localize "MQL.Tracker.Hide"}}{{else}}{{localize "MQL.Tracker.Show"}}{{/if}}"
-              aria-label="{{localize "MQL.Tracker.Title"}}" aria-pressed="{{#if tracker}}true{{else}}false{{/if}}">
-        <i class="fa-solid fa-thumbtack" inert></i>
+              aria-pressed="{{#if tracker}}true{{else}}false{{/if}}">
+        <i class="fa-solid fa-thumbtack" inert></i> {{localize "MQL.Tracker.Toggle"}}
       </button>
       <span class="mb-brand">MOTHERBOARD</span>
     </div>
@@ -70,20 +70,26 @@
             {{/each}}
           </li>
           {{/if}}
+          {{!-- Folders in a drawer; the open one is pulled out to the right --}}
           {{#each quests}}
           <li>
-            <button type="button" class="mb-pick mql-edge {{#if selected}}is-active{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}">
+            <button type="button" class="mb-pick mql-folder {{#if selected}}is-active{{/if}} {{#if urgent}}is-urgent{{/if}}" data-action="select" data-uuid="{{uuid}}" data-status="{{status}}"
+                    {{#if selected}}aria-current="true"{{/if}}>
               {{#if img}}<img src="{{img}}" alt="">{{else}}<span class="mql-pick-icon"><i class="fa-solid fa-scroll" inert></i></span>{{/if}}
               <span class="mb-pick-text">
                 <span class="mb-name">{{name}}</span>
-                {{#if subLine}}<span class="mb-sub-line">{{subLine}}</span>{{/if}}
+                {{#if giver}}<span class="mql-folder-line">{{giver}}</span>{{/if}}
+                <span class="mql-folder-line">
+                  {{~#if progress}}<span class="mql-progress" data-tooltip="{{progress.hint}}">{{#each progress.boxes}}<i class="{{#if this}}is-done{{/if}}" inert></i>{{/each}} {{progress.label}}</span>{{/if~}}
+                  {{~#if part}}<span>{{part}}</span>{{/if~}}
+                  {{~#if personal}}<span><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if~}}
+                  {{~#if optional}}<span>{{localize "MQL.Log.Optional"}}</span>{{/if~}}
+                </span>
                 {{#if ../showStamps}}<span class="mb-stamp is-small {{stamp}}">{{statusLabel}}</span>{{/if}}
               </span>
-              {{#if urgent}}<span class="mb-hazard" data-tooltip="{{localize "MQL.View.Urgent"}}" aria-label="{{localize "MQL.View.Urgent"}}"><i class="fa-solid fa-fire" inert></i></span>{{/if}}
+              {{#if urgent}}<i class="fa-solid fa-fire mql-folder-fire" data-tooltip="{{localize "MQL.View.Urgent"}}" aria-label="{{localize "MQL.View.Urgent"}}" role="img"></i>{{/if}}
             </button>
           </li>
-          {{else}}
-          <li class="mb-lead">{{empty}}</li>
           {{/each}}
         </ol>
 
@@ -91,7 +97,10 @@
           {{#if quest}}
           {{> "modules/motherboard-quest-log/templates/quest-view.hbs" quest}}
           {{else}}
-          <p class="mb-lead">{{localize "MQL.Log.Select"}}</p>
+          <div class="mql-none">
+            <i class="fa-regular fa-folder-open" inert></i>
+            <p>{{empty}}</p>
+          </div>
           {{/if}}
         </section>
       </div>
