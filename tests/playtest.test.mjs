@@ -7,11 +7,12 @@ import assert from "node:assert/strict";
 import { blankClue, blankConclusion, blankText, foundClues, openTexts, playerBoard, toggleById, seenObjectives } from "../scripts/logic.mjs";
 import { questSeries } from "../scripts/series-logic.mjs";
 import { waitsOf, isMet } from "../scripts/waiting-logic.mjs";
-import { pages, clearQuests, quest, settled } from "./stand-in.mjs";
-import { questLine, QUEST_KEYS } from "../playtest/quests.mjs";
+import { pages, bar, clearQuests, deleteQuestPage, quest, settled } from "./stand-in.mjs";
+import { questLine, QUEST_KEYS, COUNTDOWN_KEYS } from "../playtest/quests.mjs";
 
 const { toggleConclusion } = await import("../scripts/conclusions.mjs");
 const { toggleText } = await import("../scripts/texts.mjs");
+const { turnCountdown, toggleCountdown } = await import("../scripts/countdowns.mjs");
 
 /** What Foundry's data model fills in. */
 function filled(system) {
@@ -21,15 +22,18 @@ function filled(system) {
     conclusions: (system.conclusions ?? []).map(c => ({ ...blankConclusion(c.id), ...c })),
     clues: (system.clues ?? []).map(c => ({ ...blankClue(c.id, c.conclusion), ...c })),
     texts: (system.texts ?? []).map(t => ({ ...blankText(t.id), ...t })),
+    countdowns: system.countdowns ?? [],
     next: system.next ?? []
   };
 }
 
 let q;
-beforeEach(() => {
+beforeEach(async () => {
   clearQuests();
   const line = questLine(Object.fromEntries(QUEST_KEYS.map(k => [k, k])), ["Actor.x"], ["Actor.x", "Actor.y"]);
   q = Object.fromEntries(QUEST_KEYS.map(k => [k, Object.assign(quest(k, filled(line[k].system)), { name: line[k].name })]));
+  for (const page of pages) Hooks.call("createJournalEntryPage", page, {}, "gm");
+  await settled();
 });
 
 const status = async (key, value) => { await q[key].update({ "system.status": value }); await settled(); };
@@ -39,11 +43,15 @@ const seen = key => seenObjectives(q[key].system.objectives).filter(o => o.revea
 const texts = key => openTexts(q[key].system.texts).map(t => t.id);
 const kinds = key => q[key].system.log.map(e => e.kind);
 const states = () => QUEST_KEYS.map(k => q[k].system.status).join(" ");
-const START = "active active hidden hidden hidden active";
+const START = "active active hidden hidden hidden active active active";
+const turn = async (key, id, by) => { await turnCountdown(q[key], id, by); await settled(); };
+const at = (key, id) => q[key].system.countdowns.find(c => c.id === id)?.current;
 
 test("playtest: every link leads somewhere, clues belong to a conclusion", () => {
   for (const page of pages) {
-    const { objectives, conclusions, clues, texts, next } = page.system;
+    const { objectives, conclusions, clues, texts, next, countdowns } = page.system;
+    assert.ok(page.system.characters.length && !page.system.urgent, "never a group quest, never urgent");
+    for (const c of countdowns) assert.deepEqual([c.own, c.revealed, bar[c.id].hidden, c.current], [true, false, true, c.start], "players don't see it yet");
     for (const row of next) assert.ok(q[row.quest], row.quest);
     for (const entry of [...objectives, ...clues, ...texts]) {
       assert.equal(waitsOf(entry).length, entry.after.length);
@@ -60,7 +68,7 @@ test("playtest: T1 completed brings T3 and the objectives that waited; reopened,
   assert.equal(states(), START);
   assert.deepEqual(seen("t2"), ["b1"]);
   await status("t1", "completed");
-  assert.equal(states(), "completed active active hidden hidden active");
+  assert.equal(states(), "completed active active hidden hidden active active active");
   assert.deepEqual(seen("t2"), ["b1", "b2"], "b3 waits for b1 as well");
   assert.deepEqual(seen("t3"), ["e1", "e2"]);
   await tick("t2", "b1");
@@ -79,7 +87,7 @@ test("playtest: T1 completed brings T3 and the objectives that waited; reopened,
 
 test("playtest: T1 failed brings T4 instead, nothing else", async () => {
   await status("t1", "failed");
-  assert.equal(states(), "failed active hidden active hidden active");
+  assert.equal(states(), "failed active hidden active hidden active active active");
   assert.deepEqual(seen("t2"), ["b1"]);
   await status("t1", "active");
   assert.equal(states(), START);
@@ -148,8 +156,42 @@ test("playtest: everything set off at once - and all of it back, whichever goes 
   };
   for (const back of [["end", "thief", "thessa", "cellar"], ["cellar", "thessa", "thief", "end"], ["thief", "end", "cellar", "thessa"]]) {
     for (const step of Object.values(steps)) await step(true);
-    assert.deepEqual([states(), seen("t2"), clues("t2")], ["completed active active hidden hidden active", ["b1", "b2", "b3", "b4"], ["m1", "m2", "m3", "m4"]]);
+    assert.deepEqual([states(), seen("t2"), clues("t2")], ["completed active active hidden hidden active active active", ["b1", "b2", "b3", "b4"], ["m1", "m2", "m3", "m4"]]);
     for (const name of back) await steps[name](false);
     assert.equal(world(), start, back.join(" → "));
   }
+});
+
+test("playtest: T7 - the road brings the next objective, the storm its text; turned back up, both go", async () => {
+  assert.deepEqual(Object.keys(bar).sort(), [...COUNTDOWN_KEYS].sort(), "all in Daggerheart's bar");
+  for (let i = 0; i < 3; i++) await turn("t7", "road", -1);
+  assert.deepEqual([at("t7", "road"), bar.road.progress.current, seen("t7")], [1, 1, ["i1"]]);
+  await turn("t7", "road", -1);
+  assert.deepEqual([seen("t7"), texts("t7"), kinds("t7")], [["i1", "i2"], [], ["objective-revealed"]], "a hidden countdown isn't logged");
+  await toggleCountdown(q.t7, "storm");
+  await settled();
+  assert.deepEqual([bar.storm.hidden, kinds("t7").at(-1)], [true, "countdown"], "personal: not for everyone, not even now");
+  for (let i = 0; i < 3; i++) await turn("t7", "storm", -1);
+  assert.deepEqual([texts("t7"), kinds("t7")], [["w1"], ["objective-revealed", "countdown", "countdown-out", "text"]]);
+  await turn("t7", "storm", 1);
+  await turn("t7", "road", 1);
+  assert.deepEqual([seen("t7"), texts("t7"), kinds("t7")], [["i1"], [], ["countdown"]]);
+});
+
+test("playtest: T8 - out of power it fails, and T7 hears of it; turned back up, it goes on", async () => {
+  for (let i = 0; i < 3; i++) await turn("t8", "power", -1);
+  assert.deepEqual([q.t8.system.status, texts("t7"), "power" in bar], ["failed", ["w2"], false]);
+  await turn("t8", "power", 1);
+  assert.deepEqual([states(), texts("t7"), bar.power?.progress.current, kinds("t7"), kinds("t8")], [START, [], 1, [], []]);
+  await status("t8", "completed");
+  assert.deepEqual([texts("t7"), "power" in bar], [[], false], "completed in time");
+  await status("t8", "active");
+  assert.equal(bar.power.progress.current, 1);
+});
+
+test("playtest: removed, their countdowns are gone, others stay", async () => {
+  bar.theirs = structuredClone(bar.road);
+  for (const page of [...pages]) await deleteQuestPage(page);
+  await settled();
+  assert.deepEqual(Object.keys(bar), ["theirs"]);
 });
