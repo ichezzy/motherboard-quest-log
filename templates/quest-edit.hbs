@@ -123,6 +123,52 @@
     </button>
   </section>
 
+  {{!-- Countdowns: Daggerheart's own, as the quest has them (countdowns.mjs). No `name` attributes: saved by their own handlers. --}}
+  {{#if countdowns.show}}
+  <section class="mql-countdowns-set" data-mql-list="countdowns">
+    {{> head title=(localize "MQL.Countdown.Title") help=(localize "MQL.Countdown.Hint")}}
+    {{#if countdowns.rows.length}}
+    <ol class="mql-countdown-rows">
+      {{#each countdowns.rows}}
+      <li class="mql-countdown-row {{#unless revealed}}mql-unrevealed{{/unless}} {{#if out}}is-out{{/if}}" data-id="{{id}}">
+        <i class="fa-solid fa-hourglass-half" inert></i>
+        <textarea class="mql-write is-line" data-field="name" rows="1" data-mql-enter="add-countdown" {{#if fixed}}disabled{{/if}}
+                  placeholder="{{localize "MQL.Countdown.Placeholder"}}" aria-label="{{localize "MQL.Countdown.Name"}}">{{name}}</textarea>
+        <span class="mql-countdown-numbers">
+          <input type="number" data-field="current" value="{{current}}" min="0" step="1" {{#if fixed}}disabled{{/if}}
+                 data-tooltip="{{localize "MQL.Countdown.Current"}}" aria-label="{{localize "MQL.Countdown.Current"}}">
+          <span inert>/</span>
+          <input type="number" data-field="start" value="{{start}}" min="1" step="1" {{#if fixed}}disabled{{/if}}
+                 data-tooltip="{{localize "MQL.Countdown.Start"}}" aria-label="{{localize "MQL.Countdown.Start"}}">
+        </span>
+        {{#if eye}}{{> eye action="reveal-countdown" on=revealed label=eyeLabel}}{{else}}<span></span>{{/if}}
+        {{> tool action="delete-countdown" icon=(ifThen own "fa-trash" "fa-link-slash") label=deleteLabel}}
+        <div class="mql-countdown-more">
+          <label>{{localize "MQL.Countdown.Ticks"}}
+            <select data-field="tick" {{#if fixed}}disabled{{/if}}>{{#each ticks}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          <label>{{localize "MQL.Countdown.AtZero"}}
+            <select data-field="end">{{#each ends}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+          {{#unless own}}<span class="mql-tag" data-tooltip="{{localize "MQL.Countdown.LinkedHint"}}">{{localize "MQL.Countdown.Linked"}}</span>{{/unless}}
+        </div>
+        <p class="mql-countdown-note" data-note="idle" {{#unless idle}}hidden{{/unless}}><i class="fa-solid fa-triangle-exclamation" inert></i> <span>{{localize "MQL.Countdown.Idle"}}</span></p>
+        <p class="mql-countdown-note" data-note="missing" {{#unless missing}}hidden{{/unless}}><i class="fa-solid fa-triangle-exclamation" inert></i> <span>{{localize "MQL.Countdown.Missing"}}</span>
+          <button type="button" class="mb-btn is-ghost is-small" data-mql-action="return-countdown">{{localize "MQL.Countdown.Return"}}</button></p>
+      </li>
+      {{/each}}
+    </ol>
+    {{/if}}
+    <div class="mql-countdown-add">
+      <button type="button" class="mb-btn is-ghost is-small mql-add" data-mql-action="add-countdown">
+        <i class="fa-solid fa-plus" inert></i> {{localize "MQL.Countdown.Add"}}
+      </button>
+      <select data-mql-countdown-link aria-label="{{localize "MQL.Countdown.Link"}}" data-tooltip="{{localize "MQL.Countdown.LinkHint"}}" {{#unless countdowns.choices.length}}hidden{{/unless}}>
+        <option value="">{{localize "MQL.Countdown.Link"}}</option>
+        {{#each countdowns.choices}}<option value="{{value}}">{{label}}</option>{{/each}}
+      </select>
+    </div>
+  </section>
+  {{/if}}
+
   <section class="mql-outcome-set">
     {{> head title=systemFields.outcome.label help=systemFields.outcome.hint}}
     {{formInput systemFields.outcome value=source.system.outcome elementType="textarea"}}

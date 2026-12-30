@@ -7,6 +7,7 @@
  *   "objective:<id>:<quest>"                 the objective is done (and revealed)
  *   "clue:<id>:<quest>"                      the clue is found
  *   "conclusion:<id>:<quest>"                the group has figured the conclusion out
+ *   "countdown:<id>:<quest>"                 the countdown has run out (countdown-logic.mjs)
  *
  * <quest> is a uuid; empty = the quest the entry belongs to. An id alone is an objective of the same
  * quest (that is how objectives stored it before 0.13). All of them have to be met.
@@ -18,10 +19,10 @@
  */
 import { NEXT_WHEN, nextFires, seenObjectives, figuredOut, mainIndex, subsOf, doneFromSubs, countingAfter } from "./logic.mjs";
 
-export const WAIT_KINDS = ["quest", "objective", "clue", "conclusion"];
+export const WAIT_KINDS = ["quest", "objective", "clue", "conclusion", "countdown"];
 
 /** The parts of a quest something can wait for. */
-export const WAIT_PARTS = ["status", "objectives", "conclusions", "clues"];
+export const WAIT_PARTS = ["status", "objectives", "conclusions", "clues", "countdowns"];
 
 export function waitRef(kind, id, quest = "") {
   return `${kind}:${id}:${quest}`;
@@ -70,12 +71,13 @@ export function removeWait(list = [], id, ref) {
 export function isMet(wait, state) {
   if (!state) return undefined;
   if (wait.kind === "quest") return nextFires(wait.id, state.status);
-  const list = { objective: state.objectives, clue: state.clues, conclusion: state.conclusions }[wait.kind] ?? [];
+  const list = { objective: state.objectives, clue: state.clues, conclusion: state.conclusions, countdown: state.countdowns }[wait.kind] ?? [];
   if (!list.some(e => e.id === wait.id)) return undefined;
   // In another quest, what the players can't see hasn't happened yet.
   if (wait.quest && state.status === "hidden") return false;
   if (wait.kind === "objective") return seenObjectives(list).some(o => o.id === wait.id && o.revealed && o.done);
   if (wait.kind === "clue") return list.some(c => c.id === wait.id && c.found);
+  if (wait.kind === "countdown") return list.some(c => c.id === wait.id && c.ran > 0);
   return figuredOut(list).some(c => c.id === wait.id);
 }
 

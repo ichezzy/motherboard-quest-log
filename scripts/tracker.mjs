@@ -1,5 +1,5 @@
 /**
- * The quest tracker: a small panel on screen with the active quests and their open objectives.
+ * The quest tracker: a small panel on screen with the active quests, their open objectives and countdowns.
  * Everyone sees what the players see - the GM too, so the GM knows what is on the players' screens.
  * It sits in Foundry's right column next to the sidebar, under Daggerheart's countdowns.
  * Dragging its head moves it anywhere over the scene; each browser keeps its own spot and whether
@@ -71,7 +71,8 @@ export class QuestTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       urgent: page.system.urgent,
       optional: page.system.optional,
       personal: personalInfo(page)?.short ?? "",
-      objectives: page.system.objectives
+      objectives: page.system.objectives,
+      countdowns: page.system.countdowns
     }));
 
     const now = Date.now();
@@ -97,7 +98,7 @@ export class QuestTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       });
     };
     const list = trackerQuests(quests, new Set(this.#leaving.keys())).map(quest => {
-      quest.objectives.forEach(objective => mark(`${quest.uuid}/${objective.id}`, objective));
+      for (const entry of [...quest.countdowns, ...quest.objectives]) mark(`${quest.uuid}/${entry.id}`, entry);
       return mark(quest.uuid, quest);
     });
     this.#scheduleRedraw(now);
@@ -107,7 +108,7 @@ export class QuestTracker extends HandlebarsApplicationMixin(ApplicationV2) {
       count: list.filter(quest => !quest.done).length,
       // Folded up: what the head still tells
       urgent: list.some(quest => quest.urgent && !quest.done),
-      news: list.some(quest => quest.fresh || quest.objectives.some(objective => objective.fresh)),
+      news: list.some(quest => quest.fresh || [...quest.countdowns, ...quest.objectives].some(entry => entry.fresh)),
       collapsed: isCollapsed(),
       floating: Boolean(loadPosition())
     });

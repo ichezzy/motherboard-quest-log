@@ -46,6 +46,16 @@
           {{~#if personal}}<span class="mb-chip mql-tracker-personal" data-tooltip="{{localize "MQL.Log.Personal"}}"><i class="fa-solid fa-user-lock" inert></i> {{personal}}</span>{{/if~}}
         </span>
       </button>
+      {{#if countdowns.length}}
+      <ul class="mql-tracker-objectives mql-tracker-countdowns">
+        {{#each countdowns}}
+        <li class="{{#if fresh}}is-new{{/if}} {{#if done}}is-done{{/if}}" data-id="{{id}}" style="{{age}}">
+          <i class="fa-solid {{#if done}}fa-hourglass-end{{else}}fa-hourglass-half{{/if}}" inert></i>
+          <span>{{name}}</span> <b>{{current}}/{{start}}</b>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
       {{#if objectives.length}}
       <ul class="mql-tracker-objectives">
         {{#each objectives}}

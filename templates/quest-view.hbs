@@ -164,6 +164,31 @@
   </section>
   {{/if}}{{/if}}
 
+  {{#if countdowns.length}}
+  <section class="mql-countdowns">
+    <h4 class="mql-sheet-head">{{localize "MQL.Countdown.Title"}}</h4>
+    <ul class="mql-countdown-list">
+      {{#each countdowns}}
+      <li class="mql-countdown {{#if out}}is-out{{/if}} {{#unless revealed}}mql-unrevealed{{/unless}}">
+        <span class="mql-countdown-name">{{name}}{{#if notes}}<small>{{notes}}</small>{{/if}}</span>
+        {{#if out}}<span class="mql-tag">{{localize "MQL.Countdown.Out"}}</span>{{/if}}
+        <span class="mql-countdown-turn">
+          {{#if gm}}<button type="button" class="mb-btn is-ghost" data-mql-action="countdown-down" data-id="{{id}}" {{#unless canDown}}disabled{{/unless}}
+                  data-tooltip="{{localize "MQL.Countdown.Less"}}" aria-label="{{localize "MQL.Countdown.Less"}}: {{name}}"><i class="fa-solid fa-minus" inert></i></button>{{/if}}
+          <span class="mql-countdown-value" role="img" aria-label="{{current}} / {{start}}"><b>{{current}}</b><small>/{{start}}</small></span>
+          {{#if gm}}<button type="button" class="mb-btn is-ghost" data-mql-action="countdown-up" data-id="{{id}}" {{#unless canUp}}disabled{{/unless}}
+                  data-tooltip="{{localize "MQL.Countdown.More"}}" aria-label="{{localize "MQL.Countdown.More"}}: {{name}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+        </span>
+        {{#if gm}}{{#if eye}}
+        <button type="button" class="mb-icon-btn mql-reveal-toggle" data-mql-action="toggle-countdown" data-id="{{id}}"
+                data-tooltip="{{eyeLabel}}" aria-label="{{eyeLabel}}"><i class="fa-solid {{#if revealed}}fa-eye{{else}}fa-eye-slash{{/if}}" inert></i></button>
+        {{/if}}{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+  {{/if}}
+
   {{#if objectives.length}}
   <section class="mql-objectives">
     <h4 class="mql-sheet-head">{{todo.title}} {{#if progress.label}}<small>{{progress.label}}</small>{{/if}}</h4>

@@ -2,7 +2,7 @@ import { STATUSES, BRIEF_FIELDS, CURRENCY_KEYS } from "./constants.mjs";
 import { migrateChained } from "./logic.mjs";
 
 const {
-  HTMLField, StringField, BooleanField, NumberField, ArrayField, SchemaField, DocumentUUIDField, FilePathField
+  HTMLField, StringField, BooleanField, NumberField, ArrayField, SchemaField, ObjectField, DocumentUUIDField, FilePathField
 } = foundry.data.fields;
 
 const idField = () => new StringField({ required: true, blank: false, initial: () => foundry.utils.randomID() });
@@ -79,6 +79,27 @@ export class QuestData extends foundry.abstract.TypeDataModel {
         after: new ArrayField(new StringField({ required: true, blank: false })),
         // Open because of those things, so it goes back with them
         auto: new BooleanField({ initial: false })
+      })),
+
+      // Daggerheart's countdowns that belong to this quest (countdown-logic.mjs): a copy of each, with the same id,
+      // that follows it. Its own ones are in Daggerheart's bar only while the quest is active.
+      countdowns: new ArrayField(new SchemaField({
+        id: idField(),
+        own: new BooleanField({ initial: true }),
+        name: textField(),
+        current: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 1 }),
+        start: new NumberField({ required: true, nullable: false, integer: true, min: 1, initial: 1 }),
+        // What makes it tick: "custom" (by hand) or one of Daggerheart's own (actionRoll, fear …)
+        tick: new StringField({ required: true, blank: false, initial: "custom" }),
+        // The eye: players see it, here and in Daggerheart
+        revealed: new BooleanField({ initial: false }),
+        // What the quest does when it runs out: nothing, "failed" or "completed" - and whether this one has ended it
+        end: textField(),
+        ended: new BooleanField({ initial: false }),
+        // How often it has run out
+        ran: new NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 }),
+        // The rest of Daggerheart's data (kind, picture, looping), for when it goes back into the bar
+        data: new ObjectField()
       })),
 
       // What the group decided in the end. Plain text; players see it once it is filled in.

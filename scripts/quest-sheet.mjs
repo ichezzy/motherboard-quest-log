@@ -15,6 +15,9 @@ import { seriesField, renameSeries } from "./series.mjs";
 import { sourceOf, conclusionChoices } from "./conclusions.mjs";
 import { addWait, removeWait, waitRef, parseWait } from "./waiting-logic.mjs";
 import { waitLabels, waitChoices } from "./waiting.mjs";
+import {
+  countdownFields, addCountdown, linkCountdown, editCountdown, toggleCountdown, setCountdownEnd, removeCountdown, returnCountdown
+} from "./countdowns.mjs";
 import { beforeDeleting } from "./deleting.mjs";
 import { DIALOG_CLASSES, cancelButton } from "./dialogs.mjs";
 import { notice } from "./notices.mjs";
@@ -66,6 +69,9 @@ const EDIT_TABS = [
   { id: "rewards", icon: "fa-solid fa-gift", label: "MQL.Edit.Rewards" },
   { id: "gm", icon: "fa-solid fa-user-secret", label: "MQL.View.Tabs.GM" }
 ];
+
+/** Which countdowns a quest has, and their names: with others the window is drawn anew (After lists them, too). */
+const countdownNames = page => JSON.stringify((page._source.system.countdowns ?? []).map(({ id, name, own }) => [id, name, own]));
 
 /** Same conclusions, same texts, same order? */
 function sameTexts(a, b) {
@@ -170,6 +176,26 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
   /** Can brief and conclusions be read and saved in this browser right now? */
   #secretsOpen = false;
 
+  /** The countdowns the window was drawn with (what is in it, not where they stand). */
+  #countdowns = "";
+
+  /**
+   * A countdown can tick at any time: then only its row changes, and what is being typed elsewhere stays.
+   * @inheritDoc
+   */
+  _canRender(options) {
+    const { renderContext, renderData } = options;
+    if (this.rendered && !this.isView && renderContext === "updateJournalEntryPage" && renderData?.system) {
+      const only = Object.keys(renderData).every(key => ["_id", "_stats", "system"].includes(key))
+        && Object.keys(renderData.system).every(key => ["countdowns", "log"].includes(key));
+      if (only && countdownNames(this.document) === this.#countdowns) {
+        this.showCountdowns();
+        return false;
+      }
+    }
+    return super._canRender(options);
+  }
+
   /** @inheritDoc */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -250,6 +276,9 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
     context.followUps = followUps.map(f => ({ ...f, text: this.#secretsOpen ? f.text : "", due: isDue(f, session) }));
     const sessionHint = session ? F("MQL.Edit.SessionNow", { n: session }) : L("MQL.Edit.SessionNotSet");
     context.followUpsHelp = `${L("MQL.Edit.FollowUpsHint")} ${sessionHint}`;
+
+    context.countdowns = countdownFields(page);
+    this.#countdowns = countdownNames(page);
 
     context.next = this.#nextRows(source.next);
     context.series = seriesField(page);
@@ -485,6 +514,8 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       this.#saveSecretList("texts", this.#readTexts());
     });
 
+    this.#activateCountdowns(on, rowId);
+
     // Next quests: own handlers too - a pick saves right away.
     on("add-next", () => this.#saveNext([...this.#readNext(), blankNext(foundry.utils.randomID())]));
     on("delete-next", button => this.#saveNext(removeById(this.#readNext(), rowId(button))));
@@ -514,6 +545,69 @@ export class QuestSheet extends JournalEntryPageHandlebarsSheet {
       el.querySelector(this.#focus)?.focus();
       this.#focus = null;
     }
+  }
+
+  /** Countdowns: each change goes to Daggerheart's countdown if it is in the bar (countdowns.mjs). */
+  #activateCountdowns(on, rowId) {
+    const page = this.document;
+    on("add-countdown", () => {
+      const id = foundry.utils.randomID();
+      this.#focus = `.mql-countdown-row[data-id='${id}'] [data-field='name']`;
+      addCountdown(page, id);
+    });
+    on("reveal-countdown", button => toggleCountdown(page, rowId(button)));
+    on("return-countdown", button => returnCountdown(page, rowId(button)));
+    on("delete-countdown", async button => {
+      const id = rowId(button);
+      const row = page._source.system.countdowns.find(entry => entry.id === id);
+      const ended = row.ended ? [{ kind: "ended", label: L(`MQL.Status.${page._source.system.status}`), quest: "" }] : [];
+      const how = await beforeDeleting(page, row.own ? "countdown" : "linked", [waitRef("countdown", id)], ended);
+      if (how) removeCountdown(page, id, how);
+    });
+    this.element.querySelector("[data-mql-list='countdowns']")?.addEventListener("change", async event => {
+      event.stopPropagation(); // not a form submit
+      const field = event.target;
+      if (field.matches("[data-mql-countdown-link]")) return void (field.value && linkCountdown(page, field.value));
+      const id = rowId(field);
+      const what = field.dataset.field;
+      if (what === "end") return void setCountdownEnd(page, id, field.value);
+      const value = field.type === "number" ? Number.parseInt(field.value, 10) : field.value.trim();
+      if (!field.matches("select")) field.defaultValue = field.value; // done typing: from here on it shows what is stored
+      if (value !== "" && !Number.isNaN(value)) await editCountdown(page, id, { [what]: value });
+      this.showCountdowns(); // also when nothing has changed: empty, or more than its start
+    });
+  }
+
+  /** Bring the countdowns up to date in place - all but the field that is being typed in. */
+  showCountdowns() {
+    const section = this.element?.querySelector("[data-mql-list='countdowns']");
+    if (!section) return;
+    const { rows, choices } = countdownFields(this.document);
+    for (const row of rows) {
+      const li = section.querySelector(`[data-id='${row.id}']`);
+      if (!li) continue;
+      li.classList.toggle("is-out", row.out);
+      li.classList.toggle("mql-unrevealed", !row.revealed);
+      for (const field of li.querySelectorAll("[data-field]")) {
+        const value = String(row[field.dataset.field]);
+        const typing = field === document.activeElement && !field.matches("select") && field.value !== field.defaultValue;
+        if (!typing) field.value = value;
+        if (!field.matches("select")) field.defaultValue = value;
+        if (field.dataset.field !== "end") field.disabled = row.fixed;
+      }
+      const eye = li.querySelector("[data-mql-action='reveal-countdown']");
+      if (eye) {
+        eye.setAttribute("aria-pressed", String(row.revealed));
+        eye.dataset.tooltip = row.eyeLabel;
+        eye.setAttribute("aria-label", row.eyeLabel);
+        eye.querySelector("i").className = `fa-solid ${row.revealed ? "fa-eye" : "fa-eye-slash"}`;
+      }
+      for (const note of li.querySelectorAll("[data-note]")) note.hidden = !row[note.dataset.note];
+    }
+    const link = section.querySelector("[data-mql-countdown-link]");
+    link.replaceChildren(link.options[0], ...choices.map(({ value, label }) => new Option(label, value)));
+    link.value = "";
+    link.hidden = !choices.length;
   }
 
   /**

@@ -13,6 +13,7 @@ import { personalInfo } from "./visibility.mjs";
 import { linkInfo, openLink } from "./clues.mjs";
 import { sourceOf, toggleConclusion } from "./conclusions.mjs";
 import { textsContext, toggleText } from "./texts.mjs";
+import { countdownsContext, turnCountdown, toggleCountdown } from "./countdowns.mjs";
 import { deleteQuest } from "./deleting.mjs";
 import { inTurn } from "./queue.mjs";
 import { waitLabels } from "./waiting.mjs";
@@ -198,11 +199,14 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
   const texts = await textsContext(page, secrets, text => enrich(plainToHtml(text), page));
   const outcome = system.outcome?.trim() ? await enrich(plainToHtml(system.outcome), page) : "";
 
+  // Countdowns: Daggerheart's own (countdowns.mjs)
+  const countdowns = countdownsContext(page);
+
   // Log: what the players saw happen, by session (chronicle.mjs).
   const log = questLog(system.log);
 
   // Tabs: Overview, Clues (with something on the board), Log (with entries), GM (brief or follow-ups).
-  const hasOverview = Boolean(description || texts.length || objectives.length || outcome || rewards.show);
+  const hasOverview = Boolean(description || texts.length || countdowns.length || objectives.length || outcome || rewards.show);
   const hasClues = Boolean(clueSets.length || clues.length);
   const gmPanel = isGM && Boolean(brief.length || briefLocked || followUps.length);
   const { ids, active } = questTabs({ overview: hasOverview, clues: hasClues, log: log.length > 0, gm: gmPanel }, openTabs.get(page.uuid));
@@ -249,6 +253,7 @@ export async function questContext(page, { showTitle = true, headingLevel = 2 } 
     location: system.location ? await enrich(plainToHtml(system.location), page) : "",
     description,
     texts,
+    countdowns,
     objectives,
     todo: { ...todo, title: L(closed ? "MQL.View.Objectives" : "MQL.View.ToDo") },
     known: Boolean(description || texts.length),
@@ -363,6 +368,9 @@ export function activateQuestView(root, page) {
 
   on("toggle-conclusion", button => toggleConclusion(page, button.dataset.id));
   on("toggle-text", button => toggleText(page, button.dataset.id));
+  on("countdown-down", button => turnCountdown(page, button.dataset.id, -1));
+  on("countdown-up", button => turnCountdown(page, button.dataset.id, 1));
+  on("toggle-countdown", button => toggleCountdown(page, button.dataset.id));
 
   // The bar at the bottom: the next step, and the status keys
   on("reveal", () => setStatus(page, "active"));

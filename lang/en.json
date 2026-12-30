@@ -117,7 +117,7 @@
       "GiverClear": "Remove quest giver",
       "DropActorOnly": "Only actors can be dropped here.",
       "Objectives": "Objectives",
-      "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for - an objective above it, a clue or a conclusion, or something in another quest: it is revealed by itself as soon as all of that has happened. Indented objectives are sub-objectives: players see them under the one above, and that one is done by itself once all of its required sub-objectives are.",
+      "ObjectivesHint": "Players only see revealed objectives. Optional objectives don't count towards progress. With the chain you pick what an objective waits for - an objective above it, a clue, a conclusion or a countdown, or something in another quest: it is revealed by itself as soon as all of that has happened. Indented objectives are sub-objectives: players see them under the one above, and that one is done by itself once all of its required sub-objectives are.",
       "After": "After",
       "AfterQuest": {
         "completed": "{name} (completed)",
@@ -234,36 +234,44 @@
         "quest": "The quest is",
         "objective": "Objective done",
         "clue": "Clue found",
-        "conclusion": "Conclusion figured out"
+        "conclusion": "Conclusion figured out",
+        "countdown": "Countdown run out"
       },
       "Unnamed": {
         "objective": "Objective {n}",
         "clue": "Clue {n}",
         "conclusion": "Conclusion {n}",
-        "text": "Text {n}"
+        "text": "Text {n}",
+        "countdown": "Countdown {n}"
       },
       "TakenBack": "Taken back as well: {list}",
       "TakenBackIn": "{quest} ({n})",
       "TakenBackQuest": "{quest} (hidden again)",
-      "NextStays": "“{quest}” stays open: something has happened in it already."
+      "NextStays": "“{quest}” stays open: something has happened in it already.",
+      "countdown": "“{text}” run out"
     },
     "Delete": {
       "Title": {
         "objective": "Delete objective",
         "clue": "Delete clue",
-        "conclusion": "Delete conclusion"
+        "conclusion": "Delete conclusion",
+        "countdown": "Delete countdown",
+        "linked": "Take countdown off the quest"
       },
       "Lead": {
         "objective": "Delete this objective?",
         "clue": "Delete this clue?",
-        "conclusion": "Delete this conclusion and its clues?"
+        "conclusion": "Delete this conclusion and its clues?",
+        "countdown": "Delete this countdown?",
+        "linked": "Take this countdown off the quest? It stays in Daggerheart."
       },
       "SetOff": "It has set something off",
       "Kind": {
         "objective": "Objective",
         "clue": "Clue",
         "text": "Text",
-        "quest": "Quest"
+        "quest": "Quest",
+        "ended": "The quest ended"
       },
       "More": "and {n} more",
       "Back": "Delete and take back",
@@ -280,6 +288,43 @@
       "Hide": "The players see this text. Click to hide it again.",
       "Empty": "No text yet",
       "Stuck": "{quest}: a prepared text could not be changed, because the secret word is missing in this browser. Enter it under Settings → Motherboard: Quest Log → Secret mode, then use the text's eye."
+    },
+    "Countdown": {
+      "Title": "Countdowns",
+      "Hint": "Daggerheart's own countdowns: turn one here or in Daggerheart's bar, it is the same one. New ones are hidden - open the eye and the players see it in the quest, in the tracker and in the bar. A quest's own countdowns are in the bar only while the quest is active. When one runs out, whatever waits for it (the chain) happens by itself; turn it back up and that goes back.",
+      "New": "New countdown",
+      "Name": "Countdown",
+      "Placeholder": "What is running out?",
+      "Current": "Where it stands",
+      "Start": "Starts at",
+      "Ticks": "Ticks",
+      "ByHand": "By hand",
+      "AtZero": "At 0",
+      "End": {
+        "none": "Nothing else",
+        "failed": "The quest has failed",
+        "completed": "The quest is completed"
+      },
+      "EndNote": {
+        "failed": "at 0 the quest has failed",
+        "completed": "at 0 the quest is completed"
+      },
+      "Add": "Add countdown",
+      "Link": "One from Daggerheart …",
+      "LinkHint": "A countdown that is in Daggerheart already. It stays there, whatever happens to the quest.",
+      "Choice": "{name} ({current}/{start})",
+      "Linked": "From Daggerheart",
+      "LinkedHint": "It was in Daggerheart before: it stays in the bar when the quest ends, and when you take it off the quest.",
+      "Show": "Only you see this countdown. Click to show it to the players.",
+      "Hide": "The players see this countdown. Click to hide it again.",
+      "Less": "Tick down",
+      "More": "Turn back up",
+      "Out": "run out",
+      "Missing": "Not in Daggerheart's bar any more",
+      "Return": "Put it back",
+      "Idle": "Won't tick by itself: Daggerheart's automation for countdowns is off.",
+      "Delete": "Delete countdown",
+      "Unlink": "Take it off the quest. It stays in Daggerheart."
     },
     "Clue": {
       "Missing": "The linked document doesn't exist any more.",
@@ -417,6 +462,8 @@
         "clue": "Clue found",
         "conclusion": "Figured out",
         "text": "New information",
+        "countdown": "New countdown",
+        "countdown-out": "Countdown ran out",
         "urgent": "Marked urgent",
         "rewards": "Rewards handed out",
         "completed": "Quest completed",

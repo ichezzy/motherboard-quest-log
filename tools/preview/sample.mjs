@@ -85,6 +85,12 @@ export function questView(isGM) {
         html: "In Nodport hängt ein Steckbrief von Grim. Das Kopfgeld kommt nicht von der Wache." },
       { id: "t3", revealed: false, eye: false, note: lang.MQL.Text.Empty, html: "" }
     ].filter(t => isGM || t.revealed).map(t => ({ ...t, gm: isGM })),
+    // As countdownsContext() in countdowns.mjs builds them: players get the open ones only
+    countdowns: [
+      { id: "n1", name: "Die Strecke bis zum Funkmast", current: 3, start: 6, revealed: true, notes: "Action Roll · at 0 the quest is completed", canDown: true, canUp: true },
+      { id: "n2", name: "Witterung: Das Rudel kommt näher", current: 0, start: 5, revealed: true, out: true, notes: "", canDown: false, canUp: true },
+      { id: "n3", name: "Grim räumt sein Versteck", current: 4, start: 4, revealed: false, notes: "Fear", canDown: true, canUp: false }
+    ].filter(c => isGM || c.revealed).map(c => ({ ...c, gm: isGM, eye: true, notes: isGM ? c.notes : "", eyeLabel: lang.MQL.Countdown[c.revealed ? "Hide" : "Show"] })),
     objectives, todo: { ...todoList(objectives), title: lang.MQL.View.ToDo }, known: true,
     // As seriesContext() in series.mjs builds it: players only get the parts they may see.
     series: {
@@ -222,7 +228,10 @@ export function questLog(isGM) {
 export function tracker({ changes = false, collapsed = false } = {}) {
   const plain = { fresh: false, done: false, age: "" };
   const quests = [
-    { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, personal: "Sable", progress: { done: 1, total: 2 }, objectives: [
+    { uuid: "q0", name: "Die stumme Bake", urgent: true, optional: false, personal: "Sable", progress: { done: 1, total: 2 }, countdowns: [
+      { id: "n1", name: "Die Strecke bis zum Funkmast", current: 3, start: 6 },
+      { id: "n2", name: "Witterung: Das Rudel kommt näher", current: 2, start: 5 }
+    ], objectives: [
       { id: "o2", text: "Den Kabelschacht unter der Bake untersuchen", optional: false },
       { id: "o2b", text: "Die Kabel bis zur Spule verfolgen", optional: false, sub: true },
       { id: "o3", text: "Die Ersatzspule auftreiben", optional: true }
@@ -235,10 +244,12 @@ export function tracker({ changes = false, collapsed = false } = {}) {
       { id: "o1", text: "Drei Ventile aus dem Schrottfeld holen", optional: false },
       { id: "o2", text: "Mit Kipton über den Preis reden", optional: false }
     ] }
-  ].map(q => ({ ...plain, ...q, objectives: q.objectives.map(o => ({ ...plain, ...o })) }));
+  ].map(q => ({ ...plain, ...q, objectives: q.objectives.map(o => ({ ...plain, ...o })), countdowns: (q.countdowns ?? []).map(c => ({ ...plain, ...c })) }));
   if (changes) {
     const [bake, lied, zahnrad] = quests;
     bake.progress = { done: 2, total: 2 };
+    Object.assign(bake.countdowns[0], { current: 2, fresh: true, age: "animation-delay: -400ms" });
+    Object.assign(bake.countdowns[1], { current: 0, done: true, age: "animation-delay: -1200ms" });
     bake.objectives[0] = { ...bake.objectives[0], done: true, age: "animation-delay: -1200ms" };
     lied.objectives.push({ ...plain, id: "o4", text: "Den Chor in der Unterführung finden", optional: false, fresh: true, age: "animation-delay: -400ms" });
     Object.assign(zahnrad, { fresh: true, age: "animation-delay: -400ms" });
@@ -276,6 +287,7 @@ const waitChoices = [
   { label: lang.MQL.Wait.Group.objective, options: ["Den Kabelschacht unter der Bake untersuchen", "Die Abdeckung aufschrauben", "Die Ersatzspule auftreiben"].map(label => ({ value: label, label })) },
   { label: lang.MQL.Wait.Group.clue, options: ["Frische Ölspuren am Kabelschacht.", "Eine Quittung über 40 Bytes."].map(label => ({ value: label, label })) },
   { label: lang.MQL.Wait.Group.conclusion, options: ["Die Spule wurde nach Nodport verkauft"].map(label => ({ value: label, label })) },
+  { label: lang.MQL.Wait.Group.countdown, options: ["Witterung: Das Rudel kommt näher"].map(label => ({ value: label, label })) },
   { label: lang.MQL.Wait.Group.quest, options: ["Completed", "Failed", "Over, either way"].map(label => ({ value: label, label })) }
 ];
 
@@ -332,6 +344,20 @@ export function questEdit(tab = "basics") {
           waits, afterRefs: waits.map(wait => wait.ref), waitsTooltip: lang.MQL.Wait.None.objective, waitChoices, afterOpen: Boolean(o.open) };
       });
     })(),
+    // As countdownFields() in countdowns.mjs builds them
+    countdowns: {
+      show: true,
+      rows: [
+        { id: "n1", own: true, name: "Die Strecke bis zum Funkmast", current: 3, start: 6, tick: "actionRoll", end: "completed", revealed: true, idle: true },
+        { id: "n2", own: false, name: "Witterung: Das Rudel kommt näher", current: 0, start: 5, tick: "fear", end: "", revealed: true, out: true },
+        { id: "n3", own: true, name: "Grim räumt sein Versteck", current: 4, start: 4, tick: "custom", end: "failed", revealed: false, missing: true }
+      ].map(row => ({
+        ...row, eye: true, eyeLabel: lang.MQL.Countdown[row.revealed ? "Hide" : "Show"], deleteLabel: lang.MQL.Countdown[row.own ? "Delete" : "Unlink"],
+        ticks: [["custom", lang.MQL.Countdown.ByHand], ["actionRoll", "Action Roll"], ["fear", "Fear"]].map(([value, label]) => ({ value, label, selected: value === row.tick })),
+        ends: Object.entries(lang.MQL.Countdown.End).map(([key, label]) => ({ value: key === "none" ? "" : key, label, selected: (key === "none" ? "" : key) === row.end }))
+      })),
+      choices: [{ value: "x1", label: "Consequence: die Wache (2/4)" }]
+    },
     waitQuests: [["", "This quest"], ["q5", "Das Echo im Schacht (Hidden)"], ["q0", "Der Funkturm von Halde (Completed)"], ["q2", "Ein Lied für Nachglut (Active)"]]
       .map(([value, label]) => ({ value, label })),
     clueGroups: [

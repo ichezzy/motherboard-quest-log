@@ -47,14 +47,15 @@ async function askBack({ title, question, img = "" }, list) {
 }
 
 /**
- * Before an objective, a clue or a conclusion is deleted.
+ * Before an objective, a clue, a conclusion or a countdown is deleted.
  * @param {JournalEntryPage} page
- * @param {string} kind     "objective", "clue" or "conclusion"
+ * @param {string} kind     "objective", "clue", "conclusion", "countdown" - or "linked": one that stays in Daggerheart
  * @param {string[]} refs   what goes (waitRef); a conclusion's clues go with it
+ * @param {object[]} [more]   what else it has set off
  * @returns {Promise<object|null>}   the options for the update; null: cancelled
  */
-export async function beforeDeleting(page, kind, refs) {
-  const list = [...setOffBy(page, refs), ...clueIn(page, refs)];
+export async function beforeDeleting(page, kind, refs, more = []) {
+  const list = [...more, ...setOffBy(page, refs), ...clueIn(page, refs)];
   if (!list.length) return {};
   const how = await askBack({ title: L(`MQL.Delete.Title.${kind}`), question: L(`MQL.Delete.Lead.${kind}`) }, list);
   return how && (how === "keep" ? { mqlKeep: true } : {});

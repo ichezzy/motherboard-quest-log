@@ -1,6 +1,6 @@
 /**
  * Short announcements for everyone who can see the quest:
- * new quest, new objective, objective complete, new clue, conclusion figured out, a prepared text, urgent, quest completed / failed / abandoned.
+ * new quest, new objective, objective complete, new clue, conclusion figured out, a prepared text, a countdown, urgent, quest completed / failed / abandoned.
  *
  * The GM's client compares the quest before and after its own update and sends the
  * events over the module socket; every client shows them only if it may see the quest.

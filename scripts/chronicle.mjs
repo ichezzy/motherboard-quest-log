@@ -22,8 +22,8 @@ const L = key => game.i18n.localize(key);
 const F = (key, data) => game.i18n.format(key, data);
 
 /** Log entries for the step from one state of the quest data (system source) to the next. */
-function entriesFor(before, after) {
-  const events = logEvents(snapshotOf(before), snapshotOf(after));
+function entriesFor(before, after, log) {
+  const events = logEvents(snapshotOf(before), snapshotOf(after), log);
   if (!events.length) return [];
   return logEntries(events, { session: currentSession(), time: Date.now(), id: () => foundry.utils.randomID() });
 }
@@ -36,7 +36,7 @@ export function registerChronicle() {
     const source = page._source.system;
     const after = foundry.utils.mergeObject(source, changes.system, { inplace: false });
     const undos = logUndos(snapshotOf(source), snapshotOf(after), { urgentMoved: Boolean(options?.mqlUrgentMoved), kept: Boolean(options?.mqlKeep) });
-    const entries = entriesFor(source, after);
+    const entries = entriesFor(source, after, source.log);
     // Revealed by another quest (next-quests.mjs): the entry remembers which - so reopening that one can take it back.
     const revealed = options?.mqlFollows && entries.find(entry => entry.kind === "revealed");
     if (revealed) revealed.ref = options.mqlFollows;

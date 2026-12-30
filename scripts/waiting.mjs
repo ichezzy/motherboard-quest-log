@@ -1,7 +1,7 @@
 /**
  * Waiting: things the GM has prepared open by themselves once what they wait for has happened.
  *
- * An objective, a clue or a prepared text can wait for an objective, a clue, a conclusion or the end of
+ * An objective, a clue or a prepared text can wait for an objective, a clue, a conclusion, a countdown or the end of
  * a quest - in its own quest or in any other (its After field, waiting-logic.mjs). When all of it has
  * happened, it opens, announced and logged as if the GM had done it; when something is taken back or
  * deleted, it closes and its log entry goes - an objective back to the start, unticked - with everything
@@ -32,7 +32,8 @@ const ICONS = {
   quest: "fa-solid fa-book-open",
   objective: "fa-solid fa-square-check",
   clue: "fa-solid fa-magnifying-glass",
-  conclusion: "fa-solid fa-lightbulb"
+  conclusion: "fa-solid fa-lightbulb",
+  countdown: "fa-solid fa-hourglass-end"
 };
 
 function questAt(uuid) {
@@ -169,12 +170,12 @@ const KIND_OF = { objectives: "objective", clues: "clue", texts: "text" };
 /* ---------- Showing and picking it ---------- */
 
 const listOf = (page, kind, conclusions) => ({
-  objective: page._source.system.objectives, clue: page._source.system.clues, conclusion: conclusions
+  objective: page._source.system.objectives, clue: page._source.system.clues, conclusion: conclusions, countdown: page._source.system.countdowns
 })[kind] ?? [];
 
-/** What an objective, clue or conclusion is called in a list. */
+/** What an objective, clue, conclusion or countdown is called in a list. */
 function nameOf(entry, kind, index) {
-  const text = plainLabel(entry.text ?? "").trim() || (kind === "clue" ? entry.name : "");
+  const text = plainLabel(entry.text ?? "").trim() || (kind === "clue" || kind === "countdown" ? entry.name : "");
   return text || F(`MQL.Wait.Unnamed.${kind}`, { n: index + 1 });
 }
 
@@ -230,7 +231,8 @@ export async function waitChoices(page, uuid = "", own) {
   const parts = [
     group("objective", () => true),
     group("clue", clue => !clue.source), // a conclusion as a clue: the conclusion itself is in the list
-    group("conclusion", conclusion => conclusion.text?.trim()) // locked: nothing to tell them apart by
+    group("conclusion", conclusion => conclusion.text?.trim()), // locked: nothing to tell them apart by
+    group("countdown", () => true)
   ];
   // Another quest: mostly how it ends. The own one: mostly what happens in it.
   return (uuid ? [ends, ...parts] : [...parts, ends]).filter(g => g.options.length);

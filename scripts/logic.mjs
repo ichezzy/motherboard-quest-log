@@ -146,6 +146,8 @@ export function trackerQuests(quests = [], keep = new Set()) {
     personal: q.personal ?? "",
     done: q.status !== "active",
     progress: progress(q.objectives, false),
+    countdowns: (q.countdowns ?? []).filter(c => c.revealed && (c.current > 0 || keep.has(`${q.uuid}/${c.id}`)))
+      .map(({ id, name, current, start }) => ({ id, name, current, start, done: current <= 0 })),
     objectives: trackerObjectives(q.objectives, o => keep.has(`${q.uuid}/${o.id}`))
   }));
 }
@@ -181,18 +183,22 @@ export function obsidianUrl(link = "", vault = "") {
 }
 
 /**
- * What the tracker has open right now: quest uuid → ids of its open objectives.
+ * What the tracker has open right now: quest uuid → ids of its open objectives, and of its countdowns with
+ * what they are at (id@4) - so each tick counts as something new.
  * @param {ReturnType<typeof trackerQuests>} list
  * @returns {Map<string, Set<string>>}
  */
 export function trackerSnapshot(list = []) {
-  return new Map(list.filter(q => !q.done).map(q => [q.uuid, new Set(q.objectives.filter(o => !o.done).map(o => o.id))]));
+  return new Map(list.filter(q => !q.done).map(q => [q.uuid, new Set([
+    ...q.objectives.filter(o => !o.done).map(o => o.id),
+    ...(q.countdowns ?? []).filter(c => !c.done).map(c => `${c.id}@${c.current}`)
+  ])]));
 }
 
 /**
  * What changed on the tracker since it was last drawn: new things light up, finished things
  * are crossed out and fade. Something hidden again or deleted just goes.
- * Keys: a quest's uuid, or "uuid/objectiveId".
+ * Keys: a quest's uuid, "uuid/objectiveId" or "uuid/countdownId".
  * @param {Map<string, Set<string>>|null} before  the last snapshot; null on the first draw (nothing is new then)
  * @param {Map<string, Set<string>>} after  the snapshot now
  * @param {object[]} quests  every quest the user can see, any status - to tell "done" from "gone"
@@ -208,7 +214,7 @@ export function trackerChanges(before, after, quests = []) {
       fresh.push(uuid);
       continue;
     }
-    for (const id of ids) if (!was.has(id)) fresh.push(`${uuid}/${id}`);
+    for (const id of ids) if (!was.has(id)) fresh.push(`${uuid}/${id.split("@")[0]}`);
   }
   const byUuid = new Map(quests.map(q => [q.uuid, q]));
   for (const [uuid, ids] of before) {
@@ -220,8 +226,11 @@ export function trackerChanges(before, after, quests = []) {
     }
     for (const id of ids) {
       if (now.has(id)) continue;
-      const objective = quest?.objectives?.find(o => o.id === id);
+      const [ref, value] = id.split("@");
+      const objective = value === undefined && quest?.objectives?.find(o => o.id === id);
+      const countdown = value !== undefined && quest?.countdowns?.find(c => c.id === ref);
       if (objective?.done && objective.revealed) done.push(`${uuid}/${id}`);
+      else if (countdown?.revealed && countdown.current <= 0) done.push(`${uuid}/${ref}`);
     }
   }
   return { fresh, done };
@@ -733,9 +742,9 @@ export function upcomingFollowUps(followUps = [], session = 0) {
 
 /**
  * What players should hear about after an update.
- * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[]}} before
- * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[]}} after
- * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}   ref: the id of the objective, clue, conclusion or text
+ * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[], countdowns?: object[]}} before
+ * @param {{status: string, urgent?: boolean, objectives: object[], conclusions?: object[], clues?: object[], texts?: object[], countdowns?: object[]}} after
+ * @returns {Array<{kind: string, status?: string, ref?: string, text?: string}>}   ref: the id of the objective, clue, conclusion, text or countdown
  */
 export function questEvents(before, after) {
   const wasVisible = before.status !== "hidden";
@@ -768,6 +777,13 @@ export function questEvents(before, after) {
   for (const text of openTexts(after.texts)) {
     if (!wasOpen.has(text.id)) events.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
   }
+  const countdowns = new Map((before.countdowns ?? []).map(c => [c.id, c]));
+  for (const c of after.countdowns ?? []) {
+    if (!c.revealed) continue;
+    const prev = countdowns.get(c.id);
+    if (!prev?.revealed) events.push({ kind: "countdown", ref: c.id, text: c.name });
+    if (c.ran > (prev?.revealed ? prev.ran : 0)) events.push({ kind: "countdown-out", ref: c.id, text: c.name });
+  }
   if (after.status !== before.status && isClosed(after.status)) events.push({ kind: "closed", status: after.status });
   return events;
 }
@@ -781,9 +797,14 @@ export function questEvents(before, after) {
  * and the hand-out of the rewards (the chat already tells that one).
  * @param {object} before   snapshot (visibility.mjs), with `handedOut` and `received`
  * @param {object} after
+ * @param {object[]} [log]  the quest's log so far
  */
-export function logEvents(before, after) {
-  const events = questEvents(before, after);
+export function logEvents(before, after, log = []) {
+  // A countdown whose eye opens again after it has run out: hiding it took nothing back (logUndos), so its entries are there.
+  const ran = new Map((before.countdowns ?? []).map(c => [c.id, c.ran]));
+  const again = ({ kind, ref }) => kind.startsWith("countdown") && ran.get(ref) > 0
+    && ran.get(ref) === after.countdowns.find(c => c.id === ref).ran && log.some(entry => entry.kind === kind && entry.ref === ref);
+  const events = questEvents(before, after).filter(event => !again(event));
   // A quest that comes into view: what the players see of it from then on goes in with it.
   if (before.status === "hidden" && after.status !== "hidden") events.push(...visibleContents(after));
   if (after.status !== "hidden" && after.handedOut && !before.handedOut) {
@@ -792,7 +813,7 @@ export function logEvents(before, after) {
   return events;
 }
 
-/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, conclusions, open texts, a closed status. */
+/** What players see of a quest as it is revealed: urgent, revealed objectives (and done), found clues, conclusions, open texts, countdowns, a closed status. */
 function visibleContents(quest) {
   const events = [];
   if (isUrgent(quest)) events.push({ kind: "urgent" });
@@ -804,6 +825,11 @@ function visibleContents(quest) {
   for (const clue of foundClues(quest.conclusions, quest.clues)) events.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   for (const conclusion of figuredOut(quest.conclusions)) events.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
   for (const text of openTexts(quest.texts)) events.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
+  for (const c of quest.countdowns ?? []) {
+    if (!c.revealed) continue;
+    events.push({ kind: "countdown", ref: c.id, text: c.name });
+    if (c.ran > 0) events.push({ kind: "countdown-out", ref: c.id, text: c.name });
+  }
   if (isClosed(quest.status)) events.push({ kind: "closed", status: quest.status });
   return events;
 }
@@ -827,7 +853,7 @@ export function logEntries(events, { session = 0, time = 0, id }) {
 
 /**
  * What an update takes back, so its log entry goes again: an objective ticked off or revealed by mistake,
- * a clue unticked, a conclusion or a text hidden, a quest reopened or hidden again, urgent switched off, a hand-out reset.
+ * a clue unticked, a conclusion or a text hidden, a countdown turned back up, a quest reopened or hidden again, urgent switched off, a hand-out reset.
  * Deleting something takes it back as well - unless it is only tidied away (kept): then its entry stays, as
  * something that did happen. Not when another quest takes over "urgent" (urgentMoved), nor when closing the
  * quest clears it.
@@ -856,6 +882,16 @@ export function logUndos(before, after, { urgentMoved = false, kept = false } = 
   for (const clue of gone("clues", quest => foundClues(quest.conclusions, quest.clues))) undos.push({ kind: "clue", ref: clue.id, text: clueLabel(clue) });
   for (const conclusion of gone("conclusions", quest => figuredOut(quest.conclusions))) undos.push({ kind: "conclusion", ref: conclusion.id, text: conclusion.text });
   for (const text of gone("texts", quest => openTexts(quest.texts))) undos.push({ kind: "text", ref: text.id, text: excerpt(text.text) });
+  const countdowns = new Map((after.countdowns ?? []).map(c => [c.id, c]));
+  for (const c of before.countdowns ?? []) {
+    const next = countdowns.get(c.id);
+    if (!next && kept) continue;
+    const ref = { ref: c.id, text: c.name };
+    const back = Math.max(0, c.ran - (next?.ran ?? 0));
+    for (let i = 0; i < back; i++) undos.push({ kind: "countdown-out", ...ref });
+    // Its eye closed: as if nobody had seen it - unless it has run out, that did happen.
+    if ((c.revealed || back) && !next?.revealed && !next?.ran) undos.push({ kind: "countdown", ...ref });
+  }
   if (before.handedOut && !after.handedOut) undos.push({ kind: "rewards" });
   return undos;
 }

@@ -336,6 +336,21 @@
 .mql-ui .mql-todo .mql-unrevealed .mql-objective-text { color: var(--mb-ink-soft); }
 .mql-ui .mql-todo .mql-unrevealed .mql-box:not(#mb):not(#mb) { border-style: dashed; border-color: var(--mb-ink-line); }
 
+/* Countdowns: the name, and the counter - with a key on each side for the GM */
+.mql-ui .mql-countdown-list { list-style: none; margin: 0; padding: 0; }
+.mql-ui .mql-countdown { display: flex; align-items: center; gap: var(--mb-space-12); min-height: 54px; margin: 0; padding: var(--mb-space-6) 0; border-bottom: 1px solid var(--mb-paper-line); font: 600 16px/1.35 var(--mb-font-body); color: var(--mb-ink); }
+.mql-ui .mql-countdown-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mql-ui .mql-countdown-name small { display: block; font: 500 13px/1.35 var(--mb-font-body); color: var(--mb-ink-soft); }
+.mql-ui .mql-countdown.mql-unrevealed .mql-countdown-name { color: var(--mb-ink-soft); }
+.mql-ui .mql-countdown-turn { flex: none; display: flex; align-items: stretch; gap: var(--mb-space-4); }
+.mql-ui .mql-countdown-turn .mb-btn:not(#mb):not(#mb) { flex: none; width: 34px; min-height: 40px; padding: 0; font-size: 12px; }
+.mql-ui .mql-countdown-turn .mb-btn:not(#mb):not(#mb):disabled { opacity: .45; filter: none; }
+.mql-ui .mql-countdown-value { display: flex; align-items: baseline; justify-content: center; min-width: 74px; height: 40px; box-sizing: border-box; padding: 0 var(--mb-space-8); border: 3px solid #1b1a17; border-radius: var(--mb-radius); background: linear-gradient(180deg, transparent calc(50% - 1px), #000 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(180deg, #33312c, #24221e 49%, #1a1916 51%, #26241f); box-shadow: 0 0 0 1px #000, inset 0 2px 5px rgb(0 0 0 / 70%); color: var(--mb-paint); font: 800 23px/34px var(--mb-font-head); letter-spacing: 1px; }
+.mql-ui .mql-countdown-value small { font: 700 14px/34px var(--mb-font-head); letter-spacing: 1px; color: #B9AF9C; }
+.mql-ui .mql-countdown.mql-unrevealed .mql-countdown-value { color: #B9AF9C; }
+.mql-ui .mql-countdown.is-out .mql-countdown-value b { color: var(--mb-amber); }
+.mql-ui .mql-countdown.is-out .mql-tag { border-color: var(--mb-amber); background: var(--mb-amber); color: var(--mb-bg); }
+
 /* What the group knows: the description, and the prepared texts that read on like it */
 .mql-ui .mql-known { font: 400 15px/1.55 var(--mb-font-body); color: var(--mb-ink); }
 .mql-ui .mql-description { --color-text-primary: var(--mb-ink); padding: 0; background: none; color: var(--mb-ink); font: inherit; overflow-wrap: anywhere; }
@@ -736,13 +751,30 @@
 .mql-ui .mql-edit prose-mirror.mql-editor .editor-content { padding: var(--mb-space-10) var(--mb-space-14) var(--mb-space-14); color: var(--mb-ink); }
 
 /* Rows: a line each, as in the quest */
-.mql-ui :is(.mql-objective-rows, .mql-clue-rows, .mql-next-rows, .mql-follow-up-rows, .mql-text-rows) { list-style: none; margin: 0; padding: 0; }
-.mql-ui :is(.mql-objective-row, .mql-clue-row, .mql-next-row, .mql-follow-up-row, .mql-text-row) { display: grid; align-items: start; gap: 0 var(--mb-space-6); margin: 0; padding: var(--mb-space-4) 0; }
+.mql-ui :is(.mql-objective-rows, .mql-clue-rows, .mql-next-rows, .mql-follow-up-rows, .mql-text-rows, .mql-countdown-rows) { list-style: none; margin: 0; padding: 0; }
+.mql-ui :is(.mql-objective-row, .mql-clue-row, .mql-next-row, .mql-follow-up-row, .mql-text-row, .mql-countdown-row) { display: grid; align-items: start; gap: 0 var(--mb-space-6); margin: 0; padding: var(--mb-space-4) 0; }
 .mql-ui .mql-objective-row { grid-template-columns: 30px minmax(0, 1fr) auto 30px 30px auto; }
 .mql-ui .mql-objective-row.is-sub { padding-left: 34px; }
 .mql-ui .mql-follow-up-row { grid-template-columns: 30px minmax(0, 1fr) auto 30px; }
 .mql-ui .mql-text-row { grid-template-columns: minmax(0, 1fr) 30px 30px auto; padding: var(--mb-space-6) 0; }
 .mql-ui .mql-text-row .mql-after-picker { grid-column: 1 / -1; }
+.mql-ui .mql-countdown-row { grid-template-columns: 30px minmax(0, 1fr) auto 30px 30px; padding: var(--mb-space-6) 0; }
+.mql-ui .mql-countdown-row > i { justify-self: center; line-height: 34px; font-size: 14px; color: var(--mb-ink-soft); }
+.mql-ui .mql-countdown-row.is-out > i { color: var(--mb-amber); }
+.mql-ui .mql-countdown-numbers { display: flex; align-items: center; gap: var(--mb-space-4); font: 700 15px/1 var(--mb-font-body); }
+.mql-ui.mb-gm .mql-edit .mql-countdown-numbers input[type="number"] { width: 3.1rem; height: 34px; padding: 0 var(--mb-space-4); text-align: center; font-weight: 700; appearance: textfield; }
+.mql-ui .mql-countdown-numbers input::-webkit-inner-spin-button,
+.mql-ui .mql-countdown-numbers input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.mql-ui.mb-gm .mql-edit .is-out .mql-countdown-numbers input[data-field="current"] { background: var(--mb-amber); color: var(--mb-bg); }
+.mql-ui .mql-countdown-more { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-4) var(--mb-space-16); padding: var(--mb-space-4) 0 0 var(--mb-space-8); }
+.mql-ui .mql-countdown-more label { display: inline-flex; align-items: center; gap: var(--mb-space-6); margin: 0; font: 600 13px/1.2 var(--mb-font-body); color: var(--mb-ink-soft); }
+.mql-ui.mb-gm .mql-edit .mql-countdown-more select { width: auto; max-width: 15rem; }
+.mql-ui .mql-countdown-note { grid-column: 2 / -1; display: flex; align-items: center; gap: var(--mb-space-8); margin: 0; padding: var(--mb-space-6) 0 0 var(--mb-space-8); font: 600 13px/1.4 var(--mb-font-body); color: var(--mb-ink-warn); }
+.mql-ui .mql-countdown-note[hidden] { display: none; }
+.mql-ui .mql-countdown-add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mb-space-8); margin-top: var(--mb-space-12); }
+.mql-ui .mql-edit .mql-countdown-add .mql-add:not(#mb):not(#mb) { margin-top: 0; }
+.mql-ui.mb-gm .mql-edit .mql-countdown-add select { width: auto; max-width: 100%; flex: 0 1 18rem; }
+.mql-ui.mb-gm .mql-edit .mql-countdown-add select[hidden] { display: none; }
 .mql-ui .mql-next-row { grid-template-columns: auto minmax(8rem, 11rem) 16px minmax(0, 1fr) 30px; align-items: center; }
 .mql-ui .mql-next-label { font: 600 14px/1.3 var(--mb-font-body); }
 .mql-ui .mql-next-row > i { text-align: center; font-size: 13px; }
@@ -840,6 +872,8 @@
   .mql-ui .mql-text-row > .mql-write { grid-column: 1 / -1; }
   .mql-ui .mql-text-row > .mql-after-toggle { grid-column: 2; }
   .mql-ui .mql-follow-up-row > .mql-follow-up-when { grid-column: 2; grid-row: 2; }
+  .mql-ui .mql-countdown-row { grid-template-columns: 30px minmax(0, 1fr) 30px 30px; }
+  .mql-ui .mql-countdown-row > .mql-countdown-numbers { grid-column: 2; grid-row: 2; padding: var(--mb-space-4) 0 0 var(--mb-space-8); }
   .mql-ui .mql-brief-field { grid-template-columns: minmax(0, 1fr); }
   .mql-ui .mql-brief-field > :is(label, span) { padding-bottom: var(--mb-space-4); }
   .mql-ui .mql-next-row { grid-template-columns: auto minmax(0, 1fr) 30px; row-gap: var(--mb-space-4); }
@@ -1236,6 +1270,8 @@ body.crlngn-compact-notifications .mql-notice .mql-notice-line i { margin-right:
 .mql-ui.mql-tracker .mql-tracker-objectives i.mql-tracker-lamp { width: 8px; height: 8px; margin: 0 1px; border-radius: 50%; background: var(--mb-lamp-off); box-shadow: var(--mb-lamp-ring); }
 .mql-ui.mql-tracker .mql-tracker-objectives li.is-new i.mql-tracker-lamp { background: var(--mb-lamp-on); box-shadow: var(--mb-lamp-glow); }
 .mql-ui.mql-tracker .mql-tracker-objectives li.is-sub { margin-left: calc(var(--mb-space-16) - var(--mb-space-4)); font-size: .95em; }
+.mql-ui.mql-tracker .mql-tracker-countdowns li > span { flex: 1; min-width: 0; }
+.mql-ui.mql-tracker .mql-tracker-countdowns li > b { flex: none; font: 700 13px var(--mb-font-body); color: var(--mb-amber); }
 .mql-ui.mql-tracker .mql-tracker-optional { font: 500 13px var(--mb-font-body); color: var(--mb-muted); }
 
 /* New on the tracker: lights up once. Done: crossed out, then fades - the script takes it away
@@ -1255,6 +1291,7 @@ body.crlngn-compact-notifications .mql-notice .mql-notice-line i { margin-right:
 .mql-ui.mql-tracker .mql-tracker-objectives li.is-done > span { text-decoration: line-through; }
 .mql-ui.mql-tracker .mql-tracker-objectives li.is-done { color: var(--mb-muted); }
 .mql-ui.mql-tracker .mql-tracker-objectives li.is-done i { color: var(--mb-teal-light); }
+.mql-ui.mql-tracker .mql-tracker-objectives.mql-tracker-countdowns li i { color: var(--mb-amber); } /* run out isn't well done */
 @keyframes mql-tracker-leave {
   0%, 65% { opacity: 1; }
   100% { opacity: 0; }

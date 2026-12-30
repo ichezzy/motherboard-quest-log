@@ -30,6 +30,8 @@ export const LOG_LOOK = {
   clue: { icon: "fa-solid fa-magnifying-glass" },
   conclusion: { icon: "fa-solid fa-lightbulb", tone: "ok" },
   text: { icon: "fa-solid fa-align-left" },
+  countdown: { icon: "fa-solid fa-hourglass-start" },
+  "countdown-out": { icon: "fa-solid fa-hourglass-end", tone: "hot" },
   urgent: { icon: "fa-solid fa-fire", tone: "hot" },
   rewards: { icon: "fa-solid fa-gift", tone: "ok" },
   completed: { icon: STATUS_ICONS.completed, tone: "ok" },

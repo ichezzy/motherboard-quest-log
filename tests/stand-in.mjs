@@ -1,6 +1,6 @@
 /**
- * A tiny stand-in for Foundry's documents and hooks, with the module's real hooks for
- * conclusions, waiting (with the order of objectives), the chronicle, next quests and clue links registered.
+ * A tiny stand-in for Foundry's documents, hooks and Daggerheart's countdowns, with the module's real hooks for
+ * countdowns, conclusions, waiting (with the order of objectives), the chronicle, next quests and clue links registered.
  * For tests that follow a change from quest to quest.
  */
 import { PAGE_TYPE } from "../scripts/constants.mjs";
@@ -30,10 +30,34 @@ globalThis.foundry = { abstract: { Document: class {} }, utils: {
   mergeObject: (a, b, { inplace = true } = {}) => merge(inplace ? a : clone(a), b)
 } };
 export const pages = [];
+
+/** Daggerheart's countdowns, by id: the ones in its bar. */
+export const bar = {};
+globalThis.CONFIG = { DH: { id: "daggerheart", SETTINGS: { gameSettings: { Countdowns: "Countdowns" } },
+  GENERAL: { countdownProgressionTypes: { custom: { label: "Custom" }, fear: { label: "Fear" }, actionRoll: { label: "Action Roll" } } } } };
+/** Someone changes them, as Daggerheart does: all at once. */
+async function setCountdowns({ countdowns }, options = {}) {
+  const next = clone(countdowns);
+  await trip();
+  for (const id of Object.keys(bar)) delete bar[id];
+  Object.assign(bar, next);
+  Hooks.call("updateSetting", { key: "daggerheart.Countdowns" }, {}, options, "gm");
+}
+/** Turn (or edit) one in Daggerheart's bar. */
+export function inTheBar(edit) {
+  const countdowns = clone(bar);
+  edit(countdowns);
+  return setCountdowns({ countdowns });
+}
+
 globalThis.game = {
-  user: { id: "gm", isGM: true }, users: [], actors: [],
+  user: { id: "gm", isGM: true, isActiveGM: true }, users: [], actors: [],
   journal: { contents: [{ pages: { contents: pages } }] },
-  settings: { get: (module, key) => (key === "session" ? 5 : "") },
+  settings: {
+    settings: new Map([["daggerheart.Countdowns", {}]]),
+    get: (module, key) => (key === "session" ? 5 : key === "Countdowns" ? { toObject: () => ({ countdowns: clone(bar), hideNewCountdowns: false }) } : ""),
+    set: (module, key, value, options) => setCountdowns(value, options)
+  },
   i18n: { localize: key => key, format: key => key, has: () => true }
 };
 globalThis.ui = { notifications: { error: msg => { throw new Error(msg); }, warn() {}, info() {} } };
@@ -47,7 +71,7 @@ export const noDelay = () => { trip = () => new Promise(resolve => setImmediate(
 export function quest(id, system = {}) {
   const page = {
     id, uuid: id, name: id, type: PAGE_TYPE,
-    _source: { system: { status: "active", urgent: false, objectives: [], conclusions: [], clues: [], next: [], log: [], rewards: {}, characters: [], secret: "", brief: {}, obsidian: "", followUps: [], ...system } },
+    _source: { system: { status: "active", urgent: false, objectives: [], conclusions: [], clues: [], next: [], log: [], rewards: {}, characters: [], countdowns: [], secret: "", brief: {}, obsidian: "", followUps: [], ...system } },
     get system() { return this._source.system; },
     async update(data, options = {}) {
       const system = { ...(data.system ?? {}) };
@@ -64,12 +88,14 @@ export function quest(id, system = {}) {
   return page;
 }
 
+const { registerCountdowns } = await import("../scripts/countdowns.mjs");
 const { registerConclusions } = await import("../scripts/conclusions.mjs");
 const { registerWaiting } = await import("../scripts/waiting.mjs");
 const { registerChronicle } = await import("../scripts/chronicle.mjs");
 const { registerNextQuests } = await import("../scripts/next-quests.mjs");
 const { registerClues } = await import("../scripts/clues.mjs");
 const { whenIdle } = await import("../scripts/queue.mjs");
+registerCountdowns();
 registerConclusions();
 registerWaiting();
 registerChronicle();
@@ -84,8 +110,16 @@ export async function settled() {
   }
 }
 
-/** A fresh world: every quest deleted. */
+/** A fresh world: every quest deleted, no countdowns. */
 export function clearQuests() {
   for (const page of pages) Hooks.call("deleteJournalEntryPage", page);
   pages.length = 0;
+  for (const id of Object.keys(bar)) delete bar[id];
+}
+
+/** Delete a quest. */
+export async function deleteQuestPage(page) {
+  await trip();
+  pages.splice(pages.indexOf(page), 1);
+  Hooks.call("deleteJournalEntryPage", page, {}, "gm");
 }

@@ -22,6 +22,7 @@ const localize = key => key.split(".").reduce((o, k) => o?.[k], lang) ?? FOUNDRY
 
 Handlebars.registerHelper("localize", key => localize(key));
 Handlebars.registerHelper("checked", v => (v ? "checked" : ""));
+Handlebars.registerHelper("ifThen", (v, yes, no) => (v ? yes : no));
 /** One input as DataField#toInput builds it. */
 function inputFor(field, { value = "", elementType } = {}) {
   const type = elementType ?? field.type;

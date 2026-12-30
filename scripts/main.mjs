@@ -5,6 +5,7 @@ import { VIEW_TEMPLATE } from "./quest-view.mjs";
 import { registerVisibility } from "./visibility.mjs";
 import { registerChronicle, CHRONICLE_TEMPLATE, LOG_ENTRY_TEMPLATE } from "./chronicle.mjs";
 import { registerNextQuests } from "./next-quests.mjs";
+import { registerCountdowns, followCountdowns, BAR_CHANGED } from "./countdowns.mjs";
 import { registerConclusions } from "./conclusions.mjs";
 import { registerWaiting } from "./waiting.mjs";
 import { registerJournalSetting, createQuest } from "./journal.mjs";
@@ -37,6 +38,7 @@ Hooks.once("init", () => {
   openQuestLinksInQuestLog();
   registerSecretSettings(SecretConfig);
   registerSessionSettings();
+  registerCountdowns(); // first: one that runs out may end its quest
   registerVisibility();
   registerConclusions(); // clues that are conclusions - others may wait for those
   registerWaiting(); // the order of the objectives, and everything that waits
@@ -71,6 +73,7 @@ Hooks.once("ready", () => {
   updateTracker();
   if (!game.user.isGM) return;
   loadKey();
+  followCountdowns();
 });
 
 /** Redraw every open quest sheet (journal pages and edit windows). */
@@ -84,6 +87,13 @@ function refreshSheets() {
 Hooks.on(SECRET_CHANGED, () => {
   refreshQuestLog();
   refreshSheets();
+});
+
+// A countdown was put into Daggerheart's bar or deleted there: the quests say so.
+Hooks.on(BAR_CHANGED, () => {
+  if (!game.user.isGM) return;
+  refreshQuestLog();
+  for (const app of foundry.applications.instances.values()) if (app instanceof QuestSheet && !app.isView) app.showCountdowns();
 });
 
 // New session number: due follow-ups change, the reminder may open.

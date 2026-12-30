@@ -30,6 +30,7 @@ export function snapshotOf(source) {
     conclusions: (source.conclusions ?? []).map(c => ({ id: c.id, revealed: Boolean(c.revealed), text: c.revealed ? c.text ?? "" : "" })),
     clues: foundry.utils.deepClone(source.clues ?? []),
     texts: (source.texts ?? []).map(t => ({ id: t.id, revealed: Boolean(t.revealed), text: t.revealed ? t.text ?? "" : "" })),
+    countdowns: (source.countdowns ?? []).map(({ id, name, revealed, ran = 0 }) => ({ id, name, revealed, ran })),
     handedOut: Boolean(source.rewards?.handedOut),
     received: foundry.utils.deepClone(source.rewards?.received ?? [])
   };
