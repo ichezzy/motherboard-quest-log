@@ -195,7 +195,7 @@ Foundry 14 sends every journal page to every client - hiding a page doesn't stop
 
 Phase 3 is done (look, Quest Log window, Group Board, tracker, Obsidian), and so is Phase 4: personal quests for single characters.
 
-Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. 0.11 adds the Chronicle. 0.12 adds order: objectives and quests that follow each other, sub-objectives, quest series, and conclusions the group figures out. 0.13 lets a prepared quest run by itself: objectives, clues and texts written in advance wait for anything that happens, in any quest. Next, each with its own release: Daggerheart countdowns on quests, leads, and notes for the group and for each player.
+Phase 5 has started with a tidier Quest Log (0.10): the rail, tabs in each quest and in the edit window. 0.11 adds the Chronicle. 0.12 adds order: objectives and quests that follow each other, sub-objectives, quest series, and conclusions the group figures out. 0.13 lets a prepared quest run by itself: objectives, clues and texts written in advance wait for anything that happens, in any quest. 0.14 rebuilds every window: quests as job folders with one next step for the GM, the clues and the Group Board on a circuit board, notices that open the quest, and the look of devices put together in Ferrond. Next, each with its own release: Daggerheart countdowns on quests, leads, and notes for the group and for each player.
 
 ## Files
 
