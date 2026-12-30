@@ -1,8 +1,8 @@
 {
   "id": "motherboard-quest-log",
   "title": "Motherboard: Quest Log",
-  "description": "A simple quest log as a journal page type: objectives you reveal step by step, clues on a detective board, rewards and follow-ups, a GM brief per quest, a Quest Log window for everyone, a chronicle of what happened session by session, personal quests for single characters, a quest tracker on screen, and a Group Board the players build together. Built for White Signal (Daggerheart).",
-  "version": "0.14.0",
+  "description": "A simple quest log as a journal page type: objectives you reveal step by step, Daggerheart's countdowns, clues on a detective board, rewards and follow-ups, a GM brief per quest, a Quest Log window for everyone, a chronicle of what happened session by session, personal quests for single characters, a quest tracker on screen, and a Group Board the players build together. Built for White Signal (Daggerheart).",
+  "version": "0.15.0",
   "authors": [
     {
       "name": "Chezzy"
@@ -61,5 +61,5 @@
   },
   "url": "https://github.com/ichezzy/motherboard-quest-log",
   "manifest": "https://github.com/ichezzy/motherboard-quest-log/releases/latest/download/module.json",
-  "download": "https://github.com/ichezzy/motherboard-quest-log/releases/download/v0.14.0/motherboard-quest-log.zip"
+  "download": "https://github.com/ichezzy/motherboard-quest-log/releases/download/v0.15.0/motherboard-quest-log.zip"
 }
