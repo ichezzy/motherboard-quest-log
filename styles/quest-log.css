@@ -617,7 +617,7 @@
 .mql-ui .mql-ask-note { margin: var(--mb-space-4) 0 0; font: 400 14px/1.45 var(--mb-font-body); color: var(--mb-text-2); }
 /* The slips: what comes back with a session, what a deletion takes along, the receipt of a hand-out */
 .mql-ui :is(.mql-set-off, .mql-comes-back:has(ul), .mql-receipt) { padding: var(--mb-space-12) var(--mb-space-16) var(--mb-space-14); border-radius: 1px; background: var(--mb-paper) url(materials/paper.webp); box-shadow: var(--mb-sheet-edge); color: var(--mb-ink); }
-.mql-ui :is(.mql-set-off, .mql-comes-back, .mql-receipt) h3:not(#mb):not(#mb) { margin: 0 0 var(--mb-space-4); padding: 0; border: none; font: 700 14px/1.3 var(--mb-font-head); letter-spacing: 1px; text-transform: uppercase; color: var(--mb-ink-mark); }
+.mql-ui :is(.mql-set-off, .mql-comes-back, .mql-receipt) h3:not(#mb):not(#mb) { margin: 0 0 var(--mb-space-4); padding: 0; border: none; font: 700 14px/1.3 var(--mb-font-head); letter-spacing: 1px; text-transform: uppercase; color: color-mix(in srgb, var(--mb-ink-mark) 62%, #FFF3D6); }
 .mql-ui :is(.mql-set-off, .mql-comes-back, .mql-receipt) ul { list-style: none; margin: 0; padding: 0; }
 .mql-ui :is(.mql-set-off, .mql-comes-back, .mql-receipt) li { margin: 0; padding: var(--mb-space-6) 0; border-top: 1px dashed var(--mb-ink-line); font: 500 15px/1.4 var(--mb-font-body); color: var(--mb-ink); overflow-wrap: anywhere; }
 .mql-ui :is(.mql-set-off, .mql-comes-back) li small { display: block; font: 600 13px/1.35 var(--mb-font-body); color: var(--mb-ink-soft); }
@@ -962,7 +962,7 @@
 /* Foundry's bar steps back; its cross stays, and a click still takes the notice away */
 body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb) { align-self: center; width: fit-content; min-width: min(460px, 100%); max-width: min(760px, 100%); padding: 0; border: none; border-radius: var(--mb-radius-sm); background: none; box-shadow: 0 6px 18px rgb(0 0 0 / 55%); text-shadow: none; animation: mql-notice-in .22s ease-out; }
 body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb)::before { content: none; }
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb)::after { content: "\f00d"; top: calc(50% - 8px); right: 12px; text-align: center; font-size: 14px; color: var(--mb-muted, #A9A294); pointer-events: none; }
+body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb)::after { content: "\f00d"; z-index: 2; top: calc(50% - 8px); right: 12px; text-align: center; font-size: 14px; color: var(--mb-muted, #A9A294); pointer-events: none; }
 body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb):hover::after { color: #fff; }
 body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice) > p { flex: 1; min-width: 0; }
 @keyframes mql-notice-in { from { transform: translateY(-14px); opacity: 0; } }
@@ -993,7 +993,7 @@ body:not(.crlngn-compact-notifications) .mql-notice-line > span { min-width: 0; 
 .mql-notice-line.is-bad i { color: var(--mb-danger); }
 .mql-notice-line b { font-weight: 700; color: var(--mb-accent-soft); }
 /* Carolingian UI can fold notices into pills: then it draws them, and the key waits until one is opened up */
-body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) .mql-notice-open { display: none; }
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) .mql-notice-open:not(#mb):not(#mb) { display: none; }
 body.crlngn-compact-notifications .mql-notice .mql-notice-line { margin-right: var(--mb-space-8); }
 body.crlngn-compact-notifications .mql-notice .mql-notice-line i { margin-right: var(--mb-space-4); }
 
