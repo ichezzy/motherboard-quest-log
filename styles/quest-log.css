@@ -994,14 +994,15 @@
 /* ---------- Notices (notices.mjs): a strip of sheet metal in Foundry's own queue ---------- */
 
 /* Foundry's bar steps back; its cross stays, and a click still takes the notice away */
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb) { align-self: center; width: fit-content; min-width: min(460px, 100%); max-width: min(760px, 100%); padding: 0; border: none; border-radius: var(--mb-radius-sm); background: none; box-shadow: 0 6px 18px rgb(0 0 0 / 55%); text-shadow: none; animation: mql-notice-in .22s ease-out; }
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb)::before { content: none; }
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb)::after { content: "\f00d"; z-index: 2; top: calc(50% - 8px); right: 12px; text-align: center; font-size: 14px; color: var(--mb-muted, #A9A294); pointer-events: none; }
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb):hover::after { color: #fff; }
-body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice) > p { flex: 1; min-width: 0; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb) { display: flex; align-self: center; width: fit-content; height: auto; min-height: 0; min-width: min(460px, 100%); max-width: min(760px, 100%); padding: 0; border: none; border-radius: var(--mb-radius-sm); background: none; box-shadow: 0 6px 18px rgb(0 0 0 / 55%); text-shadow: none; }
+body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb) { animation: mql-notice-in .22s ease-out; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb)::before { content: none; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb)::after { content: "\f00d"; z-index: 2; top: calc(50% - 8px); transform: none; right: 12px; text-align: center; font-size: 14px; color: var(--mb-muted, #A9A294); pointer-events: none; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb):hover::after { color: #fff; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb) > p { display: block; flex: 1; min-width: 0; overflow: visible; animation: none; }
 @keyframes mql-notice-in { from { transform: translateY(-14px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { body:not(.crlngn-compact-notifications) #notifications > .notification.info:has(> p > .mql-notice):not(#mb) { animation: none; } }
-body:not(.crlngn-compact-notifications) .mql-notice {
+.mql-notice {
   display: flex;
   align-items: center;
   gap: var(--mb-space-16);
@@ -1018,18 +1019,30 @@ body:not(.crlngn-compact-notifications) .mql-notice {
 }
 .mql-notice .mql-notice-body { min-width: 0; }
 .mql-notice .mql-notice-open:not(#mb):not(#mb) { flex: none; width: auto; margin: 0; }
-body:not(.crlngn-compact-notifications) .mql-notice .mql-notice-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-body:not(.crlngn-compact-notifications) .mql-notice strong { font: 700 17px/1.2 var(--mb-font-head); letter-spacing: .8px; text-transform: uppercase; color: var(--mb-white); overflow-wrap: anywhere; }
-body:not(.crlngn-compact-notifications) .mql-notice-line { display: flex; align-items: baseline; gap: var(--mb-space-8); font: 500 15px/1.4 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
-body:not(.crlngn-compact-notifications) .mql-notice-line > span { min-width: 0; }
+.mql-notice .mql-notice-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.mql-notice strong { font: 700 17px/1.2 var(--mb-font-head); letter-spacing: .8px; text-transform: uppercase; color: var(--mb-white); overflow-wrap: anywhere; }
+.mql-notice-line { display: flex; align-items: baseline; gap: var(--mb-space-8); font: 500 15px/1.4 var(--mb-font-body); color: var(--mb-text); overflow-wrap: anywhere; }
+.mql-notice-line > span { min-width: 0; }
 .mql-notice-line i { flex: none; width: 16px; text-align: center; font-size: 13px; color: var(--mb-accent); }
 .mql-notice-line.is-ok i { color: var(--mb-teal-light); }
 .mql-notice-line.is-bad i { color: var(--mb-danger); }
 .mql-notice-line b { font-weight: 700; color: var(--mb-accent-soft); }
-/* Carolingian UI can fold notices into pills: then it draws them, and the key waits until one is opened up */
-body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) .mql-notice-open:not(#mb):not(#mb) { display: none; }
-body.crlngn-compact-notifications .mql-notice .mql-notice-line { margin-right: var(--mb-space-8); }
-body.crlngn-compact-notifications .mql-notice .mql-notice-line i { margin-right: var(--mb-space-4); }
+/* Carolingian UI's compact notifications: one notice looks as ever, several lie on a stack that a click spreads
+   out. The stack needs its own height (it pulls the ones behind by it), so there the plate only carries the count. */
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) > .notification.info:has(> p > .mql-notice):not(#mb) {
+  gap: 10px;
+  min-width: var(--crlngn-pill-width, 260px); /* wider if the count needs it */
+  max-width: min(var(--crlngn-pill-width-open, 420px), 100%);
+  height: var(--crlngn-pill-height, 44px);
+  padding: 0 14px 0 30px;
+}
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) > .notification.info:has(> p > .mql-notice):not(#mb)::before { content: var(--icon-glyph); position: relative; z-index: 2; margin: 0; font-size: 15px; }
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) > .notification.info:has(> p > .mql-notice):not(#mb, [data-stack-level="error"], [data-stack-level="warning"])::before { color: #E3A33F; }
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) > .notification.info:has(> p > .mql-notice):not(#mb) > p { position: absolute; inset: 0; }
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) .mql-notice { height: 100%; }
+body.crlngn-compact-notifications #notifications:not(.crlngn-expanded, [data-count="1"]) .mql-notice > * { visibility: hidden; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb) > .crlngn-stack-summary { position: relative; z-index: 2; font: 700 13px/1.2 Montserrat, sans-serif; letter-spacing: .5px; text-transform: none; color: #F4E9D3; opacity: 1; }
+#notifications > .notification.info:has(> p > .mql-notice):not(#mb) > .crlngn-origin { display: none; }
 
 /* ---------- Group Board window ---------- */
 
